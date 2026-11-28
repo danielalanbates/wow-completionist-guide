@@ -97,7 +97,15 @@ name never appears in guide files).
 generated and gitignored, so **run it with `--fix` after every guide regeneration.** Keep OUT.sqlite on the x10
 (owner: off the internal drive), e.g. `/Volumes/x10/claude-scratch/completionist-audit/`.
 
-2026-11-28 run (237k steps): A ok 28,471 / near 1,933 / far 2,003; T ok 30,435 / near 1,895 / far 1,923;
+2026-11-28 first run (302,595 steps): A ok 28,471 / near 1,933 / far 2,003; T ok 30,435 / near 1,895 / far 1,923;
 C ok 10,909 / far 1,924; 310 missing points filled (mop/tbc/retail Dungeons, Achievements, QuestLines).
 no_reference is mostly retail (TrinityCore master has few spawns past Dragonflight) and C steps whose target is an
 item drop or area, which the spawn tables do not cover.
+
+**Far rows** (`tools/emu/resolve_far.py AUDIT.sqlite [--fix]`, table `emu_far_verdict`): a third source (community quest
+database, tools/db2/questie) settles each. Agrees with the server and not the guide -> point replaced (tagged
+"server spawn data and community quest database agree"); agrees with the guide -> kept. 2026-11-28: 2,337 replaced
+(era 578, forever 533, tbc 674, mop 552). After both fixes: ok 72,458 / near 5,508 / far 3,513 (524 kept by the third
+source, 2,989 undecided: 2,451 retail with no third source, 538 classic flavors where sources disagree).
+Results live in docs/verification.sqlite (emu_audit, emu_audit_summary, emu_far_verdict).
+Order after every guide regeneration: audit_emu_all.py --fix, audit_emu_all.py, resolve_far.py --fix, gen_quest_index.lua, install.sh.
