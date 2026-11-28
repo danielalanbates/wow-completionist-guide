@@ -88,3 +88,16 @@ name never appears in guide files).
 * **UI wording:** the note says "(location: community database spawn of npc N)", "... start of quest N)" or
   "... objective K of quest N)". Repo + commit per value: verification.sqlite `att_points`. Credit and MIT notice:
   `CREDITS.md`.
+
+# Full offline audit (every category, every flavor)
+
+`python3 tools/emu/audit_emu_all.py OUT.sqlite [--fix]` re-places every A/T/C step in every shipped guide category
+(Wiki, Dungeons, Achievements, Missions, QuestLines, Spine, Professions, Legacy) from the server spawn data and compares.
+`--fix` fills steps with no point; existing points are never overwritten (`far` = review list). Guide files are
+generated and gitignored, so **run it with `--fix` after every guide regeneration.** Keep OUT.sqlite on the x10
+(owner: off the internal drive), e.g. `/Volumes/EXTERNAL/claude-scratch/completionist-audit/`.
+
+2026-11-28 run (237k steps): A ok 28,471 / near 1,933 / far 2,003; T ok 30,435 / near 1,895 / far 1,923;
+C ok 10,909 / far 1,924; 310 missing points filled (mop/tbc/retail Dungeons, Achievements, QuestLines).
+no_reference is mostly retail (TrinityCore master has few spawns past Dragonflight) and C steps whose target is an
+item drop or area, which the spawn tables do not cover.
