@@ -38,6 +38,7 @@ Data\Taxi_retail.lua
 Data\RouteOrder_era.lua
 Data\QuestDeps_era.lua
 Data\QuestIndex_era.lua
+Data\ATTItems_era.lua
 Data\Transit.lua
 Data\Teleports.lua
 Data\Inns.lua

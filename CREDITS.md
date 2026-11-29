@@ -29,7 +29,10 @@ Data sources used by the generators (facts only where noted). Full licence notes
   object ids and spawn coordinates, quest start and objective coordinates, achievement and criterion coordinates.
   Facts only (ids and coordinates); no text, code or artwork. The add-on's guide files do not name it: a placed step's
   note says "(location: community database ...)". Source and commit of every value: `docs/verification.sqlite`,
-  table `att_points`. See `docs/EMU_DATA.md`. Its licence notice:
+  table `att_points`. See `docs/EMU_DATA.md`.
+  Since 2026-11-28 it is also the Items category's **only** item list (owner spec): item, appearance, mount, pet, toy,
+  heirloom and recipe ids with the npc / object / quest ids and coordinates where each is obtained
+  (`tools/att/extract_att_items.lua` -> `Data/ATTItems_<flavor>.lua`). Its licence notice:
 
   > MIT License
   >

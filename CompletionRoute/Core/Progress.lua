@@ -511,6 +511,8 @@ function P.CheckStep(step)
     -- Profession steps finish on what the character can do, whatever their action letter (either tag is enough)
     if step.skill and P.SkillMet(step.skill) then return true end
     if step.recipe and NS.Professions and NS.Professions.KnowsSpell(step.recipe) then return true end
+    -- Items category: an AllTheThings item already collected (appearance learned, mount/pet/toy owned) is done
+    if step.attUnit and NS.Auto and NS.Auto.ATTOwned and NS.Auto.ATTOwned(step.attUnit) then return true end
     local a = step.action
     if a == "A" or a == "a" or a == "!" then
         if step.qid and anyQuestDone(step.qid, function(q) return U.IsOnQuest(q) or U.IsQuestComplete(q) end) then return true end

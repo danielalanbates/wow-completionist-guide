@@ -66,6 +66,12 @@ G.Register({ id = "t:items", name = "Test Items", type = "Pets", zone = 1429, mi
     "$ Far Chest|L|9002 1|M|85.0,85.0|Z|1429; Elwynn Forest|",
     "B Near Bread|ITEM|9001|M|40.1,60.1|Z|1429; Elwynn Forest|",
 }, "\n") })
+-- Items come ONLY from the AllTheThings list (Data/ATTItems_<flavor>.lua); the route items above must NOT appear
+NS.ATTItemsData = table.concat({
+    "9101,i,9101,0,1429,85.0,85.0,g,1",      -- far chest
+    "9102,s,555,0,1429,40.1,60.1,c,2",       -- near: an appearance (transmog source 555)
+    "9103,m,777,1,1429,40.0,60.0,c,3",       -- Horde-only mount: hidden for an Alliance character
+}, "\n")
 BAGS = {}
 C_Item = C_Item or {}
 C_Item.GetItemCount = function(id) return BAGS[id] or 0 end
@@ -154,12 +160,15 @@ NS.db.char = {}
 A.Invalidate()
 t("start Items", A.Start("items"))
 local function curItem() return A.current and A.current.item end
-t("items: closest unowned item first (bread)", curItem() == 9001, curItem())
-BAGS[9001] = 1
+t("items: closest unowned AllTheThings item first (appearance)", curItem() == 9102, curItem())
+t("items: the step names the item", (G.StepTitle(A.current.steps[1]) or ""):find("^Collect ") ~= nil, A.current and A.current.steps[1].title)
+OWNED_SOURCES = { [555] = true }
+C_TransmogCollection = { PlayerHasTransmogItemModifiedAppearance = function(id) return OWNED_SOURCES[id] or false end }
 P.Refresh()
-t("items: owned -> next item (far chest)", curItem() == 9002, curItem())
-local nItems = 0 for _, u in ipairs(A.ItemUnits()) do nItems = nItems + 1 end
-t("items: one unit per item id", nItems == 2, nItems)
+t("items: collected appearance -> next item (far chest)", curItem() == 9101, curItem())
+local ids = {} for _, u in ipairs(A.ItemUnits()) do ids[#ids + 1] = u.item end
+table.sort(ids)
+t("items: only AllTheThings items, faction-filtered", #ids == 2 and ids[1] == 9101 and ids[2] == 9102, table.concat(ids, ","))
 
 -- Batch (fresh quests: 301/302 open in Elwynn, 303 needs 302, 304 in another zone)
 G.Register({ id = "t:batch", name = "Batch Quests", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 10, text = table.concat({

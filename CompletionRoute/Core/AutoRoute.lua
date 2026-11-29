@@ -198,7 +198,7 @@ function A.UnitState(u)
         end
         return "done"
     end
-    if u.item and U.ItemCount(u.item) > 0 then return "done" end
+    if u.item and (u.ckind and A.ATTOwned(u) or U.ItemCount(u.item) > 0) then return "done" end
     if u.q and U.IsQuestComplete(u.q) then return "done" end
     if NS.Skip and u.q and NS.Skip.IsRemoved(u.q) then return "done" end
     if doneSet(u.cat)[u.key] then return "done" end
@@ -289,6 +289,50 @@ function A.PickClosest(units, opts)
         best = unlocated[1]
     end
     return best.u, best.s, bestSecs, counts
+end
+
+-- The Items pool is huge (retail ~68,000 AllTheThings items): checking every unit's owned state on every pick costs
+-- a visible hitch.  Straight-line distance first (world points cached on the step), owned checks only for the nearest
+-- few, doubling until an available one turns up; nothing on this continent -> the general picker.
+function A.PickClosestItems(units)
+    local _, _, _, pinst, pwx, pwy = U.PlayerPos()
+    if not pwx then return A.PickClosest(units) end
+    local K = 32
+    local live = 0
+    while true do
+        local best = {}            -- the K nearest live units, sorted by distance
+        live = 0
+        for _, u in ipairs(units) do
+            if not u.dead then
+                live = live + 1
+                local d = lineYards(u.steps[1], pinst, pwx, pwy)
+                if d and (#best < K or d < best[#best].d) then
+                    local e, i = { u = u, d = d }, #best
+                    if #best == K then best[K] = nil i = K - 1 end
+                    while i >= 1 and best[i].d > d do best[i + 1] = best[i] i = i - 1 end
+                    best[i + 1] = e
+                end
+            end
+        end
+        if #best == 0 then return A.PickClosest(units) end
+        local short = {}
+        for _, e in ipairs(best) do
+            local st = A.UnitState(e.u)
+            if st == "done" then e.u.dead = true
+            elseif st ~= "blocked" then e.s = st short[#short + 1] = e if #short >= A.SHORTLIST then break end end
+        end
+        if #short > 0 then
+            local pick, bestScore, bestSecs
+            for _, e in ipairs(short) do
+                local ok, secs = pcall(NS.Router.TravelSecondsFromPlayer, e.s)
+                if not (ok and secs) then secs = e.d / 7 end
+                if not bestScore or secs < bestScore then pick, bestScore, bestSecs = e, secs, secs end
+            end
+            return pick.u, pick.s, bestSecs, { available = live, blocked = 0, done = #units - live, total = #units }
+        end
+        if #best < K then return A.PickClosest(units) end    -- every unit on this continent checked: look further
+        K = K * 2
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -412,48 +456,56 @@ end
 -- ---------------------------------------------------------------------------
 -- Items
 -- ---------------------------------------------------------------------------
-local ITEM_ACTION = { l = true, B = true, ["$"] = true, K = true, C = true, U = true, A = true, T = true, t = true }
-local function stepItems(s)
-    local out = {}
-    for _, l in ipairs(s.loot or s.L or {}) do local id = tonumber(type(l) == "table" and (l.id or l[1]) or l) if id then out[#out + 1] = id end end
-    local u = tonumber(s.item or s.useItem or s.U)
-    if u and s.action == "B" then out[#out + 1] = u end
-    return out
+-- Owner spec 2026-11-28: the Items category routes ONLY items listed in the community collection database
+-- (AllTheThings, MIT; Data/ATTItems_<flavor>.lua from tools/att/gen_att_items.py).  One unit per item, one point each:
+-- where it drops, who sells it, the quest that rewards it.  The step names the item it is going for.
+local CKIND_LABEL = { t = "toy", h = "heirloom", m = "mount", p = "pet", r = "recipe", s = "appearance" }
+local SRC_NOTE = { o = "Found here.", c = "Drops from or is sold by an NPC here.", g = "From an object here.",
+    q = "Reward of a quest here.", z = "Obtained in this area." }
+-- owned / already collected, by the kind the database lists it as
+function A.ATTOwned(u)
+    if U.ItemCount(u.item) > 0 then return true end
+    local k, id = u.ckind, u.cid
+    if k == "t" then return U.HasToy(id)
+    elseif k == "h" then return (C_Heirloom and C_Heirloom.PlayerHasHeirloom and C_Heirloom.PlayerHasHeirloom(id)) and true or false
+    elseif k == "m" or k == "r" then
+        if C_MountJournal and k == "m" and C_MountJournal.GetMountFromSpell then
+            local mid = C_MountJournal.GetMountFromSpell(id)
+            if mid and C_MountJournal.GetMountInfoByID then local c = select(11, C_MountJournal.GetMountInfoByID(mid)) if c then return true end end
+        end
+        return (IsSpellKnown and IsSpellKnown(id)) and true or false
+    elseif k == "p" then
+        if C_PetJournal and C_PetJournal.GetNumCollectedInfo then local n = C_PetJournal.GetNumCollectedInfo(id) return (n or 0) > 0 end
+    elseif k == "s" then
+        local T = C_TransmogCollection
+        if T and T.PlayerHasTransmogItemModifiedAppearance then return T.PlayerHasTransmogItemModifiedAppearance(id) and true or false end
+    end
+    return false
 end
-A.StepItems = stepItems
--- one unit per item id over every applicable route; a quest-bound item brings its whole quest (accept .. turn-in)
+-- the step title: "Collect <item name> (mount)"; the client may not know the name yet, so G.StepTitle asks again
+function A.ItemTitle(item, ckind)
+    local n = U.ItemName(item)
+    local known = not n:match("^item:")
+    if not known and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, item) end
+    local lab = CKIND_LABEL[ckind]
+    return "Collect " .. (known and n or ("item " .. item)) .. (lab and (" (" .. lab .. ")") or ""), known
+end
 function A.ItemUnits()
-    local units, seen = {}, {}
-    for _, id in ipairs(G.list) do
-        local g = G.registry[id]
-        if g and not g.auto and g.type ~= "Gold" and guideApplies(g) then
-            local ok, steps = pcall(G.Steps, g.id)
-            if ok and steps then
-                local byQ
-                for _, s in ipairs(steps) do
-                    if ITEM_ACTION[s.action] then
-                        for _, item in ipairs(stepItems(s)) do
-                            if not seen[item] then
-                                seen[item] = true
-                                local q = s.qid and s.qid[1]
-                                local us = { s }
-                                if q then
-                                    if not byQ then
-                                        byQ = {}
-                                        for _, t in ipairs(steps) do
-                                            local tq = t.qid and t.qid[1]
-                                            if tq and QUEST_ACTION[t.action] then byQ[tq] = byQ[tq] or {} table.insert(byQ[tq], t) end
-                                        end
-                                    end
-                                    us = byQ[q] or us
-                                end
-                                units[#units + 1] = { key = "i" .. item, cat = "Items", item = item, q = q, steps = us, guide = g, pre = {},
-                                    lvl = s.minlevel or tonumber(g.minlevel) }
-                            end
-                        end
-                    end
-                end
-            end
+    local units = {}
+    local data = NS.ATTItemsData
+    if type(data) ~= "string" then return units end
+    local fac = NS.player and NS.player.faction
+    local mine = fac == "Horde" and 1 or fac == "Alliance" and 2 or nil
+    for ln in data:gmatch("[^\n]+") do
+        local item, ck, cid, f, m, x, y, src, srcid = ln:match("^(%d+),(%a),(%d+),(%d),(%d+),([%d.]+),([%d.]+),(%a),(%d+)$")
+        item, f = tonumber(item), tonumber(f)
+        if item and (f == 0 or not mine or f == mine) then
+            local s = { key = "att:" .. item, action = "l", title = "Collect item " .. item, attItem = item, attKind = ck,
+                coords = { { x = tonumber(x) / 100, y = tonumber(y) / 100 } }, zone = tonumber(m),
+                loot = { { id = item, qty = 1 } }, note = SRC_NOTE[src] .. " (item list: community collection database)" }
+            local u = { key = "i" .. item, cat = "Items", item = item, ckind = ck, cid = tonumber(cid), steps = { s }, pre = {} }
+            s.attUnit = { item = item, ckind = ck, cid = u.cid }
+            units[#units + 1] = u
         end
     end
     return units
@@ -573,7 +625,8 @@ function A.Advance()
         elseif cat == "Professions" then u, s = nextProfession()
         else
             local pool = A.Pool(cat)
-            u, s, secs, counts = A.PickClosest(pool)
+            if cat == "Items" then u, s, secs, counts = A.PickClosestItems(pool)
+            else u, s, secs, counts = A.PickClosest(pool) end
             if u and cat ~= "Items" and A.BatchOn() then u = A.MakeBatch(pool, u, s) end
         end
         A.lastCounts = counts
@@ -621,7 +674,7 @@ end
 
 -- What the UI shows under the category name
 function A.Describe(cat)
-    if cat == "Items" then return "closest item you do not own" end
+    if cat == "Items" then local u = A.current return (u and u.item and ("now: " .. A.ItemTitle(u.item, u.ckind):gsub("^Collect ", ""))) or "closest collectible you do not own" end
     if cat == "Dungeons" then local d = A.Store().dungeon return d and G.registry[d] and ("now: " .. G.DisplayName(G.registry[d])) or "closest level-fitting dungeon" end
     if cat == "Professions" then return "next band of your professions" end
     return A.BatchOn() and "batch: nearby together" or "closest undone first"
