@@ -111,8 +111,18 @@ SlashCmdList.COMPLETIONROUTE = function(msg)
         local on = not CompletionRouteDB.autoVerifyAll
         CompletionRouteDB.autoVerifyAll, CompletionRouteDB.devRun = on or nil, on or nil
         NS:Print("Run verifyall automatically at next login: " .. tostring(on))
+    elseif cmd == "import" then
+        if rest and rest:lower():match("clear") then NS.External.Clear() NS:Print("Imported characters cleared (your own records are untouched).")
+        else
+            local r = NS.External.Import()
+            NS:Print(("Imported: AllTheThings %s, DataStore %s characters."):format(r.att and tostring(r.att) or "not loaded", r.datastore and tostring(r.datastore) or "not loaded"))
+            NS.External.PrintTotals()
+        end
+    elseif cmd == "quests" or cmd == "totals" then
+        NS.External.PrintTotals()
     elseif cmd == "chars" or cmd == "account" then
         if NS.Characters then NS.Characters.Show() end      -- the character list window (UI/Characters.lua)
+        if NS.External then NS.External.PrintTotals() end
         NS:Print(("Account-wide progress: %s (toggle: /cr accountwide)"):format(NS.db.profile.accountWide and "|cff00ff00ON|r" or "|cff888888OFF|r"))
         for _, c in ipairs(NS.Account.Characters()) do
             NS:Print(("  %s%s  %s %s lvl %s  %s  %d steps in %d routes  (%s)"):format(
