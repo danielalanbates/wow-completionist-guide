@@ -635,6 +635,16 @@ function A.OtherDidQuest(qids)
             if (wantAll and all) or (not wantAll and hit) then return k end
         end
     end
+    -- other addons' saved characters (Core/External.lua), a separate database
+    if NS.External then
+        for _, r in ipairs(NS.External.Records(A.Scope())) do
+            local hit, all = false, true
+            for _, q in ipairs(qids) do
+                if r.quests[q] then hit = true else all = false end
+            end
+            if (wantAll and all) or (not wantAll and hit) then return "external:" .. tostring(r.source) .. ":" .. tostring(r.name) end
+        end
+    end
     return false
 end
 

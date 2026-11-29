@@ -243,12 +243,16 @@ local function questTables(scope)
     local A = NS.Account
     local others = QC.OthersCount()
     local t = tablesOf[scope]
-    if t and t.me == (A.me and A.me.quests) and t.others == others then return t end
-    t = { me = A.me and A.me.quests, others = others }
+    local xgen = NS.External and NS.External.gen or 0
+    if t and t.me == (A.me and A.me.quests) and t.others == others and t.xgen == xgen then return t end
+    t = { me = A.me and A.me.quests, others = others, xgen = xgen }
     if t.me then t[1] = t.me end
     if scope ~= "char" and others and NS.db and NS.db.global and NS.db.global.chars then
         for k, c in pairs(NS.db.global.chars) do
             if k ~= A.key and type(c) == "table" and type(c.quests) == "table" and A.CharInScope(k, c, scope) then t[#t + 1] = c.quests end
+        end
+        if NS.External then
+            for _, r in ipairs(NS.External.Records(scope)) do t[#t + 1] = r.quests end
         end
     end
     tablesOf[scope] = t
