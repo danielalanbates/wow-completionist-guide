@@ -299,7 +299,7 @@ do
         M.RecName({ name = "002. Zephras Isle Quests 1-5" }) == "Zephras Isle Quests"
         and M.RecName({ name = "Durotar Quests 1-8 (Horde) - Part 1/2" }) == "Durotar Quests - Part 1/2"
         and M.RecName({ name = "Elwynn Forest Quests 1" }) == "Elwynn Forest Quests", M.RecName({ name = "002. Zephras Isle Quests 1-5" }))
-    -- a character's surname (WoW Forever: UnitNameUnmodified returns it second) is shown, never put in the key
+    -- a character's surname (WoW Forever: UnitNameUnmodified returns it second) is shown; since 2026-11-29 it is also in the key (tools/test_account_keys.lua)
     local A = NS.Account
     if A and A.DisplayName then
         t("display name with a surname", A.DisplayName({ name = "Meln", surname = "Ashford" }) == "Meln Ashford")

@@ -24,20 +24,72 @@ local ADDON, NS = ...
 local A = {}
 NS.Account = A
 
-local function key() return (NS.player.name or UnitName("player")) .. "-" .. (NS.player.realm or GetRealmName() or "?") end
+local function realmName() return NS.player.realm or (GetRealmName and GetRealmName()) or "?" end
+-- The key every client used up to 2026-11-29: "Name-Realm".
+local function baseKey() return (NS.player.name or UnitName("player")) .. "-" .. realmName() end
 -- WoW Forever characters have a surname: UnitNameUnmodified("player") returns it second (the other clients return
--- nothing there for the player).  It is shown after the name and is never part of the character's key, so progress saved
--- before it was read stays where it is.
+-- nothing there for the player).
 local function playerSurname()
     if not UnitNameUnmodified then return nil end
     local ok, _, s = pcall(UnitNameUnmodified, "player")
     if ok and type(s) == "string" and s ~= "" and s ~= (NS.player.realm or (GetRealmName and GetRealmName())) then return s end
     return nil
 end
+-- On WoW Forever several characters can share a first name on one realm (the surname tells them apart) and the realm
+-- name is often empty, so "Name-Realm" put all of them in one record: their completed quests and step ticks were
+-- mixed (owner, 2026-11-29: a level 1 Tauren showed 139 quests done, gathered from every "Solcus").  With a surname the
+-- key is "Name Surname-Realm".  The other clients have no surname and keep "Name-Realm".
+local function key()
+    local s = playerSurname()
+    if s then return (NS.player.name or UnitName("player")) .. " " .. s .. "-" .. realmName() end
+    return baseKey()
+end
+A.BaseKey, A.MakeKey = baseKey, key
+-- How many characters named "<first> <surname>" on this realm the other addons have seen (Core/External.lua), or nil
+-- when there is no imported data to tell.
+local function namesakes(first, realm)
+    local s = NS.db and NS.db.global and NS.db.global.external
+    if not s then return nil end
+    local seen, any = {}, false
+    for _, src in pairs(s) do
+        if type(src) == "table" then
+            for _, r in pairs(src) do
+                if type(r) == "table" and type(r.name) == "string" then
+                    any = true
+                    if (r.realm or "") == (realm or "") and r.name:sub(1, #first + 1) == first .. " " then seen[r.name] = true end
+                end
+            end
+        end
+    end
+    if not any then return nil end
+    local n = 0 for _ in pairs(seen) do n = n + 1 end
+    return n
+end
+A.Namesakes = namesakes
+-- A surname key with no record yet, and an old "Name-Realm" record: when only this character has that first name on
+-- the realm the old record is its own and moves to the new key; when other characters share it (or nobody can tell),
+-- the old record stays where it is, marked shared (it still counts in the wider scopes: every quest in it was done by
+-- some character of the account), and this character starts a record of its own (its completed quests come straight
+-- back from the client at login; only hand-ticked steps of the shared record are left behind).
+local function migrateSharedKey(db, newKey)
+    local old = baseKey()
+    if old == newKey or db.chars[newKey] or not db.chars[old] then return end
+    local n = namesakes(NS.player.name or UnitName("player"), realmName())
+    if n and n <= 1 and not db.chars[old].shared then
+        db.chars[newKey] = db.chars[old]
+        db.chars[old] = nil
+        return "moved"
+    end
+    db.chars[old].shared = true
+    return "fresh"
+end
+A.MigrateSharedKey = migrateSharedKey
 -- "Name Surname" (or "Name") of a character record
 function A.DisplayName(c)
     if not c then return "?" end
     local n = c.name or "?"
+    -- an old record several Forever characters shared (A.MigrateSharedKey): its surname is only the last one's
+    if c.shared then return n .. " (shared record, before 2026-11-29)" end
     if type(c.surname) == "string" and c.surname ~= "" then n = n .. " " .. c.surname end
     return n
 end
@@ -46,14 +98,18 @@ function A.Init()
     local db = NS.db.global
     db.chars = db.chars or {}
     A.key = key()
+    local split = migrateSharedKey(db, A.key)
     local me = db.chars[A.key]
     if not me then
         me = { done = {}, skipped = {} }
         db.chars[A.key] = me
-        -- migrate a pre-account-store character (progress used to live in CompletionRouteCharDB)
+        -- migrate a pre-account-store character (progress used to live in CompletionRouteCharDB).  Not after a split
+        -- of a shared record: the character file then holds the shared record's marks, not this character's.
         local c = NS.db.char
-        if c.done and next(c.done) then me.done = c.done end
-        if c.skipped and next(c.skipped) then me.skipped = c.skipped end
+        if split ~= "fresh" then
+            if c.done and next(c.done) then me.done = c.done end
+            if c.skipped and next(c.skipped) then me.skipped = c.skipped end
+        end
         me.migrated = true
     end
     me.done = me.done or {}
