@@ -186,7 +186,40 @@ local function stepDone(s)
     local ok, v = pcall(P.CheckStep, s)
     return ok and v or false
 end
--- "done" | "blocked" (something left, nothing this character can do now) | first pending step
+-- Another character in scope finished this unit's quest (the Server / Game type / Account scopes: Core/Account.lua
+-- A.OtherDidQuest, which also reads the characters other addons saved, Core/External.lua).  It counts as done for
+-- picking, but is never written into this character's done list: narrowing the scope back to "This character"
+-- brings the quest back (owner, 2026-11-29: a Tauren alt's Mulgore quests on another server were not seen).
+local function otherDid(u)
+    local Acc = NS.Account
+    if not (u.q and Acc and Acc.Enabled and Acc.OtherDidQuest) or not Acc.Enabled() then return false end
+    return Acc.OtherDidQuest({ u.q }) and true or false
+end
+-- The loaded unit is finished although a step is left, because other characters did its quests (a batch: every
+-- member is done, at least one of them by another character).  Core/Progress.lua then moves the route on.
+function A.OtherDid(u)
+    if not u then return false end
+    if u.batch then
+        local any = false
+        for _, b in ipairs(u.batch) do
+            local st, other = A.UnitState(b)
+            if st ~= "done" then return false end
+            if other then any = true end
+        end
+        return any
+    end
+    return otherDid(u)
+end
+-- What the "nothing left" memo depends on, besides finished units: level, completed quests, the scope and the
+-- imported characters.
+local function memoKey()
+    local Acc = NS.Account
+    return U.PlayerLevel() .. ":" .. tostring(Acc and Acc.questGen or 0) .. ":" .. A.gen .. ":"
+        .. tostring(Acc and Acc.Scope and Acc.Scope() or "char") .. ":" .. tostring(NS.External and NS.External.gen or 0)
+end
+
+-- "done" | "blocked" (something left, nothing this character can do now) | first pending step.
+-- A second result, true, comes with "done" when only another character in scope did it (see otherDid).
 function A.UnitState(u)
     if u.batch then
         for _, b in ipairs(u.batch) do
@@ -200,6 +233,7 @@ function A.UnitState(u)
     end
     if u.item and (u.ckind and A.ATTOwned(u) or U.ItemCount(u.item) > 0) then return "done" end
     if u.q and U.IsQuestComplete(u.q) then return "done" end
+    if otherDid(u) then return "done", true end
     if NS.Skip and u.q and NS.Skip.IsRemoved(u.q) then return "done" end
     if doneSet(u.cat)[u.key] then return "done" end
     -- cheap level gate first (most of a big pool waits for level): an estimated level is coarse, two levels early is fine
@@ -235,15 +269,18 @@ function A.PickClosest(units, opts)
     opts = opts or {}
     local _, _, _, pinst, pwx, pwy = U.PlayerPos()
     local near, far, unlocated = {}, {}, {}
-    local nAvail, nBlocked, nDone = 0, 0, 0
+    local nAvail, nBlocked, nDone, nOther = 0, 0, 0, 0
     local last = A.Store().lastQuest
     local dead = 0
     for _, u in ipairs(units) do
-        local st = u.dead and "done" or A.UnitState(u)
+        local st, other
+        if u.dead then st = "done" else st, other = A.UnitState(u) end
         if st == "done" then
             nDone = nDone + 1
-            if not u.dead and not opts.keep then u.dead = true end
-            dead = dead + 1
+            if other then nOther = nOther + 1 end
+            -- only this character's own completions leave the list for good (a scope change can bring the rest back)
+            if not u.dead and not other and not opts.keep then u.dead = true end
+            if u.dead then dead = dead + 1 end
         elseif st == "blocked" then nBlocked = nBlocked + 1
         else
             nAvail = nAvail + 1
@@ -255,7 +292,7 @@ function A.PickClosest(units, opts)
             if d then near[#near + 1] = e elseif located then far[#far + 1] = e else unlocated[#unlocated + 1] = e end
         end
     end
-    local counts = { available = nAvail, blocked = nBlocked, done = nDone, total = #units }
+    local counts = { available = nAvail, blocked = nBlocked, done = nDone, other = nOther, total = #units }
     -- finished units leave the list for good (done never comes undone for a character in a session): later picks
     -- scan only what is left
     if dead > 64 and not opts.keep then
@@ -317,8 +354,8 @@ function A.PickClosestItems(units)
         if #best == 0 then return A.PickClosest(units) end
         local short = {}
         for _, e in ipairs(best) do
-            local st = A.UnitState(e.u)
-            if st == "done" then e.u.dead = true
+            local st, other = A.UnitState(e.u)
+            if st == "done" then if not other then e.u.dead = true end
             elseif st ~= "blocked" then e.s = st short[#short + 1] = e if #short >= A.SHORTLIST then break end end
         end
         if #short > 0 then
@@ -412,12 +449,14 @@ local function nextDungeon()
             NS:Print(("Dungeons: %s next - collecting its quests first."):format(G.DisplayName(g)))
         end
         local du = A.DungeonUnits(g)
-        local u, s = A.PickClosest(du.gather)
+        local u, s, _, gc = A.PickClosest(du.gather)
         if u then return u, s end
+        -- a dungeon finished only by other characters in scope is passed over for this sitting, never recorded done
+        local byOther = gc and (gc.other or 0) > 0
         if du.inside then
-            local ist = A.UnitState(du.inside)
+            local ist, iother = A.UnitState(du.inside)
             if ist ~= "done" and ist ~= "blocked" then return du.inside, ist end
-            if ist == "blocked" then
+            if ist == "blocked" or iother or byOther then
                 -- what is left inside is gated (level): move on for this sitting, the dungeon comes back later
                 -- (a "blocked" mark is cleared by the next A.Start; it must never be recorded as done)
                 doneSet("Dungeons")[g.id] = "blocked"
@@ -427,7 +466,7 @@ local function nextDungeon()
                 st.dungeon = nil
             end
         else
-            doneSet("Dungeons")[g.id] = true
+            doneSet("Dungeons")[g.id] = byOther and "blocked" or true
             st.dungeon = nil
         end
     end
@@ -600,10 +639,17 @@ local function setUnit(g, u)
 end
 
 local exhausted = {}
-local function finishUnit(u)
+local function finishUnit(u, other)
     if not u then return end
-    if u.batch then for _, b in ipairs(u.batch) do if A.UnitState(b) == "done" then finishUnit(b) end end A.gen = A.gen + 1 return end
-    doneSet(u.cat)[u.key] = true
+    if u.batch then
+        for _, b in ipairs(u.batch) do
+            local bst, bother = A.UnitState(b)
+            if bst == "done" then finishUnit(b, bother) end
+        end
+        A.gen = A.gen + 1
+        return
+    end
+    if not other then doneSet(u.cat)[u.key] = true end
     if u.q then A.Store().lastQuest = u.q end
     A.gen = A.gen + 1
     NS:Fire("AUTO_UNIT_DONE", u)
@@ -616,8 +662,11 @@ function A.Advance()
     local g = P.guide
     if not (g and g.auto) then return false end
     local cat = g.auto
-    local memo = U.PlayerLevel() .. ":" .. tostring(NS.Account and NS.Account.questGen or 0) .. ":" .. A.gen
-    if g.unit and A.UnitState(g.unit) == "done" then finishUnit(g.unit) memo = nil end
+    local memo = memoKey()
+    if g.unit then
+        local st, other = A.UnitState(g.unit)
+        if st == "done" then finishUnit(g.unit, other) memo = nil end
+    end
     if memo and exhausted[cat] == memo then return false end
     for _ = 1, 200 do
         local u, s, secs, counts
@@ -632,7 +681,7 @@ function A.Advance()
         A.lastCounts = counts
         if not u then
             setUnit(g, nil)
-            exhausted[cat] = U.PlayerLevel() .. ":" .. tostring(NS.Account and NS.Account.questGen or 0) .. ":" .. A.gen
+            exhausted[cat] = memoKey()
             local wait = counts and counts.blocked or 0
             NS:Print(("%s: nothing left you can do right now%s."):format(cat,
                 wait > 0 and (" (%d more open up with level or prerequisites)"):format(wait) or ""))
@@ -648,7 +697,8 @@ function A.Advance()
             return true
         end
         -- everything in it was already done (or not doable after all): note it and pick again
-        if A.UnitState(u) == "done" then finishUnit(u)
+        local ust, uother = A.UnitState(u)
+        if ust == "done" then finishUnit(u, uother)
         elseif u.batch then for _, b in ipairs(u.batch) do doneSet(cat)[b.key] = "blocked" end A.gen = A.gen + 1
         else doneSet(cat)[u.key] = "blocked" A.gen = A.gen + 1 end
     end

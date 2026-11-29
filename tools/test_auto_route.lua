@@ -29,7 +29,7 @@ C_QuestLog.GetQuestObjectives = function(q) return LOG[q] == "complete" and { { 
 local function load(path) assert(loadfile("CompletionRoute/" .. path))(ADDON, NS) end
 for _, f in ipairs({ "Core/Init.lua", "Core/Util.lua", "Core/Conditions.lua", "Core/Guide.lua", "Data/Taxi_tbc.lua", "Data/Transit.lua", "Data/Access.lua",
     "Data/Inns.lua", "Data/ZoneAliases.lua", "Routing/CostModel.lua", "Routing/TravelGraph.lua", "Routing/Roads.lua", "Routing/StepOrder.lua", "Routing/Router.lua",
-    "Core/Account.lua", "Core/Professions.lua", "Core/Progress.lua", "Core/Recommend.lua", "Core/AutoRoute.lua", "Core/Farm.lua" }) do load(f) end
+    "Core/Account.lua", "Core/External.lua", "Core/Professions.lua", "Core/Progress.lua", "Core/Recommend.lua", "Core/AutoRoute.lua", "Core/Farm.lua" }) do load(f) end
 CompletionRouteDB, CompletionRouteCharDB = nil, nil
 for _, h in ipairs(NS.wowHandlers.ADDON_LOADED) do h("ADDON_LOADED", "CompletionRoute") end
 NS.db.profile.routing.assumeAllTaxi = true
@@ -194,6 +194,48 @@ P.Refresh()
 t("batch: done batch moves on (303 now open)", A.current and (A.current.q == 303 or (A.current.batch and A.current.batch[1].q == 303)), A.current and A.current.key)
 A.SetBatch(false)
 t("batch: off", not A.BatchOn())
+
+-- Account scope (owner, 2026-11-29): a quest another character finished - our own record or one another addon saved
+-- (Core/External.lua) - is skipped by the Quests route in the wider scopes, even with a walk step left, and is never
+-- written into this character's done list, so "This character" brings it back.
+for _, q in ipairs({ 101, 102, 103, 104, 301, 302, 303, 304 }) do DONE[q] = true end
+G.Register({ id = "t:acct", name = "Test Account", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 10, text = table.concat({
+    "A Alt Did This|QID|901|M|40.3,60.2|Z|1429; Elwynn Forest|",
+    "R Walk to the camp|QID|901|M|40.1,60.0|Z|1429; Elwynn Forest|",
+    "T Alt Did This|QID|901|M|40.3,60.2|Z|1429; Elwynn Forest|",
+    "A Imported Alt Did This|QID|902|M|50.0,60.0|Z|1429; Elwynn Forest|",
+    "T Imported Alt Did This|QID|902|M|50.0,60.0|Z|1429; Elwynn Forest|",
+    "A Nobody Did This|QID|903|M|70.0,60.0|Z|1429; Elwynn Forest|",
+    "T Nobody Did This|QID|903|M|70.0,60.0|Z|1429; Elwynn Forest|",
+}, "\n") })
+NS.db.global.chars["Alt-Elsewhere"] = { name = "Alt", realm = "Elsewhere", quests = { [901] = true }, done = {}, skipped = {} }
+NS.db.global.external = { att = { ["Player-9"] = { name = "Imported", realm = "Other", source = "att", quests = { [902] = true }, count = 1 } }, datastore = {} }
+NS.External.gen = NS.External.gen + 1
+A.SetBatch(false)
+NS.Account.SetScope("char")
+A.Start("quests")
+qs = quests()
+t("account: 'This character' still offers the alt's quest (901)", qs[901], next(qs))
+NS.Account.SetScope("account") P.Refresh(true)
+qs = quests()
+t("account: the route moves past quests other characters did, own and imported (903 next)", qs[903] and not qs[901] and not qs[902], next(qs))
+local dq = A.Store().done.Quests or {}
+local recorded = false
+for k in pairs(dq) do if k == "q901" or k == "q902" or k == 901 or k == 902 then recorded = true end end
+t("account: nothing an alt did is recorded done for this character", not recorded)
+NS.db.profile.externalQuests = false NS.Account.ClearCompletionCaches()
+A.Start("quests")
+qs = quests()
+t("account: imported data switched off brings the imported alt's quest back (902)", qs[902], next(qs))
+NS.db.profile.externalQuests = nil
+NS.Account.SetScope("char") A.Start("quests")
+qs = quests()
+t("account: back on 'This character' the alt's quest comes back (901)", qs[901], next(qs))
+A.SetBatch(true) NS.Account.SetScope("account") A.Start("quests")
+qs = quests()
+t("account + batch: the batch leaves out quests other characters did", not qs[901] and not qs[902] and qs[903], next(qs))
+A.SetBatch(false) NS.Account.SetScope("char")
+t("no errors in Account scope", #errs == 0, errs[1])
 
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

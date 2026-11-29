@@ -916,8 +916,11 @@ function P.Refresh(force)
         end
         return
     end
-    -- category routes (Core/AutoRoute.lua): the unit is finished, pick the next closest one
-    if not newcur and P.guide and P.guide.auto then
+    -- category routes (Core/AutoRoute.lua): the unit is finished, pick the next closest one.  A unit whose quest another
+    -- character in scope already finished moves on too, even with a step left (a walk or hearth step has no quest id)
+    local autoOther = newcur and P.guide and P.guide.auto and P.guide.unit and NS.Auto and NS.Auto.OtherDid
+        and NS.Auto.OtherDid(P.guide.unit)
+    if (not newcur or autoOther) and P.guide and P.guide.auto then
         if not P.inAuto and NS.Auto then
             P.inAuto = true
             local ok, err = pcall(NS.Auto.Advance)

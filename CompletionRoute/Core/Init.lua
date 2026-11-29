@@ -47,6 +47,7 @@ NS.defaults = {
                    highlightTaxi = true },   -- mark where to fly on the flight map / taxi frame
         accountWide = false,     -- legacy mirror of scope ~= "char"; kept so old saved variables still read
         scope = "char",          -- "char" | "realm" | "flavor" | "account" (see Core/Account.lua)
+        externalQuests = true,   -- in the wider scopes, also count quests other addons saw (Core/External.lua)
         accountQuests = true,    -- when accountWide is on, also union by quest ID across guides
         farm = { record = true,          -- remember every world-object node you loot (account-wide)
                  recordUnknown = false,  -- also remember loots whose source the client will not name
