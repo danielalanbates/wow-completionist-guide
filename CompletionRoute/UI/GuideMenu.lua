@@ -209,8 +209,8 @@ end
 local onlyLevel = viewCheck("CompletionRouteGuideMenuOnlyLevel", 14, "Only routes for this level",
     "Hide every route that does not fit the level in the box: its bracket contains that level, or (professions) its skill band contains your skill. Routes with no level data are hidden too.", "onlyLevel")
 local GROUP_X = 262
-local groupLevel = viewCheck("CompletionRouteGuideMenuGroupLevel", GROUP_X, "Group by level",
-    "Show the list as level bands, then category, then route. Routes with no level data go under Any level.", "groupByLevel")
+local groupLevel = viewCheck("CompletionRouteGuideMenuGroupLevel", GROUP_X, "Sort into level brackets",
+    "Split the route list into level brackets, each holding its routes. Routes with no level go under Any level. Only used in the Advanced list.", "groupByLevel")
 
 -- Owner spec 2026-11-27: the list shows only the route CATEGORIES (Core/AutoRoute.lua); "Advanced" brings back the
 -- full list of single routes (for testing).
@@ -218,17 +218,17 @@ local advanced = CreateFrame("CheckButton", "CompletionRouteGuideMenuAdvanced", 
 advanced:SetSize(20, 20); advanced:SetPoint("TOPRIGHT", -30, -6)
 local advLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
 advLabel:SetPoint("RIGHT", advanced, "LEFT", -2, 0); advLabel:SetText("Advanced")
-advanced:SetScript("OnClick", function(self) listPrefs().advanced = self:GetChecked() and true or false M.Refresh() end)
+advanced:SetScript("OnClick", function(self) listPrefs().advanced = self:GetChecked() and true or false M.UpdateLevelControls() M.Refresh() end)
 -- Owner spec 2026-11-28: "Batch" ticks several nearby quests together (Core/AutoRoute.lua A.BatchOn).
 local batch = CreateFrame("CheckButton", "CompletionRouteGuideMenuBatch", f, "UICheckButtonTemplate")
 batch:SetSize(20, 20); batch:SetPoint("RIGHT", advLabel, "LEFT", -10, 0)
 local batchLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
-batchLabel:SetPoint("RIGHT", batch, "LEFT", -2, 0); batchLabel:SetText("Batch")
+batchLabel:SetPoint("RIGHT", batch, "LEFT", -2, 0); batchLabel:SetText("Batch quests")
 batch:SetScript("OnClick", function(self) if NS.Auto then NS.Auto.SetBatch(self:GetChecked() and true or false) end M.Refresh() end)
 batch:SetScript("OnEnter", function(self)
     if not GameTooltip then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText("Batch")
+    GameTooltip:SetText("Batch quests")
     GameTooltip:AddLine("Take every open quest in your zone (or the quest's destination zone) at once instead of one at a time. Dungeons always gather all their quests first.", 1, 1, 1, true)
     GameTooltip:Show()
 end)
@@ -244,6 +244,11 @@ function M.UpdateLevelControls()
     batch:SetChecked(NS.Auto and NS.Auto.BatchOn() or false)
     onlyLevel:SetChecked(prefs.onlyLevel and true or false)
     groupLevel:SetChecked(prefs.groupByLevel and true or false)
+    -- the level tick boxes only shape the Advanced route list; the default category list ignores them, so hide them
+    local adv = prefs.advanced and true or false
+    for _, cb in ipairs({ onlyLevel, groupLevel }) do
+        if cb.SetShown then cb:SetShown(adv); cb.label:SetShown(adv) end
+    end
     -- the labels grow with the text size: the buttons fit their labels, and the second tick box moves right of the
     -- first one's label when that runs past where it sits
     if NS.GuideFrame and NS.GuideFrame.FitButton then for _, b in ipairs(levelButtons) do NS.GuideFrame.FitButton(b) end end
