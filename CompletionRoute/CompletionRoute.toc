@@ -40,6 +40,7 @@ Data\Doors_retail.lua
 Data\RouteOrder_retail.lua
 Data\QuestDeps_retail.lua
 Data\QuestIndex_retail.lua
+Data\ATTItems_retail.lua
 Data\Transit.lua
 Data\Teleports.lua
 Data\Access.lua

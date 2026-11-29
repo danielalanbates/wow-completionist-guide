@@ -40,6 +40,7 @@ Data\Taxi_retail.lua
 Data\RouteOrder_forever.lua
 Data\QuestDeps_forever.lua
 Data\QuestIndex_forever.lua
+Data\ATTItems_forever.lua
 Data\Transit.lua
 Data\Teleports.lua
 Data\Inns.lua
