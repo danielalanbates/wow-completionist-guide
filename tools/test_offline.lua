@@ -364,6 +364,26 @@ do
 end
 print("death handling OK: no hearth as a corpse, pointer aims at the body")
 
+-- A step with no point of its own: never aim at a later step, and never at a zone centre once inside that zone
+-- (2026-11-30: a Mulgore swoop step pointed at two unrelated spots).
+do
+    local save = { PLAYER.x, PLAYER.y, PLAYER.map, PLAYER.wx, PLAYER.wy, PLAYER.inst }
+    NS.Guide.Register({ id = "t:nopoint", name = "No Point Test", faction = "Alliance", minlevel = 1, maxlevel = 5, source = "test",
+        text = "K Kill some wolves|Z|1436; Westfall|\nT Turn in far away|M|80,80|Z|1436; Westfall|" })
+    NS.Progress.Load("t:nopoint")
+    local function at(m, x, y) local wx, wy, i = z2w(x, y, m) PLAYER.map, PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy, PLAYER.inst = m, x, y, wx, wy, i end
+    at(1436, 0.3, 0.3)
+    local inz = NS.Router.Recommendation()
+    assert(inz and not inz.wx and inz.mode == "none" and inz.why, "inside the zone: no arrow, got " .. tostring(inz and inz.mode))
+    assert(not inz.borrowedFrom, "never borrows a later step's point")
+    at(1429, 0.5, 0.5)
+    local out = NS.Router.Recommendation()
+    assert(out and out.wx and out.locSource == "zone", "outside the zone: travel toward it, got " .. tostring(out and out.locSource))
+    PLAYER.x, PLAYER.y, PLAYER.map, PLAYER.wx, PLAYER.wy, PLAYER.inst = save[1], save[2], save[3], save[4], save[5], save[6]
+    NS.Progress.Reset()
+end
+print("no fake arrow OK: zone-only step inside its zone shows no arrow; no borrowed points")
+
 -- the travel line under the step card names only the legs that need a decision (TravelGraph.Summary)
 do
     local TGs = NS.TravelGraph

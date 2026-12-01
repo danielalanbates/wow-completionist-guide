@@ -349,33 +349,33 @@ function R.Recommendation()
         rec.text = ready and ("Use " .. what) or ((id and id ~= NS.HEARTH_ITEM) and (what .. " ready in ") or "Hearthstone ready in ") .. U.FmtTime(cd)
         return rec
     end
-    -- Still nothing to aim at? Borrow the location of the nearest upcoming step that does have
-    -- one, so the player is at least walking the right way instead of staring at a dead arrow.
-    if not target then
-        for _, s2 in ipairs(NS.Progress.Upcoming(8)) do
-            if s2 ~= step then
-                local bx, by, bi = R.StepWorld(s2)
-                if bx then
-                    rec.borrowedFrom = s2
-                    target = { wx = bx, wy = by, inst = bi }
-                    if wx then
-                        local ok, p2 = pcall(TG.FindPath, wx, wy, inst, bx, by, bi, {})
-                        path = ok and p2 or nil
-                    end
-                    break
-                end
+    -- No borrowing a later step's point: an arrow aimed at a different step reads as "go here" and sends the player to a
+    -- spot that has nothing to do with this one (Daniel, 2026-11-30: a Mulgore swoop step pointed at two unrelated spots).
+    -- A zone-centre stand-in is only honest while the player is still outside that zone ("get to Mulgore"); once inside,
+    -- the centre is a random spot, so the arrow says "no exact location" instead of pointing at it.
+    if target and step._locSource == "zone" and step.zone and map then
+        local inZone = (map == step.zone)
+        if not inZone and C_Map and C_Map.GetMapInfo then
+            local m, guard = map, 0
+            while m and m > 0 and guard < 8 do
+                if m == step.zone then inZone = true break end
+                local info = C_Map.GetMapInfo(m)
+                m = info and info.parentMapID; guard = guard + 1
             end
+        end
+        if inZone then
+            rec.mode = "none"
+            rec.why = "no exact location for this step in " .. tostring(U.MapName and U.MapName(step.zone) or step.zone) .. " - check the quest log / map"
+            return rec
         end
     end
     if not target then rec.mode = "none" rec.why = "no coordinates, no quest objective and no zone on this step" return rec end
-    rec.locSource = rec.borrowedFrom and "borrowed" or step._locSource
+    rec.locSource = step._locSource
     rec.wx, rec.wy, rec.inst = target.wx, target.wy, target.inst
-    if rec.borrowedFrom then
-        rec.text = "Toward: " .. (rec.borrowedFrom.title or "the next known spot")
-    end
+    if rec.locSource == "zone" then rec.text = "Travel to " .. tostring(U.MapName and U.MapName(step.zone) or "the zone") .. " (no exact spot)" end
     if not path or not path.legs[1] then
         rec.mode = "walk"
-        if not rec.borrowedFrom then rec.text = "Go to " .. step.title end
+        if rec.locSource ~= "zone" then rec.text = "Go to " .. step.title end
         return rec
     end
     rec.eta = path.cost
@@ -402,7 +402,7 @@ function R.Recommendation()
             if nxt.mode == "taxi" then rec.text = (U.CanFly() and "Fly to flight master: " or "Flight master: ") .. (leg.to.name or "") .. " -> fly to " .. (nxt.to.name or "")
                                               .. (leg.pickup and " (pick up the flight path)" or (nxt.discover and " (new path)" or ""))
             else rec.text = nxt.title or ((U.CanFly() and "Fly to " or "Go to ") .. (leg.to.name or "transport")) end
-        elseif not rec.borrowedFrom then
+        elseif rec.locSource ~= "zone" then
             rec.text = (U.CanFly() and "Fly to " or "Go to ") .. step.title
         end
         rec.dist = leg.dist
