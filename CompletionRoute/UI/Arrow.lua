@@ -193,7 +193,7 @@ function A.Update()
     if btn:IsShown() or pending then applyButton("hide") end
     if not rec.wx then
         arrow:Hide()
-        sub:SetText("|cffff9900no location - /cr why|r")
+        sub:SetText("|cffff9900no exact location - check quest log (/cr why)|r")
         return
     end
     -- rotate arrow
