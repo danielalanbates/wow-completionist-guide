@@ -1,5 +1,9 @@
 # Handoff for the next AI (written 2026-11-10, 16:30 Pacific)
 
+**2026-12-03 night:** auto equip (`UI/ItemScore.lua` AutoEquip) and auto quest reward (`IS.PickReward`: upgrade, else
+vendor value), both tick boxes in the guides window; also: quests in the log that no guide has are routed from
+`NS.ExtraQuests`. Tests: `tools/test_gear.lua`. Keep test runs one at a time while the owner plays (RAM).
+
 **2026-12-03 evening:** two-step quests (`Progress.Part`, `NS.QuestParts` from `tools/gen_obj_spots.py`, which needs
 `tools/db2/questie/*.sqlite` with the `part` table: re-run `tools/questie/fetch_questie.sh`). Route re-bake complete
 (`tools/rebake_stale.py`; the OR-Tools venv was deleted afterwards for disk space). Disk was 8.4 GB free.
