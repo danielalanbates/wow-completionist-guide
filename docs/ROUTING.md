@@ -775,3 +775,18 @@ it slower by more than the allowance (+364 to +3,438 s) were all rejected by the
 The gate's vplayer runs: two per batch, four when the batch holds guides for both factions (the Horde runs play only
 those). On these samples a 20-guide gate took 16 to 32 s (4 to 10 s before the Horde runs); the largest zone guides take
 much longer, and a guide vplayer cannot finish within `--gate-cap` (600 s of CPU per guide) is rejected.
+
+## Go back to town, or finish first? (2026-12-03, `Core/AutoRoute.lua` A.Plan)
+
+Compared in walking yards (nearest-neighbour tour + 2-opt, straight lines):
+
+| Plan | Cost |
+|---|---|
+| finish first | here → open objectives → town, plus a later round trip for what town offers |
+| go back now | here → town, then open and new objectives in one round |
+
+Town = the nearest ready turn-in. "What town offers" = quests given within 250 yd of it and follow-ups of the turn-ins
+there (at most 15). Going back needs to save at least 300 yd and 10 percent. With nothing new there it never wins. While
+finishing first, far turn-ins wait behind the field work and a new pick is made among the log's open quests only.
+Not modelled: hearthstone (used by the arrow only), bag space, quest log room, XP and level unlocks, terrain.
+

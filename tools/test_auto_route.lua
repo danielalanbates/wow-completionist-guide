@@ -904,5 +904,54 @@ do
     LOG[97485] = nil
 end
 
+-- Owner, 2026-12-03: go back to town only when it saves walking; otherwise finish everything out here first
+do
+    for k in pairs(LOG) do LOG[k] = nil end
+    LEVEL = 10 BAGS = {}
+    NS.db.char = {}
+    NS.Account.me.stepDone, NS.Account.me.stepSkipped, NS.Account.me.stepMeta = {}, {}, {}
+    NS.db.char.done, NS.db.char.skipped = NS.Account.me.done, NS.Account.me.skipped
+    local keep = {}
+    for _, id in ipairs(G.list) do keep[#keep + 1] = id end
+    local home = { PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy }
+    local function stand(x, y) PLAYER.x, PLAYER.y = x, y PLAYER.wx, PLAYER.wy = z2w(x, y, 1429) NS.Router.Invalidate() end
+    local logq = U.LogQuests
+    U.LogQuests = function() local o = {} for q in pairs(LOG) do o[#o + 1] = q end table.sort(o) return o end
+    local function quest(q, name, giver, spot)
+        return { ("A %s|QID|%d|M|%s|Z|1429; Elwynn Forest|"):format(name, q, giver), ("C %s|QID|%d|M|%s|Z|1429; Elwynn Forest|"):format(name, q, spot),
+            ("T %s|QID|%d|M|%s|Z|1429; Elwynn Forest|"):format(name, q, giver) }
+    end
+    local function setup(extra)
+        local lines = {}
+        local function put(l) for _, x in ipairs(l) do lines[#lines + 1] = x end end
+        put(quest(9001, "Done One", "20.0,50.0", "50.0,50.0"))
+        put(quest(9002, "Field One", "20.0,50.0", "75.0,50.0"))
+        put(quest(9003, "Field Two", "20.0,50.0", "78.0,52.0"))
+        for i = 1, extra and 4 or 0 do put(quest(9010 + i, "New " .. i, "20.0,50.0", ("%d.0,50.0"):format(70 + i * 2))) end
+        for i = #G.list, 1, -1 do table.remove(G.list, i) end
+        G.Register({ id = "t:plan" .. tostring(extra), name = "Plan", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 20, text = table.concat(lines, "\n") })
+        for i = #G.list, 1, -1 do if G.list[i] ~= "t:plan" .. tostring(extra) then table.remove(G.list, i) end end
+        A.Invalidate()
+        for k in pairs(LOG) do LOG[k] = nil end
+        LOG[9001], LOG[9002], LOG[9003] = "complete", "log", "log"
+        NS.db.char.auto = nil
+        stand(0.60, 0.50)          -- out in the field; the turn-in is back in town (west), the work further east
+        A.Start("quests")
+    end
+    setup(false)
+    t("plan: nothing new in town -> finish the field first", A.plan and not A.plan.goBack and P.current and P.current.qid[1] ~= 9001, P.current and (P.current.action .. " " .. P.current.title))
+    t("plan: the turn-in waits after the work", P.current and P.current.action == "C", P.current and P.current.action)
+    setup(true)
+    t("plan: much new work in town, out beyond the field -> go back now", A.plan and A.plan.goBack and P.current and P.current.qid[1] == 9001,
+        P.current and (P.current.action .. " " .. P.current.title) .. " saves " .. tostring(A.plan and A.plan.saves))
+    t("plan: the tour is a round trip", math.abs(A.Tour({ 0, 0 }, { { 10, 0 }, { 5, 0 } }, { 0, 0 }) - 20) < 1e-9)
+    PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy = home[1], home[2], home[3], home[4]
+    U.LogQuests = logq
+    for i = #G.list, 1, -1 do table.remove(G.list, i) end
+    for i, id in ipairs(keep) do G.list[i] = id end
+    A.Invalidate()
+    t("plan: no errors", #errs == 0, errs[1])
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
