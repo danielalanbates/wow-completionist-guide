@@ -1112,6 +1112,22 @@ do
     LOG[98424] = nil
 end
 
+-- close spots of one quest: the one on screen stays (owner: "darting between them")
+do
+    local home = { PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy }
+    local function stand(x) PLAYER.x, PLAYER.y = x, 0.50 PLAYER.wx, PLAYER.wy = z2w(x, 0.50, 1429) end
+    local function spot(q, x) return { action = "C", route = true, qid = { q }, coords = { { x = x, y = 0.50 } }, zone = 1429, key = q .. ":" .. x } end
+    local a, b, other = spot(5, 0.50), spot(5, 0.52), spot(6, 0.52)
+    stand(0.515)                                          -- 52 yd from a, 17 yd from b
+    local out = NS.StepOrder.Nearest({ a, b }, NS.Router, a)
+    t("close spots: the one on screen stays while another of the quest is a little nearer", out[1] == a, out[1].key)
+    stand(0.5199)
+    t("close spots: standing on another switches to it", NS.StepOrder.Nearest({ a, b }, NS.Router, a)[1] == b)
+    stand(0.515)
+    t("close spots: a much nearer spot of a different quest still wins", NS.StepOrder.Nearest({ a, other }, NS.Router, a)[1] == other)
+    PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy = home[1], home[2], home[3], home[4]
+end
+
 -- quests an item starts: a rare's drop waits until held; otherwise "get it", then "use it" where you stand
 do
     local C, U = NS.Cond, NS.Util

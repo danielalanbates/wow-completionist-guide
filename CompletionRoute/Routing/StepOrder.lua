@@ -481,6 +481,9 @@ end
 -- yards, moved to the front.  No travel-graph searches and nothing planned ahead, so it costs next to nothing.  `keep`
 -- (the step on screen) stays unless another is clearly closer, so the arrow does not flip between two spots.
 SO.KEEP_FRAC, SO.KEEP_YARDS = 1.25, 20
+-- Several spots of ONE quest close together (a mine with three documents): the one on screen stays until it is done,
+-- unless the character is within ON_IT_YARDS of another (owner, 2026-12-03: "darting between them").
+SO.ON_IT_YARDS = 12
 local FAR_INST, NO_SPOT = 1e7, 1e8
 function SO.Nearest(steps, router, keep)
     if not steps or #steps < 2 then return steps end
@@ -512,6 +515,10 @@ function SO.Nearest(steps, router, keep)
     end
     if not best then return steps end
     if ki and kd <= bd * SO.KEEP_FRAC + SO.KEEP_YARDS then best = ki end
+    if ki and best ~= ki and bd > SO.ON_IT_YARDS then
+        local a, b = steps[best], keep
+        if a.qid and b.qid and a.qid[1] == b.qid[1] and a.action == b.action and kd < FAR_INST then best = ki end
+    end
     if best == 1 then return steps end
     local out = { steps[best] }
     for i = 1, #steps do if i ~= best then out[#out + 1] = steps[i] end end
