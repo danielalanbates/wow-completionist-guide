@@ -750,5 +750,50 @@ do
     t("log quest: no errors", #errs == 0, errs[1])
 end
 
+-- Owner, 2026-12-03: "set X to be your home location" when it makes sense
+do
+    for k in pairs(LOG) do LOG[k] = nil end
+    LEVEL = 10
+    NS.db.char = {}
+    NS.Account.me.stepDone, NS.Account.me.stepSkipped, NS.Account.me.stepMeta = {}, {}, {}
+    NS.db.char.done, NS.db.char.skipped = NS.Account.me.done, NS.Account.me.skipped
+    local keep = {}
+    for _, id in ipairs(G.list) do keep[#keep + 1] = id end
+    local lines = {}
+    for i = 1, 3 do
+        lines[#lines + 1] = ("A Inn Work %d|QID|%d|M|40.0,60.0|Z|1429; Elwynn Forest|"):format(i, 6000 + i)
+        lines[#lines + 1] = ("C Inn Work %d|QID|%d|M|70.0,30.0|Z|1429; Elwynn Forest|"):format(i, 6000 + i)
+        lines[#lines + 1] = ("T Inn Work %d|QID|%d|M|40.0,60.0|Z|1429; Elwynn Forest|"):format(i, 6000 + i)
+    end
+    G.Register({ id = "t:inn", name = "Inn", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 20, text = table.concat(lines, "\n") })
+    for i = #G.list, 1, -1 do if G.list[i] ~= "t:inn" then table.remove(G.list, i) end end
+    A.Invalidate()
+    for i = 1, 3 do LOG[6000 + i] = "log" end
+    local logq, bind = U.LogQuests, "Far Away"
+    U.LogQuests = function() local o = {} for q in pairs(LOG) do o[#o + 1] = q end table.sort(o) return o end
+    local realBind = GetBindLocation
+    function GetBindLocation() return bind end
+    NS.InnData = { ["Test Inn"] = { "Elwynn Forest", 40.0, 60.0 }, ["Other Side"] = { "Elwynn Forest", 40.0, 60.0 } }
+    NS.InnFaction = { ["Other Side"] = "Horde" }
+    A.Start("quests")
+    t("home: offered at an inn with the turn-ins around it, before leaving", P.current and P.current.action == "h" and P.current.homeInn == "Test Inn", P.current and P.current.title)
+    LOG[6003] = nil
+    NS.db.char.bind = nil P.Refresh()
+    t("home: not for just two turn-ins here", not (P.current and P.current.action == "h"), P.current and P.current.title)
+    LOG[6003] = "log" P.Refresh()
+    bind = "Test Inn" P.Refresh()
+    t("home: done once it is your home", not (P.current and P.current.action == "h"), P.current and P.current.title)
+    bind = "Far Away" NS.Account.me.stepDone, NS.Account.me.stepSkipped = {}, {}
+    A.Start("quests")
+    if P.current and P.current.action == "h" then P.Forward() end
+    P.Refresh()
+    t("home: the forward arrow declines it for good", not (P.current and P.current.action == "h"), P.current and P.current.title)
+    GetBindLocation, U.LogQuests, NS.InnData, NS.InnFaction = realBind, logq, nil, nil
+    for i = #G.list, 1, -1 do table.remove(G.list, i) end
+    for i, id in ipairs(keep) do G.list[i] = id end
+    A.Invalidate()
+    t("home: no errors", #errs == 0, errs[1])
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
