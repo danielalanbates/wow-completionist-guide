@@ -3,6 +3,12 @@
 # Usage: tools/install.sh [flavor_dir ...]   default: _anniversary_      (WOW_DIR=<folder> installs somewhere else)
 set -e
 SRC="$(cd "$(dirname "$0")/.." && pwd)/CompletionRoute"
+# the game folder: $WOW_DIR, else the first usual place that holds a game version (as tools/wowdir.py)
+if [ -z "$WOW_DIR" ]; then
+  for c in "/Applications/World of Warcraft" "/Volumes/x10/Video Games/Mac/World of Warcraft"; do
+    if ls -d "$c"/_*_/Interface/AddOns >/dev/null 2>&1; then WOW_DIR="$c"; break; fi
+  done
+fi
 WOW="${WOW_DIR:-/Volumes/x10/Video Games/Mac/World of Warcraft}"
 # There is one build: what this script installs is what a player gets from a public release. Every client folder
 # gets the whole add-on folder, file for file what the release zip holds (tools/package_release.py, universal

@@ -636,7 +636,7 @@ def main():
         print("dirty flag covers the packager and its templates")
         d = env.scenario()
         (d / "tools" / "release").mkdir(parents=True)
-        for f in ("package_release.py", "gen_quest_index.lua", "guide_walk.lua"):     # the gate runs the index check
+        for f in ("package_release.py", "wowdir.py", "gen_quest_index.lua", "guide_walk.lua"):     # the gate runs the index check
             shutil.copyfile(TOOLS / f, d / "tools" / f)
         for f in ("ATTRIBUTION.md", "README.md"):
             shutil.copyfile(TOOLS / "release" / f, d / "tools" / "release" / f)

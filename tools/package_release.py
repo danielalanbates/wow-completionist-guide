@@ -65,13 +65,15 @@ ROOT = TOOLS.parent
 ADDON = "CompletionRoute"
 TEMPLATES = TOOLS / "release"
 GIT = "/usr/bin/git" if os.path.exists("/usr/bin/git") else "git"
-WOW_DIR = "/Volumes/x10/Video Games/Mac/World of Warcraft"      # same default as tools/install.sh
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wowdir  # noqa: E402
+WOW_DIR = str(wowdir.find())      # same rule as tools/install.sh
 PERSONAL_TERMS_FILE = TOOLS / "release" / "personal_terms.local.txt"   # gitignored (*.local.*): one term per line
 NEXT_VERSION = "2.0.0"      # the next public release (docs/FINISH_PLAN.md M8); dev builds get a -dev suffix
 PRODUCT = "Completionist's Guide (CompletionRoute add-on)"     # provenance.json "product": marks a folder as a build
 # the packager files that decide what a package says (LICENSE.txt, ATTRIBUTION.md, README.md, provenance text): an
 # uncommitted change to them makes the build dirty, like a change under CompletionRoute/
-PACKAGER_FILES = ("package_release.py", "release/ATTRIBUTION.md", "release/README.md")
+PACKAGER_FILES = ("package_release.py", "wowdir.py", "release/ATTRIBUTION.md", "release/README.md")
 
 # client -> the TOC files it reads (Forever ships two identical TOCs, see tools/validate_toc.lua)
 CLIENTS = {

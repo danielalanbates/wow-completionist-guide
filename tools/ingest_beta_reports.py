@@ -4,7 +4,7 @@
 Copyright (c) 2026 Daniel Bates / Bates LLC.
 SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 
-    python3 tools/ingest_beta_reports.py [--wow "/Volumes/x10/Video Games/Mac/World of Warcraft"]
+    python3 tools/ingest_beta_reports.py [--wow "<World of Warcraft folder>"]
                                          [--sv path/to/CompletionRoute.lua ...] [--db docs/verification.sqlite]
                                          [--luajit luajit] [--quiet]
 
@@ -34,7 +34,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_WOW = "/Volumes/x10/Video Games/Mac/World of Warcraft"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wowdir  # noqa: E402
+DEFAULT_WOW = str(wowdir.find())
 DEFAULT_DB = ROOT / "docs" / "verification.sqlite"
 
 SCHEMA = """
