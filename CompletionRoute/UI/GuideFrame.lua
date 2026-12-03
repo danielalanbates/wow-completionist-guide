@@ -461,7 +461,8 @@ function GF.Update()
     local s = P.current
     local pos = total
     if s then   -- position in the loaded list (access-chain steps carry negative indices and sit in front)
-        local real = s.standsFor or s
+        local real = s.partOf or s
+        real = real.standsFor or real
         for i, st in ipairs(P.steps) do if st == real then pos = i break end end
     end
     local name = ("|cff3ec6ff%s|r"):format(G.DisplayName(P.guide))

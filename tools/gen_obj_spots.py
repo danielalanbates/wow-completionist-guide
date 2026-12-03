@@ -109,6 +109,48 @@ def creature_objectives(flavor, paths):
     return out
 
 
+def two_step(flavor, paths):
+    """{quest: "item,kill,map,x,y,map,x,y;..."}: quests that need an item first and then do something with it.  Per such
+    item: whether it comes off a creature, where to get it, and where the objective is (where the item is used).  Zeros
+    where the database has no place."""
+    wanted = set()
+    with open(GUIDES / f"Imported_Wiki_{flavor}.lua", encoding="utf-8", errors="replace") as f:
+        for ln in f:
+            m = LINE.match(ln)
+            if m:
+                wanted.update(int(q) for q in re.split(r"[;&^]", m.group(2)) if q)
+    out = {}
+    dbs = [sqlite3.connect(p) for p in paths]
+
+    def spot(db, ents):
+        pts = []
+        for kind, entry in sorted(set(ents)):
+            pts += db.execute("select map, x, y from spawn where kind=? and entry=?", (kind, entry)).fetchall()
+        p = densest([(m, x, y) for m, x, y in pts if 0 < x < 100 and 0 < y < 100])
+        return "%d,%.1f,%.1f" % p if p else "0,0,0"
+
+    for q in sorted(wanted):
+        for db in dbs:
+            if not db.execute("select 1 from sqlite_master where name='part'").fetchone():
+                continue
+            rows = db.execute("select item, kind, entry from part where quest=? order by item, kind, entry", (q,)).fetchall()
+            if not rows:
+                continue
+            items = {}
+            for item, kind, entry in rows:
+                items.setdefault(item, [])
+                if kind:
+                    items[item].append((kind, entry))
+            targets = db.execute("select kind, entry from obj where quest=?", (q,)).fetchall()
+            used = spot(db, [t for t in targets if t[0] == "g"] or targets)
+            out[q] = ";".join("%d,%d,%s,%s" % (item, 1 if any(k == "c" for k, _ in src) else 0, spot(db, src), used)
+                              for item, src in sorted(items.items()))
+            break
+    for db in dbs:
+        db.close()
+    return out
+
+
 def collect(flavor, paths):
     dbs = [sqlite3.connect(p) for p in paths]
     out = {}
@@ -124,7 +166,7 @@ def collect(flavor, paths):
     return out, len(wanted)
 
 
-def write(path, flavor, rows, kills):
+def write(path, flavor, rows, kills, parts):
     day = datetime.date.today().isoformat()
     guard = "(NS.dataFlavor or NS.flavor)"
     path.write_text(
@@ -134,7 +176,9 @@ def write(path, flavor, rows, kills):
         f"local _, NS = ...\nif {guard} ~= \"{flavor}\" then return end\nNS.ObjSpots = {{\n"
         + "".join(f'[{q}]="{v}",\n' for q, v in sorted(rows.items())) + "}\n"
         "-- objectives done by killing (or looting) a creature: [quest] = \"objective,...\"\nNS.ObjKill = {\n"
-        + "".join(f'[{q}]="{v}",\n' for q, v in sorted(kills.items())) + "}\n", encoding="utf-8")
+        + "".join(f'[{q}]="{v}",\n' for q, v in sorted(kills.items())) + "}\n"
+        "-- two-step quests: [quest] = \"item,fromCreature,getMap,x,y,useMap,x,y;...\"\nNS.QuestParts = {\n"
+        + "".join(f'[{q}]="{v}",\n' for q, v in sorted(parts.items())) + "}\n", encoding="utf-8")
 
 
 def main():
@@ -148,8 +192,10 @@ def main():
             raise SystemExit(f"{flavor}: no database in {QDB} (run tools/questie/fetch_questie.sh)")
         rows, wanted = collect(flavor, paths)
         kills = creature_objectives(flavor, paths)
-        write(a.out / f"ObjSpots_{flavor}.lua", flavor, rows, kills)
-        print(f"{flavor}: {wanted} quests without an objective step, {len(rows)} placed; {len(kills)} quests with kill objectives")
+        parts = two_step(flavor, paths)
+        write(a.out / f"ObjSpots_{flavor}.lua", flavor, rows, kills, parts)
+        print(f"{flavor}: {wanted} quests without an objective step, {len(rows)} placed; {len(kills)} quests with kill "
+              f"objectives; {len(parts)} two-step quests")
 
 
 if __name__ == "__main__":

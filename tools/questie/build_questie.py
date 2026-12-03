@@ -30,9 +30,10 @@ def build(rows, out, meta):
     create table rel(quest int, role text, kind text, entry int, via int);
     create table obj(quest int, idx int, kind text, entry int, via int);
     create table spawn(kind text, entry int, map int, x real, y real);
+    create table part(quest int, item int, kind text, entry int);
     create table meta(key text primary key, value text);
     """)
-    rel, obj, spawn = set(), set(), set()
+    rel, obj, spawn, part = set(), set(), set(), set()
     with open(rows, encoding="utf-8") as f:
         for ln in f:
             p = ln.rstrip("\n").split("\t")
@@ -40,11 +41,16 @@ def build(rows, out, meta):
                 rel.add((int(p[1]), p[2], p[3], int(p[4]), int(p[5])))
             elif p[0] == "obj":
                 obj.add((int(p[1]), int(p[2]), p[3], int(p[4]), int(p[5])))
+            elif p[0] == "part":
+                part.add((int(p[1]), int(p[2]), "", 0))
+            elif p[0] == "psrc":
+                part.add((int(p[1]), int(p[2]), p[3], int(p[4])))
             elif p[0] == "spawn":
                 spawn.add((p[1], int(p[2]), int(p[3]), float(p[4]), float(p[5])))
     db.executemany("insert into rel values (?,?,?,?,?)", sorted(rel))
     db.executemany("insert into obj values (?,?,?,?,?)", sorted(obj))
     db.executemany("insert into spawn values (?,?,?,?,?)", sorted(spawn))
+    db.executemany("insert into part values (?,?,?,?)", sorted(part))
     db.executemany("insert into meta values (?,?)", sorted(meta.items()))
     db.executescript("create index rel_q on rel(quest, role); create index obj_q on obj(quest);"
                      "create index spawn_e on spawn(kind, entry);")

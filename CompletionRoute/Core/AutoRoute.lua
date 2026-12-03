@@ -230,7 +230,7 @@ function A.UnitState(u)
         for _, b in ipairs(u.batch) do
             local st = A.UnitState(b)
             if st ~= "done" and st ~= "blocked" then
-                for _, s in ipairs(u.steps) do if not stepDone(s) and Cond.StepApplies(s) then return P.StandIn(s) end end
+                for _, s in ipairs(u.steps) do if not stepDone(s) and Cond.StepApplies(s) then return P.Shown(s) end end
                 return st
             end
         end
@@ -250,7 +250,7 @@ function A.UnitState(u)
         if not stepDone(s) then
             left = true
             if not Cond.StepApplies(s) then return "blocked" end
-            return P.StandIn(s)
+            return P.Shown(s)
         end
     end
     if not left then return "done" end

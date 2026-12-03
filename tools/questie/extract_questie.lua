@@ -230,6 +230,18 @@ for q, r in pairs(data.quest) do
     -- levels: lvl <quest> <required level> <quest level> <quest sort or 0>
     local rl, ql = tonumber(r[qk.requiredLevel]) or 0, tonumber(r[qk.questLevel]) or 0
     if rl > 0 or ql > 0 or so < 0 then w("lvl", q, rl, ql, so) end
+    -- two-step quests (owner, 2026-12-03: "get an item, then do something with it"): items needed but not objectives.
+    -- part <quest> <item>; psrc <quest> <item> <c|g> <entry> = where that item comes from
+    for _, i in ipairs(list(r[qk.requiredSourceItems])) do
+        if type(i) == "number" then
+            w("part", q, i)
+            local it = data.item[i]
+            if it then
+                for _, n in ipairs(list(it[ik.npcDrops])) do w("psrc", q, i, "c", n) end
+                for _, o in ipairs(list(it[ik.objectDrops])) do w("psrc", q, i, "g", o) end
+            end
+        end
+    end
     local te = r[qk.triggerEnd]
     if type(te) == "table" and type(te[2]) == "table" then
         w("obj", q, idx, "t", q, 0)
