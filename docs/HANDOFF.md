@@ -1,5 +1,9 @@
 # Handoff for the next AI (written 2026-11-10, 16:30 Pacific)
 
+**2026-12-03 evening:** two-step quests (`Progress.Part`, `NS.QuestParts` from `tools/gen_obj_spots.py`, which needs
+`tools/db2/questie/*.sqlite` with the `part` table: re-run `tools/questie/fetch_questie.sh`). Route re-bake complete
+(`tools/rebake_stale.py`; the OR-Tools venv was deleted afterwards for disk space). Disk was 8.4 GB free.
+
 **2026-12-03 later:** automatic loop built (docs/AUTO_UPDATE.md): `Core/Community.lua`, the app's `Sync.swift` /
 `SyncView.swift`, server in the data repository (`server/`, live). Also: crossed bones on the arrow near kill
 objectives; ready turn-ins come before anything else (`AutoRoute.TurnInsFirst`). Not confirmed in game. Never publish a

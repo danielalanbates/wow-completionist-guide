@@ -45,4 +45,11 @@ INSERT INTO issues VALUES
  ('2026-12-03','Guide data cannot auto-update: no GitHub release exists','open','owner decision'),
  ('2026-12-03','Companion app is macOS only','open','Windows players use the export form'),
  ('2026-12-03','Two installs on two networks are enough to agree on a wrong shared point','open','shared points only replace approximate ones');
+INSERT INTO runs VALUES
+ ('2026-12-03','route re-bake of stale entries (era 45, tbc 87, mop 78, forever 41); test_route_order','all','pass','0 stale'),
+ ('2026-12-03','test_auto_route (two-step quests)','all','pass','140 checks'),
+ ('2026-12-03','gen_obj_spots: two-step quests','forever','done','107 (era 103, tbc 187, mop 489)');
+INSERT INTO issues VALUES
+ ('2026-12-03','Two-step quest showed only the final item (Dwarven Digging: no forge instruction)','fixed','Progress.Part + quest log text; not confirmed in game'),
+ ('2026-12-03','Two-step quests: items from vendors or crafting have no place; retail has no data','open','instructions still shown');
 COMMIT;
