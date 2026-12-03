@@ -65,6 +65,28 @@ function C.ProfMatch(spec)
     return rank >= need
 end
 
+-- Quests that need a trade (Data/QuestReq_<flavor>.lua, "skill line:skill value:specialization spell"): not offered to
+-- a character without the profession, the skill or the specialization (owner, 2026-12-02: Goblin Engineering and other
+-- profession quests were offered to everyone).  A quest already taken or done is never hidden.
+function C.TradeMatch(qid)
+    local req = NS.QuestReq and qid and NS.QuestReq[qid]
+    local Prof = NS.Professions
+    if not (req and Prof) then return true end
+    if U.IsOnQuest(qid) or U.IsQuestComplete(qid) then return true end
+    local line, need, spec = req:match("^(%d+):(%d+):(%d+)$")
+    line, need, spec = tonumber(line), tonumber(need), tonumber(spec)
+    local name = line and Prof.SKILL_LINE[line]
+    if not name then return true end
+    local rank = Prof.Skill(name)
+    if rank == nil then
+        -- a collapsed skill header hides the number: the profession's own rank spells still tell whether it is learned
+        if not Prof.HasRank(name) then return false end
+    elseif rank < need then
+        return false
+    end
+    return spec == 0 or Prof.KnowsSpell(spec)
+end
+
 local function pre_ok(q) return U.IsQuestComplete(q) or U.IsOnQuest(q) end
 
 -- Whether a step should be shown at all for this character
@@ -74,6 +96,7 @@ function C.StepApplies(step, atLevel)
     if step.race and not C.RaceMatch(step.race) then return false end
     if step.faction and not C.FactionMatch(step.faction) then return false end
     if step.prof and not C.ProfMatch(step.prof) then return false end
+    if NS.QuestReq and step.qid and not C.TradeMatch(step.qid[1]) then return false end
     if step.minlevel and (atLevel or U.PlayerLevel()) < step.minlevel and step.action ~= "L" then return false end
     -- PRE: prerequisite quest(s) must be complete (or on quest) — the step is hidden until the prerequisite is done
     -- PRE: prerequisite quest(s).  A ";" list is an OR set (any one of them opens the quest, the wiki's `previous`

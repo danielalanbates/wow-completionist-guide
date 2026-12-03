@@ -236,6 +236,21 @@ batch:SetScript("OnEnter", function(self)
 end)
 batch:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
+-- Owner, 2026-12-02: only quests that still give experience (Core/AutoRoute.lua A.Offer)
+local xpOnly = CreateFrame("CheckButton", "CompletionRouteGuideMenuXPOnly", f, "UICheckButtonTemplate")
+xpOnly:SetSize(24, 24); xpOnly:SetPoint("TOPLEFT", 14, -133 - TOTAL_H)
+local xpLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+xpLabel:SetPoint("LEFT", xpOnly, "RIGHT", 2, 0); xpLabel:SetText("Only quests that give XP")
+xpOnly:SetScript("OnClick", function(self) if NS.Auto then NS.Auto.SetXPOnly(self:GetChecked() and true or false) end M.Refresh() end)
+xpOnly:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Only quests that give XP")
+    GameTooltip:AddLine("The Quests route leaves out grey (low level) quests. Untick it to go back and finish everything.", 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+xpOnly:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
 function M.UpdateLevelControls()
     if not NS.db then return end
     local v = M.ViewLevel()
@@ -244,6 +259,8 @@ function M.UpdateLevelControls()
     local prefs = listPrefs()
     advanced:SetChecked(prefs.advanced and true or false)
     batch:SetChecked(NS.Auto and NS.Auto.BatchOn() or false)
+    xpOnly:SetChecked((NS.Auto and NS.Auto.XPOnly()) and true or false)
+    if xpOnly.SetShown then xpOnly:SetShown(not prefs.advanced); xpLabel:SetShown(not prefs.advanced) end
     onlyLevel:SetChecked(prefs.onlyLevel and true or false)
     groupLevel:SetChecked(prefs.groupByLevel and true or false)
     -- the level tick boxes only shape the Advanced route list; the default category list ignores them, so hide them

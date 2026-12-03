@@ -90,9 +90,14 @@ end
 local fmt = string.format
 local achpts = {}     -- ach -> list of {kind, entry} providers to resolve after spawns are known
 
-local function walk(t, parent, quest, ach)
+local function walk(t, parent, quest, ach, prof)
   if type(t) ~= "table" then return end
   local k, id = t.__k, t.__id
+  if k == "CreateProfession" and type(id) == "number" then prof = id end
+  if k == "q" and type(id) == "number" then
+    local need = type(t.requireSkill) == "number" and t.requireSkill or prof
+    if need then emit(fmt("req\t%d\t%d\t0\t0\t0", id, need)) end
+  end
   if (k == "n" or k == "o") and type(id) == "number" and id > 0 then
     local kk = kindof(k)
     coords(t, function(m, x, y) emit(fmt("spawn\t%s\t%d\t%d\t%.2f\t%.2f", kk, id, m, x, y)) end)
@@ -133,9 +138,9 @@ local function walk(t, parent, quest, ach)
     end
   end
   if type(t.g) == "table" then
-    for _, c in ipairs(t.g) do walk(c, t, quest, ach) end
+    for _, c in ipairs(t.g) do walk(c, t, quest, ach, prof) end
   end
-  for _, c in ipairs(t) do walk(c, t, quest, ach) end    -- compact form: the children are the table's array part
+  for _, c in ipairs(t) do walk(c, t, quest, ach, prof) end    -- compact form: the children are the table's array part
 end
 for _, r in ipairs(roots) do
   if type(r) == "table" and r.__k then walk(r, nil, nil, nil)

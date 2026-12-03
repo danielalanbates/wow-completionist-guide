@@ -92,7 +92,8 @@ OWN = "PolyForm Noncommercial 1.0.0 + 10% commercial rider (LICENSE.txt); (c) 20
 CC_BY_SA = "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/ (attribution in ATTRIBUTION.md)"
 BLIZZARD = "game facts from Blizzard Entertainment client data tables, exported by wago.tools; World of Warcraft (c) Blizzard Entertainment"
 
-SHIPPABLE = ("own-code", "own-data", "own-doc", "wiki-cc-by-sa", "blizzard-client-data", "third-party-library")
+SHIPPABLE = ("own-code", "own-data", "own-doc", "wiki-cc-by-sa", "blizzard-client-data", "community-facts",
+             "third-party-library")
 # never shipped, never installed, never loaded: files derived from another add-on's data, left over from a retired build
 INTEROP = ("interop-wowpro", "interop-questie")
 # categories whose content is scanned for WoW-Pro / Questie material (code and docs may name them: notices, comments)
@@ -195,6 +196,12 @@ RULES = (
       "tools/gen_mapfix_forever.py", "tracked"),
     R("Data/ZoneAliases.lua", "blizzard-client-data", BLIZZARD, "Blizzard UiMap ids; English names edited by hand",
       "tools/gen_maps.py + hand edits", "tracked"),
+    # ---- facts (ids, points) from community databases --------------------------------------------------------------
+    R("Data/ATTItems_*.lua", "community-facts", "MIT (AllTheThings; notice in ATTRIBUTION.md)", "item ids and where "
+      "each is obtained, from the AllTheThings community collection database", "tools/att/fetch_att_items.sh", "generated"),
+    R("Data/QuestReq_*.lua", "community-facts", "ids only: which quests need a profession, skill or specialization, "
+      "from community quest databases (ATTRIBUTION.md)", "community quest database (GPL-3.0) and AllTheThings (MIT)",
+      "tools/gen_quest_req.py", "generated"),
     # ---- own data -------------------------------------------------------------------------------------------------
     R("Data/RouteOrder_*.lua", "own-data", OWN, "baked step orders computed from the addon's own travel graph over "
       "the shipped wiki quest guides; a row for a guide that only a Questie- or WoW-Pro-derived file registers fails the gate",

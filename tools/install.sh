@@ -40,6 +40,11 @@ done
 for tier in $FLAVORS; do
   [ -s "$SRC/Data/QuestDeps_$tier.lua" ] || echo "install.sh: note: Data/QuestDeps_$tier.lua missing - run tools/gen_quest_deps.py $tier (skip warnings fall back to the loaded guide)" >&2
 done
+# Quests that need a profession or specialization (tools/gen_quest_req.py, Data/QuestReq_<flavor>.lua): generated,
+# gitignored - without one, such quests are offered to every character.
+for tier in $FLAVORS; do
+  [ -s "$SRC/Data/QuestReq_$tier.lua" ] || echo "install.sh: note: Data/QuestReq_$tier.lua missing - run tools/gen_quest_req.py (profession quests are offered to everyone)" >&2
+done
 # Quest index for the quest counts in the routes list (tools/gen_quest_index.lua, Data/QuestIndex_<flavor>.lua):
 # generated, gitignored, optional - without one the list parses every route to count its quests (slower, same numbers).
 # Re-run it whenever the route files are regenerated: an entry made from another version of a route is ignored.

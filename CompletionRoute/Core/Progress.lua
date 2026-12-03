@@ -507,6 +507,32 @@ function P.SkillMet(sk)
 end
 
 -- returns true if step is (now) complete or obsolete
+-- The guide's objective numbers do not always follow the game's order, which sent the arrow to objectives already done
+-- (owner, 2026-12-02).  So the objective is found by what the step names (target, "X slain", the looted item) first.
+-- true: every objective naming it is finished; false: one is not; nil: none names it.
+local function objectiveByName(q, step)
+    local names = {}
+    local function add(n) if n then n = n:lower():gsub("^%s+", ""):gsub("%s+$", "") if #n > 2 then names[#names + 1] = n end end end
+    if step.target then for n in step.target:gmatch("[^;]+") do add(n) end end
+    if step.note then add(step.note:match("^([^%.%(\n]-) slain")) end
+    for _, l in ipairs(step.loot or {}) do add(C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(l.id)) end
+    if #names == 0 or not (C_QuestLog and C_QuestLog.GetQuestObjectives) then return nil end
+    local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+    if not ok or type(objs) ~= "table" then return nil end
+    local found
+    for _, o in ipairs(objs) do
+        local text = tostring(o.text or ""):lower()
+        for _, n in ipairs(names) do
+            if text:find(n, 1, true) then
+                if not o.finished then return false end
+                found = true
+                break
+            end
+        end
+    end
+    return found
+end
+
 function P.CheckStep(step)
     -- Profession steps finish on what the character can do, whatever their action letter (either tag is enough)
     if step.skill and P.SkillMet(step.skill) then return true end
@@ -527,7 +553,10 @@ function P.CheckStep(step)
                 if U.IsOnQuest(q) then
                     local idx, complete = U.QuestLogState(q)
                     if complete then return true end
-                    if step.qo then
+                    local named = objectiveByName(q, step)
+                    if named ~= nil then
+                        if named then return true end
+                    elseif step.qo then
                         -- specific objective index e.g. "1" or "Kill x"
                         local oi = tonumber(step.qo)
                         if oi then local f, r, fin = U.QuestObjective(q, oi) if fin or (r and r > 0 and f >= r) then return true end end
@@ -867,11 +896,13 @@ function P.Refresh(force)
         prefilled = P.Prefill(again) > 0
     end
     -- 1) auto-complete anything already satisfied (scan a window ahead so obsolete steps vanish)
+    local oneAtATime = P.guide.auto and P.guide.auto ~= "Dungeons" and NS.StepOrder and NS.StepOrder.Nearest
+    local look = oneAtATime and 200 or 40     -- never fewer than what the next step is chosen from
     local changed, passes, wp = false, 0, 0
     repeat
         local any = false
         local reopened = charReopened()
-        for i, s in ipairs(P.Pending(40)) do
+        for i, s in ipairs(P.Pending(look)) do
             -- Farm waypoints only tick when they are the step you are actually walking to, and only ONE
             -- per refresh: a circuit loops back on itself, so waypoints inside the radius would otherwise
             -- cascade and swallow the whole lap (leaving the player with no current step at all).
@@ -892,7 +923,6 @@ function P.Refresh(force)
     -- Category routes (all but Dungeons, whose order is part of the run) take one step at a time: the nearest one that
     -- may be done now.  Chosen routes keep the planned window.
     local window = NS.db.profile.routing.window or 10
-    local oneAtATime = P.guide.auto and P.guide.auto ~= "Dungeons" and NS.StepOrder and NS.StepOrder.Nearest
     local upcoming = P.Pending(oneAtATime and 200 or window + 5)
     if NS.Router and NS.db.profile.routing.enabled and NS.db.profile.routing.reorder then
         if oneAtATime then upcoming = NS.StepOrder.Nearest(upcoming, NS.Router, P.current) or upcoming
