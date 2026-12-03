@@ -1,8 +1,8 @@
 -- CompletionRoute :: tools/test_professions.lua
 -- Invariants over every generated Guides/Imported_Professions_<fl>.lua, plus a walk through a sample in a stubbed world.
 -- Stubs the WoW API (tools/stubs.lua); nothing here is proof about a live client.
--- Copyright (c) 2026 Daniel Bates / Bates LLC.  All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- Run from the repo root: luajit tools/test_professions.lua            (every flavor with a generated file)
 --                         luajit tools/test_professions.lua --one era  (one flavor, used internally)

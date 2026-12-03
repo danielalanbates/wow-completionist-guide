@@ -1,6 +1,6 @@
 # CompletionRoute :: tools/emu/emu_points.py
-# Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE).
+# Copyright (c) 2026 Daniel Bates / Bates LLC.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 # https://batesai.org  help@batesai.org
 """Last rung for quest steps that still have only a zone or no point: the quest giver's, ender's or objective target's
 spawn from an open emulator database (tools/emu/extract_emu.py -> tools/db2/emu/<source>.sqlite).

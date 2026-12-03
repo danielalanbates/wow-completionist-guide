@@ -2748,7 +2748,7 @@ origin + (155,696); the GAME VERSION dropdown is changed by hand/click first), c
 of the client window, screenshots every 30 s to docs/screenshots/run_<flavor>_*.png, quits from OUTSIDE
 (Quit()/ForceQuit() are protected in the world → taint popup). Results → tools/collect_verify.py →
 verification.sqlite tables `ingame_sweeps` / `ingame_sweep_errors`.
-* tbc (Solcus 66, Terokkar): one-step window + arrows + route line on screen (onestep_window_tbc.png); sweep 1524
+* tbc (Mira 66, Terokkar): one-step window + arrows + route line on screen (onestep_window_tbc.png); sweep 1524
   guides, 78,480 steps, 75,781 located, 0 order violations, 0 empty windows, 67 no-route (all instance-map guides:
   BRD/BRS/... no transit into instances), 2 "slower" by 6 s.
 * era (Majaba, Orgrimmar): window + route "walk 369 yd; zeppelin Orgrimmar↔Undercity" live; sweep 1341 guides,
@@ -2845,7 +2845,7 @@ ONE python process.
 ## Testing tips
 * WoW keystrokes via scratch type.py only after `lsappinfo front` == "Wow" (a mis-focused burst
   once typed into the terminal). `/or log` opens a copyable in-game log; Trade chat drowns prints.
-* Battle.net launcher auto-logs-in (account solcus); WoW Classic favorite -> Burning Crusade
+* Battle.net launcher auto-logs-in (account mira); WoW Classic favorite -> Burning Crusade
   Anniversary -> Play. Client loads from /Volumes/EXTERNAL and can take minutes to show a window.
 * Install: `tools/install.sh` (bakes guides + rsyncs into _anniversary_ AddOns).
 * Offline tests need luajit (lua5.4 lacks unpack); first run after iCloud eviction may need

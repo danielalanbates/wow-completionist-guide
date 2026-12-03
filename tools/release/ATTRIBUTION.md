@@ -1,7 +1,7 @@
 # Attribution and third-party notices: Completionist's Guide @VERSION@
 
-Completionist's Guide (the `CompletionRoute` add-on) is (c) 2026 Daniel Bates / Bates LLC, all rights reserved. It is
-licensed under PolyForm Noncommercial 1.0.0 with a 10% commercial rider (`LICENSE.txt`). Contact: help@batesai.org,
+Completionist's Guide (the `CompletionRoute` add-on) is (c) 2026 Daniel Bates / Bates LLC. It is
+free software under the GNU General Public License v3.0 or later (`LICENSE.txt`). Contact: help@batesai.org,
 https://batesai.org. That licence covers the code and the project's own data. The material below keeps its own terms.
 
 ## Warcraft Wiki data (CC BY-SA 4.0)

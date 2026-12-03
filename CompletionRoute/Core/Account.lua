@@ -37,7 +37,7 @@ local function playerSurname()
 end
 -- On WoW Forever several characters can share a first name on one realm (the surname tells them apart) and the realm
 -- name is often empty, so "Name-Realm" put all of them in one record: their completed quests and step ticks were
--- mixed (owner, 2026-11-29: a level 1 Tauren showed 139 quests done, gathered from every "Solcus").  With a surname the
+-- mixed (owner, 2026-11-29: a level 1 Tauren showed 139 quests done, gathered from every "Mira").  With a surname the
 -- key is "Name Surname-Realm".  The other clients have no surname and keep "Name-Realm".
 local function key()
     local s = playerSurname()

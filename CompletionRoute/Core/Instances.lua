@@ -10,8 +10,8 @@
 -- Router.StepWorld then routes to the entrance whenever the target is inside an instance you are
 -- not currently in, and the arrow points at the door instead of nowhere.
 --
--- Copyright (c) 2026 Daniel Bates / Bates LLC.  All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 (see LICENSE); 10% revenue share for commercial use.
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 local ADDON, NS = ...
 local U = NS.Util
 local I = {}

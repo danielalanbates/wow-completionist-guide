@@ -1,8 +1,8 @@
 -- CompletionRoute :: tools/test_professions_engine.lua
 -- Offline test of Core/Professions.lua and the SKILL / RECIPE / ALT / COUNT grammar in Guide + Progress.
 -- Stubs the WoW API (tools/stubs.lua); nothing here is proof about a live client.
--- Copyright (c) 2026 Daniel Bates / Bates LLC.  All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 package.path = "./?.lua;" .. package.path
 local ADDON, NS = "CompletionRoute", {}
 dofile("tools/stubs.lua")

@@ -10,8 +10,8 @@
 --      accept is met earlier in the same route (or names a quest this client does not have), an "Enter" step before
 --      the instance's objectives, the routes are registered unparsed
 -- Run from the repo root:  luajit -joff tools/test_dungeons.lua [flavor ...]     (no flavor = all five)
--- Copyright (c) 2026 Daniel Bates / Bates LLC.  All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 package.path = "./?.lua;" .. package.path
 local ADDON = "CompletionRoute"
 local passed, failed = 0, 0

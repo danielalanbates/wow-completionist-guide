@@ -44,8 +44,7 @@ not finish). `dist/` is gitignored.
 1. Every file the six TOCs load (and the files their XML includes load), read from the checkout: git-tracked code and
    data, plus the gitignored generated data (`Guides/Imported_*.lua`, `Data/RouteOrder_*.lua`).
 2. Always: `Textures/`, `Guides/WIKI_DATA_LICENSE.md`, `Libs/*/LICENSE*`.
-3. Written by the packager: `LICENSE.txt` (the repository LICENSE: PolyForm Noncommercial 1.0.0, 10% rider, all
-   rights reserved, batesai.org, help@batesai.org), `ATTRIBUTION.md` (from `tools/release/ATTRIBUTION.md`: Warcraft
+3. Written by the packager: `LICENSE.txt` (the repository LICENSE: the GNU General Public License, version 3), `ATTRIBUTION.md` (from `tools/release/ATTRIBUTION.md`: Warcraft
    Wiki source, licence, changes and the ShareAlike note, then the wiki, Blizzard-data and library files in this
    package; a per-client zip gets its own copy that lists only that zip's files, and its package record in
    `provenance.json` gives that copy's sha256 under `differs`) and `README.md` for players (from
@@ -143,7 +142,7 @@ The gate fails the build on any of these. `tools/test_package.py` plants one bad
 | `symlink` | a packaged file or one of its folders is a symlink (exception: `--allow-checkout-links`) |
 | `stale-quest-index` | a packaged `Data/QuestIndex_<flavor>.lua` is not what `tools/gen_quest_index.lua` makes from the packaged route files (the packager runs `--check` over the staged files; needs `luajit`). Fix: `luajit -joff tools/gen_quest_index.lua` |
 | `toc-missing-file` | a packaged TOC (or an XML it includes) lists a file that is not in that client's package; a TOC is missing or not stamped |
-| `missing-notice` | LICENSE lacks the PolyForm name, the 10% rider, "All rights reserved", help@batesai.org or batesai.org; a library ships without its licence file |
+| `missing-notice` | LICENSE is not the complete GPL-3.0 text; a library ships without its licence file |
 
 Notes, not failures: `RouteOrder` rows that name a guide found in no file (stale bake), how many account and
 character names were checked, links read with `--allow-checkout-links`, uncommitted changes (the version then ends in

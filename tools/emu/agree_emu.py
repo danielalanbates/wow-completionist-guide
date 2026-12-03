@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # CompletionRoute :: tools/emu/agree_emu.py
-# Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE).
+# Copyright (c) 2026 Daniel Bates / Bates LLC.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 # https://batesai.org  help@batesai.org
 """Measurement only: on A/T steps that already have a wiki point, place the step again from the emulator spawns
 (emu_points) and report how far the two are apart in map units (0-100).  Checks the world->uiMap conversion per client.

@@ -1,6 +1,6 @@
 -- CompletionRoute :: tools/test_doors.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- Offline tests of the shipped Retail instance doors (Data/Doors_retail.lua, tools/gen_doors.py) as the router uses them
 -- (Core/Instances.lua I.Entrance, Routing/Router.lua EntranceFor, Routing/CostModel.lua zone points), against stubs:

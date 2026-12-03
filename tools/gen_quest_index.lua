@@ -1,6 +1,6 @@
 -- CompletionRoute :: tools/gen_quest_index.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE).
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 -- https://batesai.org  help@batesai.org
 --
 -- Quest index per client, for the quest counts in the routes list (Core/QuestCounts.lua, docs/QUEST_COUNTS.md).

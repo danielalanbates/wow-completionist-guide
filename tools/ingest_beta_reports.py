@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """CompletionRoute :: tools/ingest_beta_reports.py - load /cr bug reports from SavedVariables into SQL.
 
-Copyright (c) 2026 Daniel Bates / Bates LLC.  All rights reserved.
-Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+Copyright (c) 2026 Daniel Bates / Bates LLC.
+SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 
     python3 tools/ingest_beta_reports.py [--wow "/Volumes/EXTERNAL/Video Games/Mac/World of Warcraft"]
                                          [--sv path/to/CompletionRoute.lua ...] [--db docs/verification.sqlite]

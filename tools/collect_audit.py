@@ -4,7 +4,7 @@
   luajit tools/audit_guides.lua <flavor>     # writes docs/audit_guides_<flavor>.csv + audit_gold_<flavor>.csv
   python3 tools/collect_audit.py             # -> tables guide_type_audit, gold_circuits
 
-Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
+Copyright (c) 2026 Daniel Bates / Bates LLC.
 """
 import csv
 import glob

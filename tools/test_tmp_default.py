@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # CompletionRoute :: tools/test_tmp_default.py
-# Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE).
+# Copyright (c) 2026 Daniel Bates / Bates LLC.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 # https://batesai.org  help@batesai.org
 """The optimizer's job folder defaults to <work>/tmp beside the clone, never a folder under ~/.claude."""
 import os, re, subprocess, sys

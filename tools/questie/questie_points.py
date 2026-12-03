@@ -1,6 +1,6 @@
 # CompletionRoute :: tools/questie/questie_points.py
-# Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE).
+# Copyright (c) 2026 Daniel Bates / Bates LLC.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 # https://batesai.org  help@batesai.org
 """Rung after the emulator spawns (tools/emu/emu_points.py): steps still without a point take the giver's, ender's
 or objective target's position from the GPLv3 community quest database (credited in CREDITS.md and docs/EMU_DATA.md;

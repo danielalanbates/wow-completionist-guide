@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # CompletionRoute :: tools/test_package.py
-# Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE).
+# Copyright (c) 2026 Daniel Bates / Bates LLC.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 # https://batesai.org  help@batesai.org
 """Offline test of tools/package_release.py (docs/RELEASE.md).
 
@@ -235,7 +235,8 @@ def main():
         check(prov["gate"]["result"] == "PASS" and znames <= recorded, "provenance.json covers every zip entry")
         check("Guides/Imported_Wiki_era.lua" in attribution and "CC BY-SA 4.0" in attribution and "ShareAlike" in attribution,
               "ATTRIBUTION.md lists the wiki files with licence and share-alike note")
-        check("PolyForm Noncommercial" in licence and "help@batesai.org" in licence, "LICENSE.txt is the PolyForm licence with the rider")
+        check("GNU GENERAL PUBLIC LICENSE" in licence and "Version 3" in licence, "LICENSE.txt is the GPL, version 3")
+        check("help@batesai.org" in attribution, "ATTRIBUTION.md carries the contact address")
         check(f"{pr.ADDON}/Libs/CallbackHandler-1.0/LICENSE.txt" in znames, "Ace3 licence text ships with CallbackHandler")
         with zipfile.ZipFile(v1 / f"{pr.ADDON}-9.9.9-test1-era.zip") as z:
             era = set(z.namelist())
@@ -575,9 +576,9 @@ def main():
         expect_fail(env, "library licence text missing", "missing-notice", "Libs/CallbackHandler-1.0/LICENSE.txt", plant_no_ace)
         def plant_licence(d, a):
             lic = d / "LICENSE"
-            lic.write_text(lic.read_text().replace("ten percent (10%)", "some"))
+            lic.write_text(lic.read_text().replace("END OF TERMS AND CONDITIONS", ""))
             git(d, "add", "-A"); git(d, "commit", "-qm", "plant")
-        expect_fail(env, "LICENSE without the rider", "missing-notice", "LICENSE.txt", plant_licence)
+        expect_fail(env, "LICENSE cut short", "missing-notice", "LICENSE.txt", plant_licence)
 
         # the quest index must be the one made from the packaged route files. A route regenerated with one quest id
         # swapped for another of the same width keeps its text length, which is all the add-on can compare.

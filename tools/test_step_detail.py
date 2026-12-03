@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # CompletionRoute :: tools/test_step_detail.py
-# Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE).
+# Copyright (c) 2026 Daniel Bates / Bates LLC.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 # https://batesai.org  help@batesai.org
 """What a step with no map point says (tools/wiki/step_detail.py, used by tools/wiki/gen_wiki_guides.py).
 

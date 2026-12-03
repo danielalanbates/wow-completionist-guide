@@ -1,6 +1,6 @@
 -- CompletionRoute :: tools/test_ui.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- Offline checks of the minimap button (UI/Minimap.lua), the options pages (UI/Options.lua: the addon's fonts, rows
 -- placed from measured text, the step window scale slider), "/cr next" and "/cr suggest" (Core/Slash.lua) and the

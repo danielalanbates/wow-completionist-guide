@@ -13,8 +13,8 @@
 -- No other addon's database is read (the GatherMate2 / Routes import was removed on 2026-11-12: an addon for the
 -- public cannot depend on data another addon holds).  The routes improve as the account plays.
 --
--- Copyright (c) 2026 Daniel Bates / Bates LLC.  All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 (see LICENSE); 10% revenue share for commercial use.
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 local ADDON, NS = ...
 local U, G = NS.Util, NS.Guide
 local F = {}

@@ -1,6 +1,6 @@
 -- CompletionRoute :: tools/test_progress_keys.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- Offline tests of stable step keys (Core/Guide.lua "Stable step keys", Core/Account.lua, docs/STEP_KEYS.md):
 --   1. the key recipe on a synthetic guide: quest steps by action + quest ids + objective, other steps by a hash of

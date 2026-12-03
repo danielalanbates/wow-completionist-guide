@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # CompletionRoute :: tools/package_release.py
-# Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE).
+# Copyright (c) 2026 Daniel Bates / Bates LLC.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 # https://batesai.org  help@batesai.org
 """Release packager with a data-provenance gate (docs/RELEASE.md).
 
@@ -88,7 +88,7 @@ DEFAULT_LAYOUT = "universal"
 # shipped with every package although no TOC lists them
 ALWAYS = ("Textures/*", "Guides/WIKI_DATA_LICENSE.md", "Libs/*/LICENSE*")
 
-OWN = "PolyForm Noncommercial 1.0.0 + 10% commercial rider (LICENSE.txt); (c) 2026 Daniel Bates / Bates LLC, all rights reserved"
+OWN = "GPL-3.0-or-later (LICENSE.txt); (c) 2026 Daniel Bates / Bates LLC"
 CC_BY_SA = "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/ (attribution in ATTRIBUTION.md)"
 BLIZZARD = "game facts from Blizzard Entertainment client data tables, exported by wago.tools; World of Warcraft (c) Blizzard Entertainment"
 
@@ -209,8 +209,8 @@ RULES = (
     R("Data/RouteOrder_*.lua", "own-data", OWN, "baked step orders computed from the addon's own travel graph over "
       "the shipped wiki quest guides; a row for a guide that only a Questie- or WoW-Pro-derived file registers fails the gate",
       "tools/optimize_routes.py (costs: tools/cost_matrix.lua; driver: tools/bake_resume.py)", "generated"),
-    R("Data/Community.lua", "own-data", OWN, "empty as shipped; the companion app fills it with player contributions "
-      "(CC BY-SA 4.0)", "hand-authored", "tracked"),
+    R("Data/Community.lua", "own-data", OWN, "places players agreed on (CC BY-SA 4.0); empty until a release "
+      "carries some", "hand-authored", "tracked"),
     R("Data/Access.lua", "own-data", OWN, "hand-authored access chains (quest ids, NPCs, coordinates)", "hand-authored", "tracked"),
     R("Data/Transit.lua", "own-data", OWN, "hand-authored boats, zeppelins, trams and portals", "hand-authored", "tracked"),
     R("Data/Inns.lua", "own-data", OWN, "hand-authored innkeeper seed list", "hand-authored", "tracked"),
@@ -254,8 +254,8 @@ LIBS = {
                            "(`X-License: BSD`); upstream publishes no licence text", "Nevcairiel",
                            "HereBeDragons-2.0.lua has one CompletionRoute change: a WoW Forever detection guard", None),
 }
-LICENSE_MUST_SAY = ("PolyForm Noncommercial License 1.0.0", "ten percent (10%)", "All rights reserved",
-                    "help@batesai.org", "https://batesai.org")
+# the repository LICENSE is the unmodified licence text; the contact addresses ship in ATTRIBUTION.md and README.md
+LICENSE_MUST_SAY = ("GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007", "END OF TERMS AND CONDITIONS")
 
 # The commercial guide product this project replaced is never named in this repository (project rule), so the name
 # is stored shifted by one letter and decoded at runtime.

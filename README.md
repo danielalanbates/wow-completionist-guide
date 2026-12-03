@@ -87,17 +87,6 @@ tools/install.sh _classic_era_ _retail_
 Or copy the `CompletionRoute/` folder into `Interface/AddOns/`.
 Release zips are built with `tools/package_release.py` (see [docs/RELEASE.md](docs/RELEASE.md)); none is published yet.
 
-### macOS Companion App (`/Applications/Completionist's Guide.app`)
-A native, lightweight macOS AppKit companion application (400 KB, zero external dependencies) is maintained in `/Applications/Completionist's Guide.app`:
-- Displays live status of all 4 installed WoW clients (`_classic_era_`, `_anniversary_`, `_classic_`, `_retail_`).
-- One-click guide baking and multi-client addon synchronization.
-- Interactive offline test suite runner and diagnostic console.
-- Embedded SQL verification report query interface from `docs/verification.sqlite`.
-To rebuild and deploy:
-```bash
-./app/build_app.sh
-```
-
 ## Use
 
 * `/cr` — show or hide the step window · `/cr routes` — pick a route (`/cr guides` still works) · `/cr route` — explain the current route
@@ -180,17 +169,17 @@ python3 tools/test_contrib_gen.py              # player contributions into the g
 
 ## License
 
-Copyright (c) 2026 Daniel Bates / Bates LLC. **All rights reserved.**
+Copyright (c) 2026 Daniel Bates / Bates LLC.
 
-Licensed under the **PolyForm Noncommercial License 1.0.0** with a commercial-use rider: noncommercial
-use is free; any commercial use requires a separate licence from Bates LLC, standard terms being a
-royalty of **10% of gross revenue** attributable to the product incorporating this software. See
-[LICENSE](LICENSE). Ask for a commercial licence at **help@batesai.org** · <https://batesai.org>.
+Free software under the **GNU General Public License, version 3 or later** ([LICENSE](LICENSE)). The Warcraft Wiki data
+files stay under CC BY-SA 4.0 and the libraries under their own terms: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Questions: **help@batesai.org** · <https://batesai.org>
 
 Not affiliated with Blizzard or any guide publisher. No third-party guide data is used or redistributed here.
 
-## Automatic updates and shared locations (macOS)
+## Updates
 
-The companion app (`sh app/build_app.sh`) keeps the add-on's code current from this repository and, if you tick Share,
-sends the places you record and fetches the ones players agree on. See [docs/AUTO_UPDATE.md](docs/AUTO_UPDATE.md).
+This is an add-on only: no companion program. Releases are meant for CurseForge, whose app keeps it up to date
+([docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)). Blizzard's rules for add-ons: [docs/BLIZZARD_RULES.md](docs/BLIZZARD_RULES.md).
+
 https://batesai.org · help@batesai.org

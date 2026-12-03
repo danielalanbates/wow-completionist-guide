@@ -1,8 +1,8 @@
 -- CompletionRoute :: Core/BugReport.lua
 -- Beta bug reports: /cr bug [note] (or the Report button on the guide window) saves a snapshot of everything an
 -- offline replay needs into CompletionRouteDB.bugReports (SavedVariables, newest first, at most 50, size-bounded).
--- Copyright (c) 2026 Daniel Bates / Bates LLC.  All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- A report holds: client flavor and build, addon version, class/race/level/faction (never the character or realm
 -- name), the guide and step (index, action, quest ids, raw guide line, how its location was found), the visible

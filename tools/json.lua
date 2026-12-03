@@ -1,7 +1,7 @@
 -- CompletionRoute :: tools/json.lua
 -- Small JSON encoder/decoder for the offline tools (tools/sv_to_json.lua, tools/vplayer_repro.lua, tests).  Plain Lua 5.1.
--- Copyright (c) 2026 Daniel Bates / Bates LLC.  All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- Encoding: a table whose keys are exactly 1..n is an array, an empty table is [], anything else is an object with
 -- string keys (numbers become "12").  NaN and infinities become null.  Keys are sorted so output is stable.

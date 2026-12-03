@@ -1,6 +1,6 @@
 -- CompletionRoute :: tools/test_auto_route.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- Offline tests of Core/AutoRoute.lua (category routing, owner spec 2026-11-27) on synthetic routes:
 --   categories offered; Quests loads ONE quest at a time and picks the closest; a quest never comes before its
@@ -487,7 +487,7 @@ do
     NS.QuestLevel, NS.QuestEvent = nil, nil
 end
 
--- Owner, 2026-12-03 (Solcus Twelve): sent to accept Thunderhorn Totem while Winterhoof Cleansing was still unfinished in
+-- Owner, 2026-12-03 (Mira Stone): sent to accept Thunderhorn Totem while Winterhoof Cleansing was still unfinished in
 -- the log, and quests with no objective step in the data were offered for turn-in with their objectives open.
 do
     for k in pairs(LOG) do LOG[k] = nil end

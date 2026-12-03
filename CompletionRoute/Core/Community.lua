@@ -1,10 +1,11 @@
 -- CompletionRoute :: Core/Community.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- Recorded places correct the guides (owner, 2026-12-03: contributions should update the add-on by themselves).
 -- A step whose guide point is missing or only approximate takes the recorded one: first the player's own
--- (Core/Contribute.lua), then the place several players agree on (Data/Community.lua, written by the companion app).
+-- (Core/Contribute.lua), then the place several players agree on (Data/Community.lua: empty today; players' shared places reach releases through the guide data,
+-- tools/wiki/gen_wiki_guides.py --contributions).
 -- An exact wiki point is never replaced.  One visit to a quest giver fixes the other quests of that NPC in the same
 -- guide.  Applied once, when a guide is parsed, after the baked order has been matched on the guide's own points.
 local ADDON, NS = ...

@@ -1,6 +1,6 @@
 -- CompletionRoute :: tools/test_gear.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 -- Auto equip and quest reward choice (UI/ItemScore.lua, owner 2026-12-03).  Run: luajit tools/test_gear.lua
 package.path = "./?.lua;" .. package.path
 local ADDON, NS = "CompletionRoute", {}

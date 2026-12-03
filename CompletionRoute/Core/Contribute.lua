@@ -1,6 +1,6 @@
 -- CompletionRoute :: Core/Contribute.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- "Contribute": the player's own play builds the location database (docs/CONTRIBUTE.md).
 --
@@ -756,6 +756,8 @@ NS:On("PLAYER_READY", function() NS:After(4, function() pcall(C.UpdateMap) end) 
 -- ---------------------------------------------------------------------------
 -- /cr contribute [on|off|clear|export]
 -- ---------------------------------------------------------------------------
+-- there is no companion program: sharing is this copy and paste (owner, 2026-12-03)
+C.SEND_TO = "github.com/danielalanbates/wow-completionist-data/issues/new/choose"
 local exportFrame
 local function showExport()
     local text, n = C.Export()
@@ -770,9 +772,11 @@ local function showExport()
         end
         f.title = f:CreateFontString(nil, "OVERLAY", U.Font("Title"))
         f.title:SetPoint("TOPLEFT", 12, -10)
+        f.title:SetWidth(510)
+        f.title:SetJustifyH("LEFT")
         local close = CreateFrame("Button", nil, f, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", -2, -2)
         local scroll = CreateFrame("ScrollFrame", "CompletionRouteContributeExportScroll", f, "UIPanelScrollFrameTemplate")
-        scroll:SetPoint("TOPLEFT", 12, -34); scroll:SetPoint("BOTTOMRIGHT", -32, 12)
+        scroll:SetPoint("TOPLEFT", 12, -64); scroll:SetPoint("BOTTOMRIGHT", -32, 12)
         local eb = CreateFrame("EditBox", nil, scroll)
         eb:SetMultiLine(true); eb:SetAutoFocus(false); eb:SetWidth(500)
         eb:SetFontObject(U.Font("Small"))
@@ -782,7 +786,7 @@ local function showExport()
         tinsert(UISpecialFrames, "CompletionRouteContributeExport")
         exportFrame = f
     end
-    exportFrame.title:SetText(("Contribute: %d places. Select all (Ctrl+A), copy, and send it to the open quest database."):format(n))
+    exportFrame.title:SetText(("Contribute: %d places. Copy the text below (Ctrl+A, Ctrl+C; Mac: Cmd) and paste it into a new issue at:\n%s"):format(n, C.SEND_TO))
     exportFrame.eb:SetText(text)
     exportFrame:Show()
     exportFrame.eb:HighlightText()

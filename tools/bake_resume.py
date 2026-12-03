@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Completionist's Guide :: tools/bake_resume.py - resumable offline route bake.
 
-Copyright (c) 2026 Daniel Bates. All rights reserved. PolyForm Noncommercial 1.0.0 + commercial rider (see LICENSE).
+Copyright (c) 2026 Daniel Bates. SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 https://batesai.org - help@batesai.org
 
 Bakes every shipped quest guide (the wiki zone guides: tools/cost_matrix.lua lists ids with the prefix "wiki:" and loads

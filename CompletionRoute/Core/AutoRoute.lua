@@ -27,8 +27,8 @@
 -- profession / level and prerequisites through Cond.StepApplies (a quest is never offered before its prerequisite);
 -- a quest already in the log and the follow-up of the quest just finished are preferred when close.
 -- Per character: NS.db.char.auto (category, finished units, current dungeon).
--- Copyright (c) 2026 Daniel Bates / Bates LLC.  All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 local ADDON, NS = ...
 local U, G, Cond = NS.Util, NS.Guide, NS.Cond
 local A = {}

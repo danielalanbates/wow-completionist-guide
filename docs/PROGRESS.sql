@@ -1,5 +1,5 @@
 -- Completionist's Guide :: docs/PROGRESS.sql
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.  https://batesai.org  help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.  https://batesai.org  help@batesai.org
 -- The chart of what has been checked and how it came out, in plain SQL so it travels with the repository.
 -- Read it:  sqlite3 /tmp/progress.db < docs/PROGRESS.sql && sqlite3 /tmp/progress.db 'select * from open_issues'
 -- Append rows; never rewrite history.  The large per-value chart (verification.sqlite) stays local and in Drive.
@@ -52,4 +52,14 @@ INSERT INTO runs VALUES
 INSERT INTO issues VALUES
  ('2026-12-03','Two-step quest showed only the final item (Dwarven Digging: no forge instruction)','fixed','Progress.Part + quest log text; not confirmed in game'),
  ('2026-12-03','Two-step quests: items from vendors or crafting have no place; retail has no data','open','instructions still shown');
+INSERT INTO runs VALUES
+ ('2026-12-03','replay_char: quest the giver closed (The Hunter''s Path after Taming the Beast)','forever','pass','no longer offered; not confirmed in game'),
+ ('2026-12-03','test_gear (equal item level: better stats win)','all','pass','31 checks'),
+ ('2026-12-03','package_release dry run after GPL change','all','pass','gate PASS'),
+ ('2026-12-03','test_publish (CurseForge uploader, nothing sent)','all','pass','9 checks');
+INSERT INTO issues VALUES
+ ('2026-12-03','Closed lead-in quest offered','fixed','NS.QuestGone, Core/Conditions.lua'),
+ ('2026-12-03','Auto equip did nothing when item levels were equal','fixed','UI/ItemScore.lua; not confirmed in game'),
+ ('2026-12-03','CurseForge: Forever game version not confirmed; project and token not created','open','docs/DISTRIBUTION.md'),
+ ('2026-12-03','Companion app is macOS only','fixed','companion app removed');
 COMMIT;
