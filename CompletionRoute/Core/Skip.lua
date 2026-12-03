@@ -845,6 +845,7 @@ function S.SkipStep(step, opts)
     local q = step.qid and step.qid[1]
     -- Skip on "finish these objectives" (Core/Progress.lua P.StandIn) means the quest, not on to its turn-in
     if step.standsFor and q then return S.SkipQuest(q, opts) end
+    if step.partOf then step = step.partOf end
     if q and not S.IsRemoved(q) and not U.IsQuestComplete(q) then
         local drop = ACCEPT[step.action] and not U.IsOnQuest(q)
         if not drop and TURNIN[step.action] then drop = #S.Describe(q).locked > 0 end

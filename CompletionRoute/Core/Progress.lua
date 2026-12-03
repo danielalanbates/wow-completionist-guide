@@ -401,7 +401,8 @@ function P.Undo()
     -- update) is never reopened.
     local pos = {}
     for k, st in ipairs(P.steps or {}) do if st.key then pos[st.key] = k end end
-    local cur = P.current and (P.current.standsFor or P.current)
+    local cur = P.current and (P.current.partOf or P.current)
+    cur = cur and (cur.standsFor or cur)
     local limit = cur and pos[cur.key] or math.huge
     local best, bestAt
     local function consider(key, below)
@@ -559,7 +560,8 @@ end
 function P.IsKillStep(s)
     if not s then return false end
     local a = s.action
-    if a == "K" then return true end
+    if a == "K" or s.partKill then return true end
+    if s.partOf then return false end
     if not (a == "C" or a == "l") then return false end
     local note = s.note or ""
     if note:find("spawn of object", 1, true) then return false end
@@ -903,6 +905,102 @@ function P.StandIn(s)
 end
 
 -- ---------------------------------------------------------------------------
+-- Two-step quests: get an item, then do something with it (owner, 2026-12-03: Dwarven Digging said "Broken Tools",
+-- not "smash the picks at a forge"; "the guide needs to help with the 2nd half too").  While the item is short, the
+-- objective step is "get it" (at what drops it); once the bags hold enough it is "use it" (at the objective's place,
+-- with the item on the arrow's button).  NS.QuestParts (Data/ObjSpots_<flavor>.lua) names the items; how many are
+-- wanted, and the wording, come from the game's own quest text.
+-- ---------------------------------------------------------------------------
+-- the quest log's summary of what to do ("At a forge, smash the Prospector's Picks...")
+function P.QuestHow(q)
+    if not (q and GetQuestLogQuestText) then return nil end
+    local idx = U.QuestLogState(q)
+    if not idx then return nil end
+    local ok, _, text = pcall(GetQuestLogQuestText, idx)
+    if not ok or type(text) ~= "string" then return nil end
+    text = text:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+    if text == "" then return nil end
+    return text
+end
+-- how many of the item the quest still wants: the number its text gives, less what is already done; else one
+local function wanted(q, name)
+    local text = P.QuestHow(q)
+    if not (text and name) then return 1 end
+    local plain = name:gsub("%p", "%%%0")
+    local n = tonumber(text:match("(%d+)%s+" .. plain)) or tonumber(text:match(plain .. "s?%s*[%(:x]%s*(%d+)"))
+    if not n or n <= 1 then return 1 end
+    local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+    local o = ok and type(objs) == "table" and objs[1]
+    local done = o and tonumber(o.numRequired) == n and tonumber(o.numFulfilled) or 0
+    return math.max(1, n - done)
+end
+local halves = setmetatable({}, { __mode = "k" })     -- source step -> { [tag] = the half standing in for it }
+local function half(s, tag, fields)
+    local t = halves[s]
+    if not t then t = {} halves[s] = t end
+    local p = t[tag]
+    if not p then
+        p = { qid = s.qid, partOf = s, key = s.key and (s.key .. "#" .. tag) or nil, guide = s.guide, srcGuide = s.srcGuide,
+            index = s.index, faction = s.faction, class = s.class, race = s.race }
+        t[tag] = p
+    end
+    local c, x = p.coords and p.coords[1], fields.coords and fields.coords[1]
+    if p.zone ~= fields.zone or (x and (not c or c.x ~= x.x or c.y ~= x.y)) then
+        p._wx, p._wy, p._winst, p._zwx, p._zwy, p._zwinst, p._locSource, p._entrance, p._aw = nil
+        if NS.StepOrder and NS.StepOrder.Reset then NS.StepOrder.Reset() end
+    end
+    p.action, p.title, p.note, p.item, p.partKill = fields.action, fields.title, fields.note, fields.item, fields.partKill
+    p.coords, p.zone = fields.coords, fields.zone
+    p.zoneName = fields.zone and U.MapName(fields.zone) or nil
+    p.partTitle = fields.title
+    return p
+end
+local function spotFields(map, x, y)
+    map, x, y = tonumber(map), tonumber(x), tonumber(y)
+    if map and map > 0 and x and y then return { { x = x / 100, y = y / 100 } }, map end
+end
+-- `s` itself, or the half of a two-step objective that is to be done now
+function P.Part(s)
+    if not s or s.partOf then return s end
+    local a = s.action
+    if not (a == "C" or a == "K" or a == "l" or a == "U") then return s end
+    local q = s.qid and s.qid[1]
+    local row = q and NS.QuestParts and NS.QuestParts[q]
+    if not (row and U.IsOnQuest(q)) then return s end
+    local _, complete = U.QuestLogState(q)
+    if complete then return s end
+    local first
+    for item, fromCreature, gm, gx, gy, um, ux, uy in row:gmatch("(%d+),(%d),(%d+),([%d%.]+),([%d%.]+),(%d+),([%d%.]+),([%d%.]+)") do
+        item = tonumber(item)
+        local name = U.ItemName(item)
+        if name:match("^item:") then
+            -- the client has not loaded the item yet: ask, and look again when it answers
+            if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, item) end
+            P.awaitingName, name = true, "the quest item"
+        end
+        local want, have = wanted(q, name), U.ItemCount(item)
+        if have < want then
+            local coords, zone = spotFields(gm, gx, gy)
+            return half(s, "get" .. item, { action = "l", title = ("Get %s: %d/%d"):format(name, have, want),
+                note = P.QuestHow(q), coords = coords, zone = zone, partKill = fromCreature == "1" })
+        end
+        first = first or { item = item, name = name, um = um, ux = ux, uy = uy }
+    end
+    if not first then return s end
+    local coords, zone = spotFields(first.um, first.ux, first.uy)
+    if s.coords and s.zone then coords, zone = s.coords, s.zone end
+    local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+    local line
+    for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do
+        if not o.finished then line = P.ObjectiveText(o) break end
+    end
+    return half(s, "use" .. first.item, { action = "C", title = "Use " .. first.name .. (line and (" - " .. line) or ""),
+        note = P.QuestHow(q), item = first.item, coords = coords, zone = zone })
+end
+-- the step to show for a not-yet-done step: the objectives stand-in of a turn-in, then the half of a two-step one
+function P.Shown(s) return P.Part(P.StandIn(s)) end
+
+-- ---------------------------------------------------------------------------
 -- Ordering / current step
 -- ---------------------------------------------------------------------------
 -- pending = applicable, not done steps in guide order
@@ -927,6 +1025,14 @@ function P.Pending(limit)
                 if q and not working[q] then s = P.StandIn(s) end
             elseif s.qid and a ~= "A" and a ~= "a" and a ~= "!" then
                 for _, q in ipairs(s.qid) do working[q] = true end
+            end
+            if NS.QuestParts then
+                s = P.Part(s)
+                -- several objective steps of one two-step quest are one "get" / "use" line
+                if s.partOf then
+                    local k = tostring(s.qid[1]) .. ":" .. s.title
+                    if working[k] then s = nil else working[k] = true end
+                end
             end
             out[#out + 1] = s
             if limit and #out >= limit then break end
@@ -1338,6 +1444,12 @@ function P.StepEntry(step, q, o)
     local a = step.action
     local e = { q = q, step = step, rank = COUNTED[a] and 1 or TURNING_IN[a] and 2 or ACCEPTING[a] and 3 or 0 }
     local counted
+    if step.partTitle then
+        e.text = step.partTitle
+        if q then e.quest = questName(q, step) end
+        e.note = step.note
+        return e
+    end
     if COUNTED[a] then
         o = o or (q and P.StepObjective(q, step))
         if o then e.text, e.name = P.ObjectiveText(o) end
@@ -1348,8 +1460,10 @@ function P.StepEntry(step, q, o)
     elseif TURNING_IN[a] then e.text = "Turn in " .. questName(q, step)
     elseif ACCEPTING[a] then e.text = "Accept " .. questName(q, step)
     else e.text = (G.ACTION_LABEL[a] or a) .. " " .. G.StepTitle(step) end
-    -- an objective with its live count says it all, and every line stays alike (the wiki's remarks are a click away)
-    if not counted then e.note = extraNote(step, e.text) end
+    -- an objective with its live count says it all, and every line stays alike (the wiki's remarks are a click away);
+    -- the step on screen also shows the game's own instructions, which may name a second half ("smash them at a forge")
+    if not counted then e.note = extraNote(step, e.text)
+    elseif step == P.current then e.note = P.QuestHow(q) end
     return e
 end
 -- The current step and everything doable beside it, none of them first among them: grouped by kind, then quest.
@@ -1408,7 +1522,8 @@ function P.FindTogether(cur)
                         if near and not P.CheckStep(s) then
                             local o = P.StepObjective(q, s)
                             if not (o and o.finished) then
-                                local e = P.StepEntry(s, q, o)
+                                local shown = P.Part(s)
+                                local e = P.StepEntry(shown, q, shown == s and o or nil)
                                 e.yards = d or circle
                                 add(q .. ":" .. (o and tostring(o.text) or tostring(s.target or s.qo)), e)
                                 listed = true
@@ -1463,6 +1578,8 @@ for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "Q
     "ZONE_CHANGED", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED_INDOORS", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD", "PLAYER_CONTROL_GAINED", "MERCHANT_SHOW", "PLAYER_REGEN_ENABLED" }) do
     NS:RegisterEvent(e, refreshSoon)
 end
+-- a two-step quest waiting for its item's name (P.Part)
+NS:RegisterEvent("GET_ITEM_INFO_RECEIVED", function() if P.awaitingName then P.awaitingName = nil refreshSoon() end end)
 NS:On("PROFESSIONS_CHANGED", refreshSoon)   -- Core/Professions.lua: a skill went up, or a recipe or rank was learned
 NS:RegisterEvent("HEARTHSTONE_BOUND", function()
     for _, s in ipairs(P.Pending(15)) do if s.action == "h" then s.bindDone = true break end end

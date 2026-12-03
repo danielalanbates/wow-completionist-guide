@@ -682,5 +682,38 @@ do
     t("turn-ins: no errors", #errs == 0, errs[1])
 end
 
+-- Owner, 2026-12-03 (Dwarven Digging): get the picks, then smash them at the forge - help with both halves
+do
+    for k in pairs(LOG) do LOG[k] = nil end
+    BAGS = {}
+    local realObjs, realName = C_QuestLog.GetQuestObjectives, C_Item.GetItemNameByID
+    local done = 0
+    C_QuestLog.GetQuestObjectives = function() return { { type = "item", text = "Broken Tools: " .. done .. "/5", numFulfilled = done, numRequired = 5, finished = done >= 5 } } end
+    C_Item.GetItemNameByID = function(id) return id == 4702 and "Prospector's Pick" or ("item " .. id) end
+    function GetQuestLogQuestText() return "", "Collect 5 Prospector's Picks.\n\nAt a forge, smash the Prospector's Picks to create Broken Tools." end
+    NS.QuestParts = { [746] = "4702,1,1429,30.0,30.0,1429,33.1,54.8" }
+    local step = { action = "C", qid = { 746 }, title = "Dwarven Digging", key = "k746", coords = { { x = 0.331, y = 0.548 } }, zone = 1429, qo = "1", index = 1 }
+    LOG[746] = "log"
+    local s = P.Shown(step)
+    t("two-step: first half is getting the item, at what drops it", s.title == "Get Prospector's Pick: 0/5" and s.coords[1].x == 0.30, s.title)
+    t("two-step: a creature drops it, so the kill symbol applies", P.IsKillStep(s))
+    t("two-step: the game's instructions go with it", (s.note or ""):find("At a forge, smash", 1, true) ~= nil, s.note)
+    BAGS[4702] = 3
+    t("two-step: still collecting at 3 of 5", P.Shown(step).title == "Get Prospector's Pick: 3/5", P.Shown(step).title)
+    BAGS[4702] = 5
+    s = P.Shown(step)
+    t("two-step: second half is using it, at the objective's place", s.title:find("^Use Prospector's Pick") ~= nil and s.item == 4702 and s.coords[1].x == 0.331, s.title)
+    t("two-step: not a kill", not P.IsKillStep(s))
+    done, BAGS[4702] = 3, 2
+    t("two-step: two left to smash and two in the bags -> use them", P.Shown(step).title:find("^Use ") ~= nil, P.Shown(step).title)
+    BAGS[4702] = 0
+    t("two-step: none left in the bags -> back for the rest", P.Shown(step).title == "Get Prospector's Pick: 0/2", P.Shown(step).title)
+    P.current = P.Shown(step)
+    t("two-step: the line says what to do", P.StepEntry(P.current).text == "Get Prospector's Pick: 0/2")
+    P.current = nil
+    NS.QuestParts, C_QuestLog.GetQuestObjectives, C_Item.GetItemNameByID, GetQuestLogQuestText = nil, realObjs, realName, nil
+    LOG[746] = nil
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
