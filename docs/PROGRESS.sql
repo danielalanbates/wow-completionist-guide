@@ -33,4 +33,16 @@ INSERT INTO issues VALUES
  ('2026-12-03','test_package --allow-checkout-links case fails','open','present before today'),
  ('2026-12-03','test_cost_parity: 1 retail guide outside 2 percent; test_contribute garbage budget','open','present before today'),
  ('2026-12-02','Arrow shows the distance to the next road bend, not to the target','open','owner asked, no decision');
+INSERT INTO runs VALUES
+ ('2026-12-03','test_auto_route (turn-ins, kill symbol)','all','pass','131 checks'),
+ ('2026-12-03','test_community','all','pass','12 checks'),
+ ('2026-12-03','server/test_worker.mjs (data repo)','all','pass','19 checks'),
+ ('2026-12-03','app --sync-once against a local server','forever','pass','sends A/T/C only; writes Data/Community.lua'),
+ ('2026-12-03','app --sync-once --dry-run on real game folders','forever','pass','153 recorded steps read, nothing sent'),
+ ('2026-12-03','vplayer --category Quests, with and without batch','forever','pass','0 stalls, 0 errors');
+INSERT INTO issues VALUES
+ ('2026-12-03','One turn-in from a batch, then routed to a kill quest','fixed','AutoRoute.TurnInsFirst; batch judged on pending steps'),
+ ('2026-12-03','Guide data cannot auto-update: no GitHub release exists','open','owner decision'),
+ ('2026-12-03','Companion app is macOS only','open','Windows players use the export form'),
+ ('2026-12-03','Two installs on two networks are enough to agree on a wrong shared point','open','shared points only replace approximate ones');
 COMMIT;

@@ -6,6 +6,10 @@ Added 2026-11-11 at the owner's request; creatures, objects and items added 2026
 (`StepNames`); the merge is in the open data repository (`tools/contrib.py` there); the last step, into the shipped
 guides, is in `tools/wiki/gen_wiki_guides.py`.
 
+> 2026-12-03: recorded places are now used by the add-on over approximate guide points, and a companion app can send
+> and fetch them automatically (docs/AUTO_UPDATE.md). "Nothing is sent anywhere" below is true of the add-on; the app
+> sends only after its Share box is ticked.
+
 ## Why
 
 The public build takes its map points from the Warcraft Wiki and Blizzard client data. On the Classic clients that

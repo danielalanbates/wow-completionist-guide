@@ -6,15 +6,43 @@ import Foundation
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var window: NSWindow!
     var mainViewController: MainViewController!
+    private var statusItem: NSStatusItem!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupMenuBar()
         setupWindow()
+        setupStatusItem()
+        SyncController.shared.start()
     }
 
+    // closing the window leaves the app in the menu bar, still updating and sharing; Quit stops it
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        return false
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showWindow()
         return true
     }
+
+    private func setupStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem.button?.title = "CG"
+        statusItem.button?.toolTip = "Completionist's Guide"
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Open Completionist's Guide", action: #selector(showWindow), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Sync now", action: #selector(syncNow), keyEquivalent: "").target = self
+        menu.addItem(NSMenuItem.separator())
+        menu.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        statusItem.menu = menu
+    }
+
+    @objc private func showWindow() {
+        window.makeKeyAndOrderFront(nil)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+
+    @objc private func syncNow() { SyncController.shared.pass(full: true) }
 
     private func setupMenuBar() {
         let mainMenu = NSMenu()
@@ -55,6 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             defer: false
         )
         window.title = "Completionist's Guide"
+        window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 860, height: 620)
         window.center()
 
@@ -66,7 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func showAbout() {
         let alert = NSAlert()
-        alert.messageText = "Completionist's Guide v0.1.0"
+        alert.messageText = "Completionist's Guide 2.1.0-beta"
         alert.informativeText = "World of Warcraft Optimal Quest Routing & AddOn Manager\n\nReplaces subscription guides with 100% community-driven guides and Dijkstra travel routing across all versions of World of Warcraft.\n\nCopyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.\nPolyForm Noncommercial License 1.0.0 (10% commercial rider).\nWebsite: https://batesai.org\nContact: help@batesai.org"
         alert.alertStyle = .informational
         alert.runModal()
@@ -100,7 +129,7 @@ final class MainViewController: NSViewController, NSTabViewDelegate {
     private var diskLabel: NSTextField!
     private var activeProcess: Process?
 
-    let wowBasePath = "/Volumes/EXTERNAL/Video Games/Mac/World of Warcraft"
+    var wowBasePath: String { SyncController.shared.engine.wowRoot()?.path ?? "/Applications/World of Warcraft" }
     var repoPath: String {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         // Find the project in whichever Google Drive account holds it (no account name in the source).
@@ -128,6 +157,12 @@ final class MainViewController: NSViewController, NSTabViewDelegate {
         tabView.translatesAutoresizingMaskIntoConstraints = false
         tabView.delegate = self
         mainView.addSubview(tabView)
+
+        // Tab 0: automatic updates and contribution (app/Sync.swift, app/SyncView.swift)
+        let tab0 = NSTabViewItem(identifier: "sync")
+        tab0.label = "Updates & Sharing"
+        tab0.view = SyncView(frame: .zero)
+        tabView.addTabViewItem(tab0)
 
         // Tab 1: Game Clients & Sync
         let tab1 = NSTabViewItem(identifier: "clients")
@@ -207,7 +242,7 @@ final class MainViewController: NSViewController, NSTabViewDelegate {
         view.addSubview(subtitle)
 
         // Badge
-        let badge = NSTextField(labelWithString: "v0.1.0 • All Clients Live")
+        let badge = NSTextField(labelWithString: "2.1.0-beta")
         badge.translatesAutoresizingMaskIntoConstraints = false
         badge.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .medium)
         badge.textColor = NSColor.systemGreen
@@ -568,7 +603,7 @@ final class MainViewController: NSViewController, NSTabViewDelegate {
     // MARK: - Actions
 
     @objc private func runSyncAll() {
-        tabView.selectTabViewItem(at: 3) // switch to log view
+        tabView.selectTabViewItem(withIdentifier: "logs")
         appendLog("\n>>> Starting Sync & Bake across all 5 World of Warcraft clients...")
         runShellCommand("tools/install.sh _anniversary_ _classic_era_ _classic_ _retail_ _forever_") { [weak self] success in
             self?.appendLog(success ? ">>> All AddOns installed and synchronized successfully!" : ">>> Sync encountered an error.")
@@ -579,7 +614,7 @@ final class MainViewController: NSViewController, NSTabViewDelegate {
 
     @objc private func syncSingleClient(_ sender: NSButton) {
         guard let dir = sender.identifier?.rawValue else { return }
-        tabView.selectTabViewItem(at: 3)
+        tabView.selectTabViewItem(withIdentifier: "logs")
         appendLog("\n>>> Syncing to client: \(dir)...")
         runShellCommand("tools/install.sh \(dir)") { [weak self] success in
             self?.appendLog(success ? ">>> Installed to \(dir) successfully!" : ">>> Installation failed.")
@@ -589,7 +624,7 @@ final class MainViewController: NSViewController, NSTabViewDelegate {
     }
 
     @objc private func runTests() {
-        tabView.selectTabViewItem(at: 3)
+        tabView.selectTabViewItem(withIdentifier: "logs")
         appendLog("\n>>> Running Offline Test Suite (Parser, TravelGraph Dijkstra, StepOrder, Farm, Access)...")
         runShellCommand("luajit tools/validate_toc.lua && luajit tools/test_offline.lua && luajit tools/test_farm.lua && luajit tools/test_access.lua && luajit tools/test_professions_engine.lua && luajit tools/test_level_list.lua") { [weak self] success in
             self?.appendLog(success ? "\n>>> ALL TEST SUITES PASSED CLEANLY!" : "\n>>> Tests failed.")
@@ -668,6 +703,11 @@ final class MainViewController: NSViewController, NSTabViewDelegate {
 }
 
 // MARK: - App Main
+
+// `--sync-once` does one pass with no window and exits (app/SyncView.swift runCommandLine)
+if CommandLine.arguments.contains("--sync-once") || CommandLine.arguments.contains("--forget") {
+    exit(runCommandLine(Array(CommandLine.arguments.dropFirst())))
+}
 
 let app = NSApplication.shared
 let delegate = AppDelegate()
