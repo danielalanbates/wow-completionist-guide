@@ -307,6 +307,7 @@ function A.Offer(u)
         return complete or not (grey and A.XPOnly())
     end
     if NS.QuestEvent and NS.QuestEvent[q] then return false end
+    if NS.Cond and NS.Cond.NeedsRareItem(q) then return false end
     if required > level or quest > level + A.LEVEL_ABOVE then return false end
     return not (grey and A.XPOnly())
 end
@@ -1069,6 +1070,7 @@ function A.HoldHearth()
 end
 
 -- { field = { unit... } (log quests with objectives open outside town), goBack, hub = {x,y}, saves = yards }
+function A.TownTrips() return NS.db and NS.db.profile and NS.db.profile.townTrips == true or false end
 function A.Plan(g)
     P = P or NS.Progress
     local _, _, _, inst, px, py = U.PlayerPos()
@@ -1105,6 +1107,9 @@ function A.Plan(g)
     for _, at in ipairs(town) do local d = gap(me, at) if not hd or d < hd then hub, hd = at, d end end
     plan.hub = hub
     if hd <= A.TOWN_YARDS then A.going = nil return plan end      -- already there
+    -- Finish everything out here first (owner, 2026-12-03, three reports: "still telling me to go back to town when i
+    -- have quests to do").  The travel comparison below runs only when town trips are switched on (/cr town on).
+    if not A.TownTrips() then A.going, plan.goBack = nil, false return plan end
     -- what town has to give: quests offered around it, and the follow-ups of what is handed in there
     local after = followUps[pool]
     if not after then

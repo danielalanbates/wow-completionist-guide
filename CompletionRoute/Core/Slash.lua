@@ -17,9 +17,17 @@ SlashCmdList.COMPLETIONROUTE = function(msg)
         local c = NS.Auto and NS.Auto.Canon((cmd == "category" or cmd == "cat") and rest or msg)
         if c then NS.Auto.Start(c) else NS:Print("Categories: " .. table.concat(NS.Auto.Categories(), ", ")) end
     elseif cmd == "list" then NS.Recommend.PrintList(rest)
+    elseif cmd == "town" then
+        NS.db.profile.townTrips = rest == "on"
+        NS:Print("Trips back to town while quests are open out here: " .. (rest == "on" and "on, when they save walking." or "off."))
+        if NS.Auto then NS.Auto.going = nil end
+        if NS.Progress then pcall(NS.Progress.Refresh) end
     elseif cmd == "equip" then
         if NS.AutoEquip then
             if rest == "why" then NS.AutoEquip.Explain()
+            elseif rest:match("^boe") then
+                local v = rest:match("(%a+)$")
+                NS.AutoEquip.SetBoE(v == "on" or (v == "boe" and not NS.AutoEquip.BoE()))
             else if rest == "" then rest = NS.AutoEquip.On() and "off" or "on" end NS.AutoEquip.Set(rest == "on") end
         end
     elseif cmd == "batch" then if NS.Auto then NS.Auto.SetBatch(rest == "" and not NS.Auto.BatchOn() or rest == "on") end
@@ -308,7 +316,7 @@ SlashCmdList.COMPLETIONROUTE = function(msg)
             else NS:Print("-> " .. dest[1] .. ": zone not resolvable on this client") end
         end
     else
-        NS:Print("Commands: show | guides | list [level] [category] | batch [on|off] | equip [on|off|why] | prof | load <name> | next (mark the step done) | suggest | skip [questID] | skipstep | unskip <questID|all> | skipped | auto [accept|turnin|off] | undo | reset | marks | switch | scan | arrow | beacon | icon | demo | why | quest <id> | chars | accountwide | scope <char|server|gametype|all> | forget <char> | options | route | order | taxi | teleports | hearth | farm | log | bug [note] | contribute [on|off|export|clear] | stats | verify | verifyfeatures | verifyall | sweep [zone] | test | debug")
+        NS:Print("Commands: show | guides | list [level] [category] | batch [on|off] | equip [on|off|why|boe] | town [on|off] | prof | load <name> | next (mark the step done) | suggest | skip [questID] | skipstep | unskip <questID|all> | skipped | auto [accept|turnin|off] | undo | reset | marks | switch | scan | arrow | beacon | icon | demo | why | quest <id> | chars | accountwide | scope <char|server|gametype|all> | forget <char> | options | route | order | taxi | teleports | hearth | farm | log | bug [note] | contribute [on|off|export|clear] | stats | verify | verifyfeatures | verifyall | sweep [zone] | test | debug")
     end
 end
 

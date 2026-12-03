@@ -95,6 +95,26 @@ def gone_block(table):
         f'[{q}]="{",".join(map(str, sorted(v)))}",\n' for q, v in sorted(table.items())) + "}\n"
 
 
+def rare_starts(rows_dir, flavor):
+    """{quest: item} for quests that only an item from a rare creature starts."""
+    rare, starts = set(), {}
+    community = FLAVORS[flavor][0]
+    if community:
+        with open(rows_dir / f"q_{community}.tsv", encoding="utf-8") as f:
+            for ln in f:
+                p = ln.rstrip("\n").split("\t")
+                if p[0] == "rare":
+                    rare.add(int(p[1]))
+                elif p[0] == "rel" and p[2] == "start":
+                    starts.setdefault(int(p[1]), []).append((p[3], int(p[4]), int(p[5])))
+    return {q: min(v for _, _, v in s) for q, s in starts.items()
+            if all(kind == "c" and via > 0 and entry in rare for kind, entry, via in s)}
+
+
+def rare_block(table):
+    return "NS.QuestRare = {\n" + "".join(f"[{q}]={v},\n" for q, v in sorted(table.items())) + "}\n"
+
+
 def collect(rows_dir, flavor):
     community, collection = FLAVORS[flavor]
     out = {}
@@ -107,7 +127,7 @@ def collect(rows_dir, flavor):
     return out
 
 
-def write(path, flavor, req, lvl, events, closed=()):
+def write(path, flavor, req, lvl, events, closed=(), rare=()):
     day = datetime.date.today().isoformat()
     body = "".join(f'[{q}]="{s}:{v}:{sp}",\n' for q, (s, v, sp) in sorted(req.items()))
     path.write_text(
@@ -117,7 +137,8 @@ def write(path, flavor, req, lvl, events, closed=()):
         "-- NS.QuestLevel[quest] = required level * 1000 + quest level; NS.QuestEvent[quest] = holiday or world event.\n"
         "local _, NS = ...\nNS.QuestReq = {\n" + body + "}\nNS.QuestLevel = {\n"
         + "".join(f"[{q}]={v},\n" for q, v in sorted(lvl.items())) + "}\nNS.QuestEvent = {\n"
-        + "".join(f"[{q}]=true,\n" for q in sorted(events)) + "}\n" + gone_block(dict(closed)), encoding="utf-8")
+        + "".join(f"[{q}]=true,\n" for q in sorted(events)) + "}\n" + gone_block(dict(closed)) + rare_block(dict(rare)),
+        encoding="utf-8")
 
 
 def main():
@@ -133,12 +154,13 @@ def main():
             if path.exists() and community and (a.rows_dir / f"q_{community}.tsv").exists():
                 text = path.read_text(encoding="utf-8").split("NS.QuestGone = {")[0]
                 table = gone(a.rows_dir, flavor)
-                path.write_text(text + gone_block(table), encoding="utf-8")
-                print(f"{flavor}: {len(table)} quests can be closed by another")
+                rare = rare_starts(a.rows_dir, flavor)
+                path.write_text(text + gone_block(table) + rare_block(rare), encoding="utf-8")
+                print(f"{flavor}: {len(table)} quests can be closed by another; {len(rare)} start from a rare's drop")
             continue
         req = collect(a.rows_dir, flavor)
         lvl, events = levels(a.rows_dir, flavor)
-        write(a.out / f"QuestReq_{flavor}.lua", flavor, req, lvl, events, gone(a.rows_dir, flavor))
+        write(a.out / f"QuestReq_{flavor}.lua", flavor, req, lvl, events, gone(a.rows_dir, flavor), rare_starts(a.rows_dir, flavor))
         eng = sum(1 for s, _, sp in req.values() if sp)
         print(f"{flavor}: {len(req)} quests need a trade ({eng} need a specialization); {len(lvl)} levels, {len(events)} event quests")
 

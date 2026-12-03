@@ -992,10 +992,32 @@ function P.MissingParts(q, row)
     table.sort(missing, function(a, b) if a.d ~= b.d then return a.d < b.d end return a.item < b.item end)
     return missing, first, count
 end
+-- A quest an item starts: get the item first, then use it (owner, 2026-12-03: "the demon scarred cloak step just has a
+-- location and says to use the item").  Held, it can be used anywhere, so the step is where the player stands.
+function P.Starter(s)
+    local q = s.qid and s.qid[1]
+    if not (q and s.item) or U.IsOnQuest(q) or U.IsQuestComplete(q) then return s end
+    local name = U.ItemName(s.item)
+    if name:match("^item:") then
+        if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, s.item) end
+        P.awaitingName, name = true, "the starting item"
+    end
+    if not U.HasItem(s.item) then
+        return half(s, "find" .. s.item, { action = "l", title = ("Get %s (it starts %s)"):format(name, s.title or "a quest"),
+            note = "Kill or loot around this point until it drops, then use it from your bags.", coords = s.coords,
+            zone = s.zone, partKill = true })
+    end
+    local map, x, y = U.PlayerPos()
+    return half(s, "start" .. s.item, { action = "A", title = ("%s: use %s"):format(s.title or "Quest", name),
+        note = "Use it from your bags to start the quest.", item = s.item, coords = x and { { x = x, y = y } } or s.coords,
+        zone = x and map or s.zone })
+end
+
 -- `s` itself, or the half of a two-step objective that is to be done now
 function P.Part(s)
     if not s or s.partOf then return s end
     local a = s.action
+    if a == "A" and s.item then return P.Starter(s) end
     if not (a == "C" or a == "K" or a == "l" or a == "U") then return s end
     local q = s.qid and s.qid[1]
     local row = q and NS.QuestParts and NS.QuestParts[q]
@@ -1051,7 +1073,7 @@ function P.Pending(limit)
             elseif s.qid and a ~= "A" and a ~= "a" and a ~= "!" then
                 for _, q in ipairs(s.qid) do working[q] = true end
             end
-            if NS.QuestParts then
+            if NS.QuestParts or (a == "A" and s.item) then
                 s = P.Part(s)
                 -- several objective steps of one two-step quest are one "get" / "use" line
                 if s.partOf then
