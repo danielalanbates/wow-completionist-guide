@@ -378,6 +378,8 @@ function R.Recommendation()
     -- close enough to see it (owner, 2026-12-02): say what to do there, not "Go to <quest>", and aim straight at it
     if dist and dist <= R.NEAR_YARDS and rec.locSource ~= "zone" then
         rec.mode = "walk"
+        rec.near = true
+        rec.kill = NS.Progress.IsKillStep and NS.Progress.IsKillStep(step) or nil
         rec.text = NS.Progress.nowText or step.title
         return rec
     end

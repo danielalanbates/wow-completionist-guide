@@ -82,6 +82,33 @@ def spots(db, quest):
     return out
 
 
+def creature_objectives(flavor, paths):
+    """{quest: "1,2"}: the client objective numbers that are done by killing a creature or looting one (every target or
+    drop source of that objective is a creature).  Used for the kill symbol on the arrow."""
+    wanted = set()
+    with open(GUIDES / f"Imported_Wiki_{flavor}.lua", encoding="utf-8", errors="replace") as f:
+        for ln in f:
+            m = LINE.match(ln)
+            if m:
+                wanted.update(int(q) for q in re.split(r"[;&^]", m.group(2)) if q)
+    out = {}
+    dbs = [sqlite3.connect(p) for p in paths]
+    for q in sorted(wanted):
+        for db in dbs:
+            rows = db.execute("select idx, kind from obj where quest=?", (q,)).fetchall()
+            if rows:
+                kinds = {}
+                for idx, kind in rows:
+                    kinds.setdefault(idx + 1, set()).add(kind)
+                kill = [str(i) for i, k in sorted(kinds.items()) if k == {"c"}]
+                if kill:
+                    out[q] = ",".join(kill)
+                break
+    for db in dbs:
+        db.close()
+    return out
+
+
 def collect(flavor, paths):
     dbs = [sqlite3.connect(p) for p in paths]
     out = {}
@@ -97,7 +124,7 @@ def collect(flavor, paths):
     return out, len(wanted)
 
 
-def write(path, flavor, rows):
+def write(path, flavor, rows, kills):
     day = datetime.date.today().isoformat()
     guard = "(NS.dataFlavor or NS.flavor)"
     path.write_text(
@@ -105,7 +132,9 @@ def write(path, flavor, rows):
         f"-- Where the objectives are, for {flavor} quests whose guide has no objective step: [quest] =\n"
         "-- \"objective:uiMap:x:y;...\".  Ids and coordinates only, from community quest databases (CREDITS.md).\n"
         f"local _, NS = ...\nif {guard} ~= \"{flavor}\" then return end\nNS.ObjSpots = {{\n"
-        + "".join(f'[{q}]="{v}",\n' for q, v in sorted(rows.items())) + "}\n", encoding="utf-8")
+        + "".join(f'[{q}]="{v}",\n' for q, v in sorted(rows.items())) + "}\n"
+        "-- objectives done by killing (or looting) a creature: [quest] = \"objective,...\"\nNS.ObjKill = {\n"
+        + "".join(f'[{q}]="{v}",\n' for q, v in sorted(kills.items())) + "}\n", encoding="utf-8")
 
 
 def main():
@@ -118,8 +147,9 @@ def main():
         if not paths:
             raise SystemExit(f"{flavor}: no database in {QDB} (run tools/questie/fetch_questie.sh)")
         rows, wanted = collect(flavor, paths)
-        write(a.out / f"ObjSpots_{flavor}.lua", flavor, rows)
-        print(f"{flavor}: {wanted} quests without an objective step, {len(rows)} placed")
+        kills = creature_objectives(flavor, paths)
+        write(a.out / f"ObjSpots_{flavor}.lua", flavor, rows, kills)
+        print(f"{flavor}: {wanted} quests without an objective step, {len(rows)} placed; {len(kills)} quests with kill objectives")
 
 
 if __name__ == "__main__":
