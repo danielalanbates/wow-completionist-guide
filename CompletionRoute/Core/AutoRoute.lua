@@ -845,6 +845,140 @@ function A.TurnInsFirst(upcoming)
 end
 
 -- ---------------------------------------------------------------------------
+-- Following the player (owner, 2026-12-03: "going to town to grab a bunch more quests"; not much processing or RAM)
+-- ---------------------------------------------------------------------------
+-- Quests you can take right here come before leaving, and after a walk elsewhere the pick follows you.  Cheap: the
+-- accept points are indexed once by 200 yd squares (only the squares around you are read), nothing happens while you
+-- stand still or fight, and the pool is searched again at most every REPICK_SECONDS.
+A.GRAB_YARDS = 150        -- a quest giver this close is "here"
+A.GRAB_MAX = 12
+A.REPICK_MOVED, A.REPICK_SECONDS, A.REPICK_KEEP = 250, 20, 150
+local CELL_YARDS = 200
+local grids = setmetatable({}, { __mode = "k" })          -- pool -> { [cell] = { { u, s, wx, wy }, ... } }
+local grabbed = setmetatable({}, { __mode = "k" })        -- source step -> our copy
+local ACCEPT = { A = true, a = true }
+local function cell(inst, x, y) return inst .. ":" .. math.floor(x / CELL_YARDS) .. ":" .. math.floor(y / CELL_YARDS) end
+local function grid(pool)
+    local g = grids[pool]
+    if g then return g end
+    g = {}
+    for _, u in ipairs(pool) do
+        local s = u.q and u.steps[1]
+        if s and ACCEPT[s.action] and s.coords and not s.zoneInherited then
+            local ok, wx, wy, inst = pcall(NS.Router.StepWorld, s)
+            if ok and wx then
+                local k = cell(inst, wx, wy)
+                local list = g[k]
+                if not list then list = {} g[k] = list end
+                list[#list + 1] = { u, s, wx, wy }
+            end
+        end
+    end
+    grids[pool] = g
+    return g
+end
+-- the accept steps within GRAB_YARDS the character can take now, nearest first
+function A.AcceptsHere(g)
+    local _, _, _, inst, px, py = U.PlayerPos()
+    if not px then return {} end
+    local QA = NS.QuestAuto
+    if QA and QA.QuestLog then
+        local n, cap = QA.QuestLog()
+        if cap and n >= cap then return {} end
+    end
+    local index = grid(A.AddLogQuests(A.Pool("Quests")))
+    local found = {}
+    local cx, cy = math.floor(px / CELL_YARDS), math.floor(py / CELL_YARDS)
+    for i = cx - 1, cx + 1 do
+        for j = cy - 1, cy + 1 do
+            for _, e in ipairs(index[inst .. ":" .. i .. ":" .. j] or {}) do
+                local d = math.sqrt((e[3] - px) ^ 2 + (e[4] - py) ^ 2)
+                local u = e[1]
+                if d <= A.GRAB_YARDS and not u.dead and not U.IsOnQuest(u.q) and not U.IsQuestComplete(u.q) then
+                    local st = A.UnitState(u)
+                    if type(st) == "table" and ACCEPT[st.action] and A.Offer(u) then
+                        local c = grabbed[st]
+                        if not c or c.guide ~= g.id then
+                            c = {}
+                            for k, v in pairs(st) do c[k] = v end
+                            c.guide, c.srcGuide, c.index, c._aw = g.id, st.guide, 0, nil
+                            grabbed[st] = c
+                        end
+                        if not P.IsDone(c) then found[#found + 1] = { s = c, q = u.q, d = d } end
+                    end
+                end
+            end
+        end
+    end
+    table.sort(found, function(a, b) if a.d ~= b.d then return a.d < b.d end return a.q < b.q end)
+    local out = {}
+    for i = 1, math.min(#found, A.GRAB_MAX) do out[i] = found[i] end
+    return out
+end
+-- `upcoming` with the quests to be had here, after what is at hand and before anything that leads away
+function A.WithAccepts(upcoming)
+    P = P or NS.Progress
+    local g = P.guide
+    if not (g and g.auto == "Quests") then return upcoming end
+    local here = A.AcceptsHere(g)
+    if #here == 0 then return upcoming end
+    local _, _, _, pinst, pwx, pwy = U.PlayerPos()
+    local have = {}
+    for _, s in ipairs(upcoming) do if ACCEPT[s.action] and s.qid then have[s.qid[1]] = true end end
+    local add = {}
+    for _, e in ipairs(here) do if not have[e.q] then add[#add + 1] = e.s end end
+    if #add == 0 then return upcoming end
+    local out, placed = {}, false
+    local function put() for _, s in ipairs(add) do out[#out + 1] = s end placed = true end
+    for _, x in ipairs(upcoming) do
+        if not placed then
+            local ok, wx, wy, wi = pcall(NS.Router.StepWorld, x)
+            if not (ok and wx and wi == pinst and math.sqrt((wx - pwx) ^ 2 + (wy - pwy) ^ 2) <= A.GRAB_YARDS) then put() end
+        end
+        out[#out + 1] = x
+    end
+    if not placed then put() end
+    return out
+end
+
+local function yardsTo(s)
+    local _, _, _, pinst, pwx, pwy = U.PlayerPos()
+    if not (s and pwx) then return nil end
+    local ok, wx, wy, wi = pcall(NS.Router.StepWorld, s)
+    if ok and wx and wi == pinst then return math.sqrt((wx - pwx) ^ 2 + (wy - pwy) ^ 2) end
+end
+function A.NotePick()
+    local _, _, _, inst, wx, wy = U.PlayerPos()
+    A.pickedAt = wx and { inst = inst, x = wx, y = wy } or nil
+    A.logChanged = nil
+end
+if NS.RegisterEvent then NS:RegisterEvent("QUEST_ACCEPTED", function() A.logChanged = true end) end
+-- The player has moved: when they are away from where the pick was made (or took quests) and not at their step, pick
+-- again, and switch only to something clearly closer.  Returns true when the pick changed.
+function A.Follow(now)
+    P = P or NS.Progress
+    local g = P.guide
+    if not (g and g.auto == "Quests" and P.current) then return false end
+    now = now or (GetTime and GetTime()) or 0
+    local _, _, _, inst, wx, wy = U.PlayerPos()
+    if not wx then return false end
+    local at = A.pickedAt
+    local away = at and (at.inst ~= inst or (at.x - wx) ^ 2 + (at.y - wy) ^ 2 >= A.REPICK_MOVED ^ 2)
+    if not (away or A.logChanged) or now - (A.lastRepick or -1e9) < A.REPICK_SECONDS then return false end
+    local cur = yardsTo(P.current)
+    if cur and cur <= A.REPICK_KEEP then return false end
+    A.lastRepick = now
+    local pool = A.AddLogQuests(A.Pool("Quests"))
+    local u, s = A.PickClosest(pool)
+    local d = u and yardsTo(s)
+    if not d or (cur and d > cur * 0.6) then A.NotePick() return false end
+    if A.BatchOn() then u = A.MakeBatch(pool, u, s) end
+    A.Load(u)
+    A.NotePick()
+    return true
+end
+
+-- ---------------------------------------------------------------------------
 -- "Set this as your home" when it pays
 -- ---------------------------------------------------------------------------
 -- Owner, 2026-12-03.  Offered only while standing at an inn of your faction (so it costs a few steps, no detour), when
@@ -996,6 +1130,12 @@ local function finishUnit(u, other)
     NS:Fire("AUTO_UNIT_DONE", u)
 end
 
+-- load a unit picked by A.Follow
+function A.Load(u)
+    P = P or NS.Progress
+    if P.guide and P.guide.auto then setUnit(P.guide, u) end
+end
+
 -- Pick and load the next unit of the loaded category.  Called by Progress.Refresh when the loaded unit has no step.
 -- Returns true when a unit with a step is loaded.
 function A.Advance()
@@ -1038,6 +1178,7 @@ function A.Advance()
         P.inAuto = nil
         if not ok then NS:Error("category guide: " .. tostring(err)) return false end
         if P.current then
+            A.NotePick()
             NS:Fire("AUTO_UNIT", u, secs)
             return true
         end

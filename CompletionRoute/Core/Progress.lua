@@ -1193,6 +1193,11 @@ function P.Refresh(force)
         local okT, ordered = pcall(NS.Auto.TurnInsFirst, upcoming)
         if okT and ordered then upcoming = ordered elseif not okT then NS:Debug("turn-ins: " .. tostring(ordered)) end
     end
+    -- only beside a loaded pick: an empty one must still move on to the next (below)
+    if NS.Auto and NS.Auto.WithAccepts and upcoming[1] then
+        local okA, ordered = pcall(NS.Auto.WithAccepts, upcoming)
+        if okA and ordered then upcoming = ordered elseif not okA then NS:Debug("accepts: " .. tostring(ordered)) end
+    end
     if NS.Auto and NS.Auto.WithHome and upcoming[1] then
         local okH, ordered = pcall(NS.Auto.WithHome, upcoming)
         if okH and ordered then upcoming = ordered elseif not okH then NS:Debug("home: " .. tostring(ordered)) end
@@ -1704,12 +1709,32 @@ NS:RegisterEvent("GARRISON_MISSION_COMPLETE_RESPONSE", function(_, missionID, ca
     end
 end)
 
+-- The route follows the player (owner, 2026-12-03): once they have moved FOLLOW_YARDS, and at most every
+-- FOLLOW_SECONDS, the steps are looked at again.  Standing still or fighting costs one position read a second.
+P.FOLLOW_YARDS, P.FOLLOW_SECONDS = 40, 3
+local at = {}
+function P.FollowPlayer(now)
+    if not (P.guide and P.guide.auto) then return false end
+    if InCombatLockdown and InCombatLockdown() then return false end
+    now = now or (GetTime and GetTime()) or 0
+    local _, _, _, inst, wx, wy = U.PlayerPos()
+    if not wx then return false end
+    if at.x and at.inst == inst and (at.x - wx) ^ 2 + (at.y - wy) ^ 2 < P.FOLLOW_YARDS ^ 2 then return false end
+    if now - (at.t or -1e9) < P.FOLLOW_SECONDS then return false end
+    at.inst, at.x, at.y, at.t = inst, wx, wy, now
+    if NS.Auto and NS.Auto.Follow then pcall(NS.Auto.Follow, now) end
+    P.Refresh()
+    return true
+end
+
 -- position-based checks (R steps) — light poll
 local acc = 0
 NS.eventFrame:SetScript("OnUpdate", function(_, el)
     acc = acc + el
     if acc < 1.0 then return end
     acc = 0
+    local okF, err = pcall(P.FollowPlayer)
+    if not okF then NS:Debug("follow: " .. tostring(err)) end
     if not P.current then return end
     local a = P.current.action
     if a == "G" or a == "R" or a == "F" or a == "b" or a == "J" or a == "H" or a == "D" then if P.CheckStep(P.current) then P.MarkDone(P.current) end end

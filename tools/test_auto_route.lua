@@ -795,5 +795,53 @@ do
     t("home: no errors", #errs == 0, errs[1])
 end
 
+-- Owner, 2026-12-03: the current step follows the player; in town, the quests to be had come first
+do
+    for k in pairs(LOG) do LOG[k] = nil end
+    LEVEL = 10
+    NS.db.char = {}
+    NS.Account.me.stepDone, NS.Account.me.stepSkipped, NS.Account.me.stepMeta = {}, {}, {}
+    NS.db.char.done, NS.db.char.skipped = NS.Account.me.done, NS.Account.me.skipped
+    local keep = {}
+    for _, id in ipairs(G.list) do keep[#keep + 1] = id end
+    local lines = { "A Field|QID|7001|M|80.0,20.0|Z|1429; Elwynn Forest|", "C Field|QID|7001|M|82.0,20.0|Z|1429; Elwynn Forest|",
+        "T Field|QID|7001|M|80.0,20.0|Z|1429; Elwynn Forest|" }
+    for i = 1, 3 do
+        lines[#lines + 1] = ("A Town %d|QID|%d|M|20.%d,80.0|Z|1429; Elwynn Forest|"):format(i, 7010 + i, i)
+        lines[#lines + 1] = ("T Town %d|QID|%d|M|20.%d,80.0|Z|1429; Elwynn Forest|"):format(i, 7010 + i, i)
+    end
+    G.Register({ id = "t:follow", name = "Follow", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 20, text = table.concat(lines, "\n") })
+    for i = #G.list, 1, -1 do if G.list[i] ~= "t:follow" then table.remove(G.list, i) end end
+    A.Invalidate()
+    local home = { PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy }
+    local function stand(x, y) PLAYER.x, PLAYER.y = x, y PLAYER.wx, PLAYER.wy = z2w(x, y, 1429) NS.Router.Invalidate() end
+    stand(0.80, 0.22)
+    A.Start("quests")
+    t("follow: out in the field, the field quest", P.current and P.current.qid[1] == 7001, P.current and P.current.title)
+    LOG[7001] = "log" P.Refresh()
+    stand(0.202, 0.80)
+    P.Refresh()
+    local s = P.current
+    t("follow: walking into town, the quests there come first", s and s.action == "A" and s.qid[1] >= 7011, s and s.title)
+    local taken = 0
+    for _ = 1, 3 do
+        s = P.current
+        if s and s.action == "A" and s.qid[1] >= 7011 then LOG[s.qid[1]] = "log" taken = taken + 1 P.Refresh() end
+    end
+    t("follow: all three offered, one after another", taken == 3, taken)
+    t("follow: the position poll refreshes only after a real move", P.FollowPlayer(100) == true and P.FollowPlayer(200) == false)
+    stand(0.21, 0.80)
+    t("follow: and not more often than every few seconds", P.FollowPlayer(100.5) == false)
+    InCombatLockdown = function() return true end
+    stand(0.5, 0.5)
+    t("follow: never in combat", P.FollowPlayer(300) == false)
+    InCombatLockdown = function() return false end
+    PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy = home[1], home[2], home[3], home[4]
+    for i = #G.list, 1, -1 do table.remove(G.list, i) end
+    for i, id in ipairs(keep) do G.list[i] = id end
+    A.Invalidate()
+    t("follow: no errors", #errs == 0, errs[1])
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
