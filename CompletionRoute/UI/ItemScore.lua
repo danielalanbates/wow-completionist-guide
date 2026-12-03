@@ -240,3 +240,184 @@ if not classicTip and TooltipDataProcessor and TooltipDataProcessor.AddTooltipPo
 else
     hookTip(GameTooltip); hookTip(ItemRefTooltip); hookTip(ShoppingTooltip1); hookTip(ShoppingTooltip2)
 end
+
+-- ---------------------------------------------------------------------------
+-- Auto equip (owner, 2026-12-03): wear a bag item with a higher item level, in the class's preferred armor type
+-- ---------------------------------------------------------------------------
+-- Rules:
+--   * head, shoulder, chest, waist, legs, feet, wrist, hands: the class's own armor type only (Classic rules: warriors
+--     and paladins wear mail, hunters and shamans leather, until level 40)
+--   * neck, rings, cloak: any
+--   * weapons, shields, off-hands: only the same kind as the one worn (a better 2H axe for a 2H axe, never a new style)
+--   * never an item that equipping would bind to you (bind on equip / use, not yet bound): that cannot be undone
+--   * never over an heirloom; trinkets, shirts, tabards and relics are left alone
+--   * never in combat, dead, casting, or with a vendor, bank, mail, trade or auction window open
+local AE = {}
+NS.AutoEquip = AE
+local CLOTH, LEATHER, MAIL, PLATE = 1, 2, 3, 4
+local PREFERRED = { WARRIOR = PLATE, PALADIN = PLATE, DEATHKNIGHT = PLATE, HUNTER = MAIL, SHAMAN = MAIL, EVOKER = MAIL,
+    ROGUE = LEATHER, DRUID = LEATHER, MONK = LEATHER, DEMONHUNTER = LEATHER, PRIEST = CLOTH, MAGE = CLOTH, WARLOCK = CLOTH }
+local ARMOR_SLOT = { INVTYPE_HEAD = 1, INVTYPE_SHOULDER = 3, INVTYPE_CHEST = 5, INVTYPE_ROBE = 5, INVTYPE_WAIST = 6,
+    INVTYPE_LEGS = 7, INVTYPE_FEET = 8, INVTYPE_WRIST = 9, INVTYPE_HAND = 10 }
+local ANY_SLOT = { INVTYPE_NECK = { 2 }, INVTYPE_CLOAK = { 15 }, INVTYPE_FINGER = { 11, 12 } }
+local HAND_SLOT = { INVTYPE_WEAPON = { 16, 17 }, INVTYPE_2HWEAPON = { 16 }, INVTYPE_WEAPONMAINHAND = { 16 },
+    INVTYPE_WEAPONOFFHAND = { 17 }, INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 }, INVTYPE_RANGED = { 18, 16 },
+    INVTYPE_RANGEDRIGHT = { 18, 16 }, INVTYPE_THROWN = { 18 } }
+local HEIRLOOM = 7
+
+function AE.On() return not (NS.db and NS.db.profile and NS.db.profile.autoEquip == false) end
+function AE.ArmorType()
+    local class = NS.player and NS.player.class
+    local t = PREFERRED[class]
+    if NS.flavor ~= "retail" and (UnitLevel("player") or 1) < 40 then
+        if class == "WARRIOR" or class == "PALADIN" then t = MAIL elseif class == "HUNTER" or class == "SHAMAN" then t = LEATHER end
+    end
+    return t
+end
+
+local function info(link)
+    local fn = C_Item and C_Item.GetItemInfo or GetItemInfo
+    if not (link and fn) then return nil end
+    local name, _, quality, level, minLevel, _, _, _, loc, _, _, class, sub, bind = fn(link)
+    if not name then AE.waiting = true return nil end
+    local detail = C_Item and C_Item.GetDetailedItemLevelInfo or GetDetailedItemLevelInfo
+    local ok, real = pcall(function() return detail and detail(link) end)
+    return { link = link, quality = quality, level = (ok and tonumber(real)) or level or 0, minLevel = minLevel or 0,
+        loc = loc, class = class, sub = sub, bind = bind }
+end
+local function slotsInBag(bag)
+    local fn = C_Container and C_Container.GetContainerNumSlots or GetContainerNumSlots
+    return fn and fn(bag) or 0
+end
+local function bagItem(bag, slot)
+    if C_Container and C_Container.GetContainerItemInfo then
+        local i = C_Container.GetContainerItemInfo(bag, slot)
+        if not i then return nil end
+        return i.hyperlink, i.isBound
+    end
+    if not GetContainerItemLink then return nil end
+    local link = GetContainerItemLink(bag, slot)
+    local bound = GetContainerItemInfo and select(11, GetContainerItemInfo(bag, slot))
+    return link, bound
+end
+
+-- which slot `it` would improve, and by how much (item levels); nil when the rules do not let it be worn
+function AE.Upgrade(it, bound)
+    if not it or (it.minLevel or 0) > (UnitLevel("player") or 1) then return nil end
+    -- bind on equip (2), on use (3), quest (4): only when it is already bound to the character
+    if not bound and (it.bind == 2 or it.bind == 3) then return nil end
+    if it.bind == 4 then return nil end
+    local loc = it.loc
+    local targets, sameKind
+    if ARMOR_SLOT[loc] then
+        if it.class ~= 4 or it.sub ~= AE.ArmorType() then return nil end
+        targets = { ARMOR_SLOT[loc] }
+    elseif ANY_SLOT[loc] then
+        targets = ANY_SLOT[loc]
+    elseif HAND_SLOT[loc] then
+        targets, sameKind = HAND_SLOT[loc], true
+    else
+        return nil
+    end
+    local best, gain
+    for _, slot in ipairs(targets) do
+        local worn_ = GetInventoryItemLink("player", slot)
+        local w = worn_ and info(worn_)
+        local ok = true
+        if worn_ and not w then ok = false                                  -- cannot read what is worn: leave it
+        elseif w and w.quality == HEIRLOOM then ok = false
+        elseif sameKind then ok = w ~= nil and w.class == it.class and w.sub == it.sub and w.loc == loc end
+        if ok then
+            local g = it.level - (w and w.level or 0)
+            if g > 0 and (not gain or g > gain) then best, gain = slot, g end
+        end
+    end
+    return best, gain, best and (it.level - gain) or nil
+end
+
+-- Quest reward (owner, 2026-12-03): the choice that is an upgrade by the auto equip rules (the biggest item level
+-- gain, then the gear score), else the one worth the most to a vendor.  choices = { { link, usable, count } }.
+-- Returns index, "upgrade" | "value", gain or copper; nil, why when the items are not loaded yet.
+function IS.PickReward(choices)
+    if type(choices) ~= "table" or #choices < 2 then return nil, "fewer than two choices" end
+    local fn = C_Item and C_Item.GetItemInfo or GetItemInfo
+    local best, bestGain, bestScore, rich, richValue
+    for i, c in ipairs(choices) do
+        local it = c.link and info(c.link)
+        if not it then return nil, "item data not loaded yet" end
+        local price = select(11, fn(c.link))
+        local value = (tonumber(price) or 0) * math.max(1, tonumber(c.count) or 1)
+        if c.usable ~= false then
+            local slot, gain = AE.Upgrade(it, true)
+            if slot then
+                local score = IS.Score(c.link) or 0
+                if not bestGain or gain > bestGain or (gain == bestGain and score > bestScore) then best, bestGain, bestScore = i, gain, score end
+            end
+        end
+        if not richValue or value > richValue then rich, richValue = i, value end
+    end
+    if best then return best, "upgrade", bestGain end
+    return rich, "value", richValue
+end
+
+local tried = {}                          -- links already asked for this session (a refused one is not retried)
+local busy = {}                           -- open windows that make equipping unwelcome
+local calling, refused
+local function allowed()
+    if refused or not AE.On() or not GetInventoryItemLink then return false end
+    if InCombatLockdown and InCombatLockdown() then return false end
+    if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return false end
+    if next(busy) then return false end
+    if CursorHasItem and CursorHasItem() then return false end
+    if UnitCastingInfo and UnitCastingInfo("player") then return false end
+    return true
+end
+-- Equip the single best upgrade in the bags; the bag change that follows runs it again for the next.
+function AE.Run()
+    if not allowed() then return nil end
+    local best
+    for bag = 0, (NUM_BAG_SLOTS or 4) do
+        for slot = 1, slotsInBag(bag) do
+            local link, bound = bagItem(bag, slot)
+            if link and not tried[link] then
+                local it = info(link)
+                local target, gain, from = AE.Upgrade(it, bound)
+                if target and (not best or gain > best.gain) then best = { link = link, slot = target, gain = gain, from = from, to = it.level } end
+            end
+        end
+    end
+    if not best then return nil end
+    local equip = C_Item and C_Item.EquipItemByName or EquipItemByName
+    if not equip then return nil end
+    tried[best.link] = true
+    calling = true
+    pcall(equip, best.link, best.slot)
+    calling = false
+    if refused then return nil end
+    NS:Print(("Equipped %s (item level %d -> %d). /cr equip off stops this."):format(best.link, best.from, best.to))
+    return best
+end
+local function soon() if NS.Throttle then NS:Throttle("autoequip", 1.5, function() AE.Run() end) end end
+function AE.Set(on)
+    NS.db.profile.autoEquip = on and true or false
+    NS:Print("Auto equip " .. (on and "on: higher item level, your armor type, never anything that would bind." or "off."))
+    if on then refused = nil soon() end
+end
+for _, e in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do
+    NS:RegisterEvent(e, soon)
+end
+NS:RegisterEvent("GET_ITEM_INFO_RECEIVED", function() if AE.waiting then AE.waiting = nil soon() end end)
+for open, close in pairs({ MERCHANT_SHOW = "MERCHANT_CLOSED", BANKFRAME_OPENED = "BANKFRAME_CLOSED", TRADE_SHOW = "TRADE_CLOSED",
+    MAIL_SHOW = "MAIL_CLOSED", AUCTION_HOUSE_SHOW = "AUCTION_HOUSE_CLOSED" }) do
+    NS:RegisterEvent(open, function() busy[open] = true end)
+    NS:RegisterEvent(close, function() busy[open] = nil soon() end)
+end
+-- a client that will not let an add-on equip says so: stop for the session
+local function onRefused(_, addon, fn)
+    if addon == ADDON and (calling or tostring(fn):find("EquipItem")) and not refused then
+        refused = true
+        NS:Print("This game version does not let add-ons equip items; auto equip is off for this session.")
+    end
+end
+NS:RegisterEvent("ADDON_ACTION_FORBIDDEN", onRefused)
+NS:RegisterEvent("ADDON_ACTION_BLOCKED", onRefused)

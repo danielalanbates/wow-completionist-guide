@@ -151,6 +151,7 @@ check("Target beacon: marker over the head of the step's NPC / mob", function() 
 check("Target beacon: bob the marker up and down", function() return P().beacon.bounce end, function(v) P().beacon.bounce = v NS.Beacon.RescanPlates() end, "Turn this off for a completely still marker.")
 check("Target beacon: minimap + world map pins for the step location", function() return P().beacon.pins end, function(v) P().beacon.pins = v NS.Beacon.UpdatePins() end)
 check("Recorded spots: where a guide point is only approximate, use your own recorded place or the one players agree on (applies after /reload)", function() return NS.Community.On() end, function(v) P().communitySpots = v end)
+check("Auto equip upgrades: higher item level in your class's armor type; never anything that would bind to you", function() return NS.AutoEquip.On() end, function(v) NS.AutoEquip.Set(v) end)
 check("Batch steps: list everything you can do in the same spot", function() return NS.Progress.BatchStepsOn() end, function(v) NS.Progress.SetBatchSteps(v) end)
 check("Mark target NPCs and creatures with raid symbols (not on Retail or WoW Forever: the game blocks it)", function() return NS.Beacon.MarkingOn() end, function(v) NS.Beacon.SetMarking(v) end)
 check("Account-wide progress: count steps ANY of my characters finished (finer control: the Character / Server / Game type / Account buttons at the top of the Guides window)", function() return P().accountWide end, function(v) NS.Account.SetScope(v and "account" or "char") NS.Progress.Refresh() NS.GuideMenu.UpdateScopeLabel() NS.GuideMenu.RescanCompletion() NS.GuideMenu.Refresh() end, "Completionists: leave this OFF to do every guide on every character. Turn it ON to skip content the account has already cleared.")
@@ -217,7 +218,7 @@ check("Auto accept the guide's quests", function() return P().autoAccept end, fu
     "Only from a quest giver you are talking to.")
 check("Auto turn in the guide's quests", function() return P().autoTurnin end, function(v) P().autoTurnin = v end,
     "Completes the quest when the game says it can be completed. A turn-in with a reward choice stays open for you.")
-check("Auto choose the reward (only a clear upgrade by the gear score)", function() return P().autoChooseReward end, function(v) P().autoChooseReward = v end,
+check("Auto choose the quest reward: an upgrade if there is one, else the one worth the most to a vendor (needs auto turn-in; hold Shift to choose yourself)", function() return P().autoChooseReward end, function(v) P().autoChooseReward = v end,
     "Off: every reward choice is yours. On: only when one usable item beats what you wear by 10% or more and clearly beats the others.")
 
 -- the pause key: the client's menu dropdown (Retail 11.0+), the classic UIDropDownMenu, or a button that cycles the keys
