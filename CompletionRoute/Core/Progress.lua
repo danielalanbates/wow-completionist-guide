@@ -372,7 +372,8 @@ function P.MarkDone(step, manual)
     charReopened()[step.key] = nil
     charDone()[step.key] = true
     if (step.action == "T" or step.action == "t") and step.qid and NS.Account then
-        for _, q in ipairs(step.qid) do NS.Account.RecordQuest(q) end
+        -- never a quest still in the log: Complete / forward on its turn-in does not hand it in
+        for _, q in ipairs(step.qid) do if not U.IsOnQuest(q) then NS.Account.RecordQuest(q) end end
     end
     dirty = true
     NS:Debug("done: " .. step.action .. " " .. step.title)
