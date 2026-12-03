@@ -3,11 +3,9 @@
 # Usage: tools/install.sh [flavor_dir ...]   default: _anniversary_      (WOW_DIR=<folder> installs somewhere else)
 set -e
 SRC="$(cd "$(dirname "$0")/.." && pwd)/CompletionRoute"
-# the game folder: $WOW_DIR, else the first usual place that holds a game version (as tools/wowdir.py)
+# the game folder, by the one rule in tools/wowdir.py
 if [ -z "$WOW_DIR" ]; then
-  for c in "/Applications/World of Warcraft" "/Volumes/EXTERNAL/Video Games/Mac/World of Warcraft"; do
-    if ls -d "$c"/_*_/Interface/AddOns >/dev/null 2>&1; then WOW_DIR="$c"; break; fi
-  done
+  WOW_DIR="$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import wowdir; print(wowdir.find())' "$(cd "$(dirname "$0")" && pwd)")"
 fi
 WOW="${WOW_DIR:-/Volumes/EXTERNAL/Video Games/Mac/World of Warcraft}"
 # There is one build: what this script installs is what a player gets from a public release. Every client folder
