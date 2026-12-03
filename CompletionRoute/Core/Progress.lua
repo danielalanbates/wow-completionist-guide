@@ -357,7 +357,9 @@ function P.IsDone(step)
     local k = step.key
     if k == nil then return false end   -- not a parsed guide step
     if charReopened()[k] then return false end
-    if charDone()[k] or charSkipped()[k] then return true end
+    if charSkipped()[k] then return true end
+    -- a stored tick on the turn-in of a quest still in the log is stale: nothing was handed in
+    if charDone()[k] and not ((step.action == "T" or step.action == "t") and P.OnOwnLog(step)) then return true end
     -- opt-in: a step another character already finished counts as done for this one - but never a step of a quest
     -- sitting in this character's own log
     if NS.Account and NS.Account.Enabled() and P.guide and not P.OnOwnLog(step) then
@@ -370,8 +372,10 @@ end
 function P.MarkDone(step, manual)
     if not (step and step.key) then return end
     charReopened()[step.key] = nil
-    charDone()[step.key] = true
-    if (step.action == "T" or step.action == "t") and step.qid and NS.Account then
+    local turnin = step.action == "T" or step.action == "t"
+    -- Complete / forward on a turn-in you have not handed in moves past it (a skip, so it does not come straight back)
+    if manual and turnin and P.OnOwnLog(step) then charSkipped()[step.key] = true else charDone()[step.key] = true end
+    if turnin and step.qid and NS.Account then
         -- never a quest still in the log: Complete / forward on its turn-in does not hand it in
         for _, q in ipairs(step.qid) do if not U.IsOnQuest(q) then NS.Account.RecordQuest(q) end end
     end
@@ -858,6 +862,7 @@ local function dataSpot(q)
     end
     if first then return first[1], first[2], first[3] end
 end
+P.QuestSpot = questSpot
 local function openObjectives(q)
     local out = {}
     local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
@@ -1076,6 +1081,10 @@ function P.Refresh(force)
     if NS.Router and NS.db.profile.routing.enabled and NS.db.profile.routing.reorder then
         if oneAtATime then upcoming = NS.StepOrder.Nearest(upcoming, NS.Router, P.current) or upcoming
         else upcoming = NS.Router.OrderSteps(upcoming) or upcoming end
+    end
+    if NS.Auto and NS.Auto.TurnInsFirst then
+        local okT, ordered = pcall(NS.Auto.TurnInsFirst, upcoming)
+        if okT and ordered then upcoming = ordered elseif not okT then NS:Debug("turn-ins: " .. tostring(ordered)) end
     end
     P.order = upcoming
     local newcur = upcoming[1]
