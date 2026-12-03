@@ -20,12 +20,21 @@ f:RegisterForDrag("LeftButton")
 -- and anchored to it, which makes the frame itself protected: in combat the client blocks Show, Hide, SetPoint,
 -- SetScale and StartMoving on it ("Interface action failed because of an AddOn").  So none of those run in combat;
 -- what was wanted is remembered and applied when combat ends.
-f:SetScript("OnDragStart", function(self) if not NS.db.profile.arrow.lock and not InCombatLockdown() then self:StartMoving() end end)
-f:SetScript("OnDragStop", function(self)
-    self:StopMovingOrSizing()
-    local p, _, _, x, y = self:GetPoint()
+-- OnDragStop also fires for a drag that never started (refused in combat), and StopMovingOrSizing is blocked then
+-- (ADDON_ACTION_BLOCKED in play, 2026-11-30): only a started drag is stopped, and combat ends it while it still may.
+local dragging
+local function stopDrag()
+    if not dragging then return end
+    dragging = nil
+    f:StopMovingOrSizing()
+    local p, _, _, x, y = f:GetPoint()
     NS.db.profile.arrow.point, NS.db.profile.arrow.x, NS.db.profile.arrow.y = p, x, y
+end
+f:SetScript("OnDragStart", function(self)
+    if not NS.db.profile.arrow.lock and not InCombatLockdown() then dragging = true self:StartMoving() end
 end)
+f:SetScript("OnDragStop", stopDrag)
+NS:RegisterEvent("PLAYER_REGEN_DISABLED", stopDrag)   -- fires before the lockdown starts
 f:SetFrameStrata("MEDIUM")
 
 local arrow = f:CreateTexture(nil, "ARTWORK")
