@@ -258,10 +258,10 @@ GetMinimapShape = nil
 -- clicks
 b.scripts.OnClick(b, "LeftButton")
 b.scripts.OnClick(b, "RightButton")
-check(calls.frame == 1 and calls.menu == 1, "left click toggles the step window, right click the Routes window", calls.frame .. "/" .. calls.menu)
+check(calls.frame == 1 and calls.menu == 1, "left click toggles the step window, right click the Guides window", calls.frame .. "/" .. calls.menu)
 b.scripts.OnEnter(b)
 local tip = table.concat(GameTooltip.lines, " | ")
-check(tip:find("Completionist's Guide", 1, true) and tip:find("Left click: step window", 1, true) and tip:find("Right click: routes", 1, true) and tip:find("Drag to move", 1, true),
+check(tip:find("Completionist's Guide", 1, true) and tip:find("Left click: step window", 1, true) and tip:find("Right click: guides", 1, true) and tip:find("Drag to move", 1, true),
     "tooltip: name, left click, right click, drag", tip)
 -- drag: the angle from the minimap's centre to the mouse is saved and the button follows
 b.scripts.OnDragStart(b)
@@ -308,7 +308,7 @@ for i = firstOptions, lastOptions do
     elseif w.template == "UIPanelButtonTemplate" then buttons[#buttons + 1] = w end
 end
 check(fsCount > 40 and fsAddon == fsCount, ("every text on the options pages uses the addon's fonts (%d of %d)"):format(fsAddon, fsCount))
-check(#buttons == 3, "three buttons on the options pages (Show step window, Routes, the pause key)", #buttons)
+check(#buttons == 3, "three buttons on the options pages (Show step window, Guides, the pause key)", #buttons)
 for _, bt in ipairs(buttons) do
     check(fontOf(bt.normalFont) == _G.CompletionRouteFontTitle and fontOf(bt.highlightFont) == _G.CompletionRouteFontBody and fontOf(bt.disabledFont) == _G.CompletionRouteFontDisabled,
         "button '" .. bt.text .. "': its label is in the addon's fonts (normal, highlight, disabled)")
@@ -322,15 +322,16 @@ for i = firstOptions, lastOptions do
     if w.text ~= "" then texts[#texts + 1] = w.text end
     if w.tooltipText then texts[#texts + 1] = w.tooltipText end
 end
-local guideWord = nil
+-- owner, 2026-12-02: the lists are "guides"; "route" stays only in the /cr route command (the travel path)
+local routeWord = nil
 for _, s in ipairs(texts) do
-    local rest = s:gsub("Completionist's Guide", "")
-    if rest:lower():find("guide") then guideWord = s break end
+    local rest = s:gsub("/cr route", "")
+    if rest:lower():find("%f[%a]routes?%f[%A]") then routeWord = s break end
 end
-check(guideWord == nil, "no label or tooltip on the options pages calls a route a guide", guideWord)
+check(routeWord == nil, "no label or tooltip on the options pages calls a guide a route", routeWord)
 local function hasText(s) for _, t in ipairs(texts) do if t:find(s, 1, true) then return true end end return false end
-for _, s in ipairs({ "Lock step window", "fastest order for quest routes", "Auto accept the route's quests", "Auto turn in the route's quests",
-                     "Character / Server / Game type / Account buttons at the top of the Routes window", "/cr routes -> Recommended" }) do
+for _, s in ipairs({ "Lock step window", "fastest order for quest guides", "Auto accept the guide's quests", "Auto turn in the guide's quests",
+                     "Character / Server / Game type / Account buttons at the top of the Guides window", "/cr guides -> Recommended" }) do
     check(hasText(s), "options text: " .. s)
 end
 check(not hasText("up/down scope selector") and not hasText("For level N"), "the old scope selector and For level N wording are gone")
@@ -445,6 +446,14 @@ do
     check(f:GetHeight() == fit + 150, "a refit keeps the dragged height", f:GetHeight())
     check(GF.SetMinHeight(5000) == GF.HEIGHT_MAX, "the height keeps to its limit")
     check(GF.SetMinHeight(10) == nil and prof.frame.minHeight == nil and f:GetHeight() == fit, "dragged back up: the height follows the text again", f:GetHeight())
+    -- owner 2026-12-02: the window fits each step; a dragged height does not outlive its step or the session
+    GF.SetMinHeight(fit + 150)
+    NS:Fire("STEP_CHANGED")
+    GF.FitHeight()
+    check(prof.frame.minHeight == nil and f:GetHeight() < fit + 150, "a new step: the height follows its text", f:GetHeight())
+    prof.frame.minHeight = 292
+    GF.ApplySettings()
+    check(prof.frame.minHeight == nil, "a height saved by an earlier session no longer pins the window")
 end
 
 -- an old profile with a scale outside the limits is brought inside them at login
@@ -469,10 +478,10 @@ P.Forward = realForward
 local realSuggest = NS.Guide.SuggestNext
 NS.Guide.SuggestNext = function() return { id = "t:elwynn", name = "Elwynn Forest", minlevel = 1, maxlevel = 10 }, 150 end
 SlashCmdList.COMPLETIONROUTE("suggest")
-check(printed[1] and printed[1]:find("^Suggested route: Elwynn Forest %[1%-10%] ~3m travel") and printed[1]:find("/cr switch", 1, true), "/cr suggest names the route", printed[1])
+check(printed[1] and printed[1]:find("^Suggested guide: Elwynn Forest %[1%-10%] ~3m travel") and printed[1]:find("/cr switch", 1, true), "/cr suggest names the guide", printed[1])
 NS.Guide.SuggestNext = function() return nil end
 SlashCmdList.COMPLETIONROUTE("suggest")
-check(printed[2] == "No leveling route fits your level and faction.", "/cr suggest with nothing that fits", printed[2])
+check(printed[2] == "No leveling guide fits your level and faction.", "/cr suggest with nothing that fits", printed[2])
 NS.Guide.SuggestNext = realSuggest
 local m0 = calls.menu
 SlashCmdList.COMPLETIONROUTE("guides")
@@ -490,9 +499,9 @@ check(nexts == 1, "one branch handles \"next\" (the second one could never run)"
 -- ---------------------------------------------------------------------------
 local gfs = assert(io.open("CompletionRoute/UI/GuideFrame.lua")):read("*a")
 local gms = assert(io.open("CompletionRoute/UI/GuideMenu.lua")):read("*a")
-check(not gfs:find("every guide", 1, true) and gfs:find("every route", 1, true), "step window: skip quest says every route")
+check(not gfs:find("every route", 1, true) and gfs:find("every guide", 1, true), "step window: skip quest says every guide")
 check(not gfs:find("For level", 1, true) and gfs:find("|cff7ddf8fRecommended|r lists what fits you now", 1, true), "step window: the end of a route points at Recommended")
-check(gms:find('"Only routes for this level"', 1, true) and not gms:find('"Only guides for this level"', 1, true), "routes list: Only routes for this level")
+check(gms:find('"Only guides for this level"', 1, true) and not gms:find('"Only routes for this level"', 1, true), "guides list: Only guides for this level")
 
 -- ---------------------------------------------------------------------------
 -- G. The gear in place of "..." and the character list (owner's request, 2026-11-12)

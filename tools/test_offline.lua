@@ -364,6 +364,26 @@ do
 end
 print("death handling OK: no hearth as a corpse, pointer aims at the body")
 
+-- A step with no point of its own: never aim at a later step, and never at a zone centre once inside that zone
+-- (2026-11-30: a Mulgore swoop step pointed at two unrelated spots).
+do
+    local save = { PLAYER.x, PLAYER.y, PLAYER.map, PLAYER.wx, PLAYER.wy, PLAYER.inst }
+    NS.Guide.Register({ id = "t:nopoint", name = "No Point Test", faction = "Alliance", minlevel = 1, maxlevel = 5, source = "test",
+        text = "K Kill some wolves|Z|1436; Westfall|\nT Turn in far away|M|80,80|Z|1436; Westfall|" })
+    NS.Progress.Load("t:nopoint")
+    local function at(m, x, y) local wx, wy, i = z2w(x, y, m) PLAYER.map, PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy, PLAYER.inst = m, x, y, wx, wy, i end
+    at(1436, 0.3, 0.3)
+    local inz = NS.Router.Recommendation()
+    assert(inz and not inz.wx and inz.mode == "none" and inz.why, "inside the zone: no arrow, got " .. tostring(inz and inz.mode))
+    assert(not inz.borrowedFrom, "never borrows a later step's point")
+    at(1429, 0.5, 0.5)
+    local out = NS.Router.Recommendation()
+    assert(out and out.wx and out.locSource == "zone", "outside the zone: travel toward it, got " .. tostring(out and out.locSource))
+    PLAYER.x, PLAYER.y, PLAYER.map, PLAYER.wx, PLAYER.wy, PLAYER.inst = save[1], save[2], save[3], save[4], save[5], save[6]
+    NS.Progress.Reset()
+end
+print("no fake arrow OK: zone-only step inside its zone shows no arrow; no borrowed points")
+
 -- the travel line under the step card names only the legs that need a decision (TravelGraph.Summary)
 do
     local TGs = NS.TravelGraph
@@ -498,8 +518,58 @@ end
 NS.db.profile.beacon.enabled = false
 NS.Beacon.RescanPlates()
 NS.db.profile.beacon.enabled = true
-NS.Beacon.UpdateTargetButton()
-assert(NS.Beacon.targetButton.targetName == "Guard Thomas", "target button macro name = " .. tostring(NS.Beacon.targetButton.targetName))
+-- raid symbols instead of the target button
+do
+    assert(not NS.Beacon.targetButton and not NS.Beacon.UpdateTargetButton, "the target button is gone")
+    local set, marks, raid = {}, {}, false
+    local guids = { target = "Creature-1", mouseover = "Creature-2" }
+    SetRaidTarget = function(u, i) set[#set + 1] = u .. "=" .. i marks[u] = i end
+    GetRaidTargetIndex = function(u) return marks[u] end
+    UnitGUID = function(u) return guids[u] end
+    UnitExists = function(u) return guids[u] ~= nil end
+    UnitIsPlayer = function() return false end
+    UnitIsDead = function() return false end
+    IsInRaid = function() return raid end
+    UnitName = function() return "Guard Thomas" end
+    NS.Beacon.RescanPlates()      -- refreshes the wanted names (the current step's NPC)
+    assert(NS.Beacon.MarkingOn(), "marking is on unless unticked")
+    assert(NS.Beacon.MarkUnit("target") and #set == 1, "the step's NPC gets a symbol")
+    assert(NS.Beacon.MarkUnit("target") == nil and #set == 1, "a marked unit is left alone")
+    local second = NS.Beacon.MarkUnit("mouseover")
+    assert(second and marks.mouseover ~= marks.target, "a second NPC gets a different symbol")
+    marks.target = nil
+    raid = true
+    assert(NS.Beacon.MarkUnit("target") == nil, "never in a raid")
+    raid = false
+    NS.Beacon.SetMarking(false)
+    assert(NS.Beacon.MarkUnit("target") == nil, "unticked: no symbols")
+    NS.Beacon.SetMarking(true)
+    UnitName = function() return "Somebody Else" end
+    marks.target = nil
+    assert(NS.Beacon.MarkUnit("target") == nil, "only the step's NPCs")
+    -- clients that block it are never asked (Retail 12.0+, WoW Forever)
+    UnitName = function() return "Guard Thomas" end
+    local build = GetBuildInfo
+    local n = #set
+    GetBuildInfo = function() return "x", "0", "2026", 120100 end
+    assert(not NS.Beacon.CanMark() and NS.Beacon.MarkUnit("target") == nil and #set == n, "Retail is never asked")
+    GetBuildInfo = build
+    NS.isForever = true
+    assert(NS.Beacon.MarkUnit("target") == nil and #set == n, "Forever is never asked")
+    NS.isForever = nil
+    -- a client that refuses names the call UNKNOWN(): once is enough
+    SetRaidTarget = function(u, i)
+        set[#set + 1] = u .. "=" .. i
+        for _, h in ipairs(NS.wowHandlers.ADDON_ACTION_FORBIDDEN) do h("ADDON_ACTION_FORBIDDEN", "CompletionRoute", "UNKNOWN()") end
+    end
+    guids.target, marks.target = "Creature-9", nil
+    local before = #set
+    assert(NS.Beacon.MarkUnit("target") == nil and #set == before + 1, "refused on the first try")
+    assert(NS.Beacon.MarkUnit("target") == nil and #set == before + 1, "and never tried again")
+    print("raid symbols OK: wanted units marked, others and raids left alone, blocked clients never asked")
+    SetRaidTarget, GetRaidTargetIndex, UnitGUID, UnitIsPlayer, UnitIsDead, IsInRaid = nil, nil, nil, nil, nil, nil
+    UnitExists = function(u) return u == "target" end
+end
 UnitName = function() return "Tester" end
 -- the over-head icon must come from the game's own art, and follow the step's action
 do
@@ -737,13 +807,64 @@ do
     NS.db.global = NS.db.global or {}
     NS.db.global.roadTrace = { [0] = { { { -20000, 20000 }, { -20025, 20000 }, { -20050, 20000 }, { -20075, 20000 }, { -20100, 20000 } } } }
     local before = NS.TravelGraph.roadCount
+    -- off by default: saved points must not enter the graph (a few thousand of them lagged the game, 2026-12-02)
+    assert(not NS.db.profile.routing.learnRoads, "learned paths must be off by default")
+    NS.TravelGraph.RebuildRoads()
+    assert(NS.TravelGraph.roadCount == before, "recorded trace entered the graph with learning off")
+    NS.db.profile.routing.learnRoads = true
     NS.TravelGraph.RebuildRoads()
     assert(NS.TravelGraph.roadCount == before + 5, "recorded trace did not enter the graph")
     local segs, pts = NS.Roads.Stats()
     assert(segs == 1 and pts == 5)
     NS.db.global.roadTrace = {}
+    NS.db.profile.routing.learnRoads = false
     NS.TravelGraph.RebuildRoads()
-    print("road recorder OK: traces feed the graph")
+    -- a search that finds no path is remembered: the arrow asks 20 times a second
+    local fp, calls, cur = NS.TravelGraph.FindPath, 0, NS.Progress.current
+    NS.TravelGraph.FindPath = function() calls = calls + 1 return nil end
+    NS.Progress.current = NS.Guide.ParseLine("R Nowhere|M|50,50|Z|1429; Elwynn Forest|", 1)
+    NS.Router.Invalidate()
+    for _ = 1, 50 do NS.Router.CurrentPath() end
+    NS.TravelGraph.FindPath, NS.Progress.current = fp, cur
+    NS.Router.Invalidate()
+    assert(calls == 1, "a failed path search was repeated " .. calls .. " times in 50 frames")
+    print("road recorder OK: traces feed the graph only when switched on; a failed search is not repeated")
+end
+
+-- dragging the arrow around combat: only a started drag is stopped (a stray StopMovingOrSizing is blocked in combat),
+-- and a drag still running ends as combat begins
+do
+    local function widget()
+        return setmetatable({}, { __index = function(_, k)
+            if k == "SetScript" then return function(self, n, fn) rawset(self, "s_" .. n, fn) end end
+            if tostring(k):match("^Create") then return function() return widget() end end
+            return function() end
+        end })
+    end
+    local realFrame, realLock = CreateFrame, InCombatLockdown
+    local frames, events, combat, started, stopped = {}, {}, false, 0, 0
+    CreateFrame = function() local w = widget() frames[#frames + 1] = w return w end
+    InCombatLockdown = function() return combat end
+    local fake = { Util = NS.Util, db = { profile = { arrow = { lock = false } } }, On = function() end,
+                   RegisterEvent = function(_, e, fn) events[e] = fn end }
+    assert(loadfile("CompletionRoute/UI/Arrow.lua"))("CompletionRoute", fake)
+    CreateFrame = realFrame
+    local f = frames[1]
+    f.StartMoving = function() started = started + 1 end
+    f.StopMovingOrSizing = function() stopped = stopped + 1 end
+    f.GetPoint = function() return "TOP", nil, nil, 3, 4 end
+    combat = true
+    f.s_OnDragStart(f) f.s_OnDragStop(f)
+    assert(started == 0 and stopped == 0, "arrow: a drag refused in combat must not call StopMovingOrSizing")
+    combat = false
+    f.s_OnDragStart(f)
+    events.PLAYER_REGEN_DISABLED()
+    combat = true
+    f.s_OnDragStop(f)
+    assert(started == 1 and stopped == 1, "arrow: combat must end the drag once, before the lockdown: " .. stopped)
+    assert(fake.db.profile.arrow.x == 3 and fake.db.profile.arrow.y == 4, "arrow: position saved")
+    InCombatLockdown = realLock
+    print("arrow drag OK: nothing protected is called in combat")
 end
 
 -- picking a guide must SHOW the guide window (it read as "the guide was deleted" when hidden)
@@ -800,7 +921,7 @@ do
     local src = f:read("*a") f:close()
     local handled = {}
     for name in src:gmatch('cmd%s*==%s*"([%w_]+)"') do handled[name] = true end
-    local required = { "routes", "load", "icon", "why", "next", "skip", "undo", "reset", "arrow", "beacon", "demo",
+    local required = { "guides", "load", "icon", "why", "next", "skip", "undo", "reset", "arrow", "beacon", "demo",
                        "chars", "accountwide", "forget", "options", "route", "order", "taxi", "teleports",
                        "hearth", "switch", "scan", "verify", "verifyfeatures",
                        "verifyall", "autoverify", "log", "stats", "debug", "test", "list", "batch", "prof",

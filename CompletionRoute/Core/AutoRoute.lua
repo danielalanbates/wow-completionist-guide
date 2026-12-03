@@ -36,6 +36,10 @@ NS.Auto = A
 
 A.ORDER = { "Quests", "Dungeons", "Items", "Professions", "Achievements", "Legacy Points" }
 A.BATCH_MAX = 15
+-- a batch is what lies together (owner, 2026-12-02: it pulled quests thousands of yards off): a quest joins when it
+-- starts this close to the picked one (or to the player) and none of its points reaches farther than this from it
+A.BATCH_START_YARDS, A.BATCH_REACH_YARDS = 300, 1200
+A.LEVEL_ABOVE = 3        -- quests this many levels above the character, or more, are left for later
 -- guide types that feed each category (Core/Guide.lua G.NormalizeType names)
 A.SOURCES = {
     Quests = { Quests = true, Storylines = true, Missions = true, Leveling = true, Dailies = true, Reputation = true },
@@ -186,20 +190,55 @@ local function stepDone(s)
     local ok, v = pcall(P.CheckStep, s)
     return ok and v or false
 end
--- "done" | "blocked" (something left, nothing this character can do now) | first pending step
+-- Another character in scope finished this unit's quest (the Server / Game type / Account scopes: Core/Account.lua
+-- A.OtherDidQuest, which also reads the characters other addons saved, Core/External.lua).  It counts as done for
+-- picking, but is never written into this character's done list: narrowing the scope back to "This character"
+-- brings the quest back (owner, 2026-11-29: a Tauren alt's Mulgore quests on another server were not seen).
+local function otherDid(u)
+    local Acc = NS.Account
+    if not (u.q and Acc and Acc.Enabled and Acc.OtherDidQuest) or not Acc.Enabled() then return false end
+    if U.IsOnQuest(u.q) then return false end     -- in this character's own log: not done for them
+    return Acc.OtherDidQuest({ u.q }) and true or false
+end
+-- The loaded unit is finished although a step is left, because other characters did its quests (a batch: every
+-- member is done, at least one of them by another character).  Core/Progress.lua then moves the route on.
+function A.OtherDid(u)
+    if not u then return false end
+    if u.batch then
+        local any = false
+        for _, b in ipairs(u.batch) do
+            local st, other = A.UnitState(b)
+            if st ~= "done" then return false end
+            if other then any = true end
+        end
+        return any
+    end
+    return otherDid(u)
+end
+-- What the "nothing left" memo depends on, besides finished units: level, completed quests, the scope and the
+-- imported characters.
+local function memoKey()
+    local Acc = NS.Account
+    return U.PlayerLevel() .. ":" .. tostring(Acc and Acc.questGen or 0) .. ":" .. A.gen .. ":"
+        .. tostring(Acc and Acc.Scope and Acc.Scope() or "char") .. ":" .. tostring(NS.External and NS.External.gen or 0)
+end
+
+-- "done" | "blocked" (something left, nothing this character can do now) | first pending step.
+-- A second result, true, comes with "done" when only another character in scope did it (see otherDid).
 function A.UnitState(u)
     if u.batch then
         for _, b in ipairs(u.batch) do
             local st = A.UnitState(b)
             if st ~= "done" and st ~= "blocked" then
-                for _, s in ipairs(u.steps) do if not stepDone(s) and Cond.StepApplies(s) then return s end end
+                for _, s in ipairs(u.steps) do if not stepDone(s) and Cond.StepApplies(s) then return P.StandIn(s) end end
                 return st
             end
         end
         return "done"
     end
-    if u.item and U.ItemCount(u.item) > 0 then return "done" end
+    if u.item and (u.ckind and A.ATTOwned(u) or U.ItemCount(u.item) > 0) then return "done" end
     if u.q and U.IsQuestComplete(u.q) then return "done" end
+    if otherDid(u) then return "done", true end
     if NS.Skip and u.q and NS.Skip.IsRemoved(u.q) then return "done" end
     if doneSet(u.cat)[u.key] then return "done" end
     -- cheap level gate first (most of a big pool waits for level): an estimated level is coarse, two levels early is fine
@@ -209,7 +248,7 @@ function A.UnitState(u)
         if not stepDone(s) then
             left = true
             if not Cond.StepApplies(s) then return "blocked" end
-            return s
+            return P.StandIn(s)
         end
     end
     if not left then return "done" end
@@ -230,21 +269,69 @@ local function lineYards(s, pinst, pwx, pwy)
     return math.sqrt((w[1] - pwx) ^ 2 + (w[2] - pwy) ^ 2), true
 end
 
+-- Which quests the Quests route offers (owner, 2026-12-02): ones this level can take and is not far below, no holiday
+-- or world-event quests, and with "XP quests only" (on unless unticked) none that are grey.  Levels and event marks are
+-- Data/QuestReq_<flavor>.lua; a quest with no data is offered.
+function A.XPOnly() return not (NS.db and NS.db.profile and NS.db.profile.xpOnly == false) end
+function A.GreenRange(level)
+    for _, fn in ipairs({ UnitQuestTrivialLevelRange or false, GetQuestGreenRange or false }) do
+        if fn then
+            local ok, v = pcall(fn, "player")
+            if ok and type(v) == "number" and v > 0 then return v end
+        end
+    end
+    -- the Classic rule when the client does not say
+    if level <= 5 then return level end
+    if level <= 39 then return math.floor(level / 10) + 4 end
+    if level <= 59 then return math.floor(level / 5) end
+    return 8
+end
+local function levelCap()
+    local ok, v = pcall(function() return NS.Recommend.LevelCap() end)
+    return ok and v or math.huge
+end
+function A.Offer(u)
+    local q = u and u.q
+    if not q or u.cat ~= "Quests" then return true end
+    local level = U.PlayerLevel()
+    local data = NS.QuestLevel and NS.QuestLevel[q]
+    local required, quest = 0, 0
+    if data then required, quest = math.floor(data / 1000), data % 1000 end
+    -- grey: no worthwhile experience.  At the level cap nothing gives any, so the box does not empty the list there.
+    local grey = quest > 0 and level < levelCap() and level - quest > A.GreenRange(level)
+    if U.IsOnQuest(q) then
+        local _, complete = U.QuestLogState(q)
+        return complete or not (grey and A.XPOnly())
+    end
+    if NS.QuestEvent and NS.QuestEvent[q] then return false end
+    if required > level or quest > level + A.LEVEL_ABOVE then return false end
+    return not (grey and A.XPOnly())
+end
+
+function A.SetXPOnly(on)
+    NS.db.profile.xpOnly = on and true or false
+    NS:Print("XP quests only: " .. (on and "on." or "off: low level quests are offered too."))
+    A.Reconsider()
+end
+
 -- Pick the closest available unit of a list.  Returns unit, first pending step, travel seconds, counts.
 function A.PickClosest(units, opts)
     opts = opts or {}
     local _, _, _, pinst, pwx, pwy = U.PlayerPos()
     local near, far, unlocated = {}, {}, {}
-    local nAvail, nBlocked, nDone = 0, 0, 0
+    local nAvail, nBlocked, nDone, nOther = 0, 0, 0, 0
     local last = A.Store().lastQuest
     local dead = 0
     for _, u in ipairs(units) do
-        local st = u.dead and "done" or A.UnitState(u)
+        local st, other
+        if u.dead then st = "done" else st, other = A.UnitState(u) end
         if st == "done" then
             nDone = nDone + 1
-            if not u.dead and not opts.keep then u.dead = true end
-            dead = dead + 1
-        elseif st == "blocked" then nBlocked = nBlocked + 1
+            if other then nOther = nOther + 1 end
+            -- only this character's own completions leave the list for good (a scope change can bring the rest back)
+            if not u.dead and not other and not opts.keep then u.dead = true end
+            if u.dead then dead = dead + 1 end
+        elseif st == "blocked" or not A.Offer(u) then nBlocked = nBlocked + 1
         else
             nAvail = nAvail + 1
             local d, located = lineYards(st, pinst, pwx, pwy)
@@ -255,7 +342,7 @@ function A.PickClosest(units, opts)
             if d then near[#near + 1] = e elseif located then far[#far + 1] = e else unlocated[#unlocated + 1] = e end
         end
     end
-    local counts = { available = nAvail, blocked = nBlocked, done = nDone, total = #units }
+    local counts = { available = nAvail, blocked = nBlocked, done = nDone, other = nOther, total = #units }
     -- finished units leave the list for good (done never comes undone for a character in a session): later picks
     -- scan only what is left
     if dead > 64 and not opts.keep then
@@ -289,6 +376,50 @@ function A.PickClosest(units, opts)
         best = unlocated[1]
     end
     return best.u, best.s, bestSecs, counts
+end
+
+-- The Items pool is huge (retail ~68,000 AllTheThings items): checking every unit's owned state on every pick costs
+-- a visible hitch.  Straight-line distance first (world points cached on the step), owned checks only for the nearest
+-- few, doubling until an available one turns up; nothing on this continent -> the general picker.
+function A.PickClosestItems(units)
+    local _, _, _, pinst, pwx, pwy = U.PlayerPos()
+    if not pwx then return A.PickClosest(units) end
+    local K = 32
+    local live = 0
+    while true do
+        local best = {}            -- the K nearest live units, sorted by distance
+        live = 0
+        for _, u in ipairs(units) do
+            if not u.dead then
+                live = live + 1
+                local d = lineYards(u.steps[1], pinst, pwx, pwy)
+                if d and (#best < K or d < best[#best].d) then
+                    local e, i = { u = u, d = d }, #best
+                    if #best == K then best[K] = nil i = K - 1 end
+                    while i >= 1 and best[i].d > d do best[i + 1] = best[i] i = i - 1 end
+                    best[i + 1] = e
+                end
+            end
+        end
+        if #best == 0 then return A.PickClosest(units) end
+        local short = {}
+        for _, e in ipairs(best) do
+            local st, other = A.UnitState(e.u)
+            if st == "done" then if not other then e.u.dead = true end
+            elseif st ~= "blocked" then e.s = st short[#short + 1] = e if #short >= A.SHORTLIST then break end end
+        end
+        if #short > 0 then
+            local pick, bestScore, bestSecs
+            for _, e in ipairs(short) do
+                local ok, secs = pcall(NS.Router.TravelSecondsFromPlayer, e.s)
+                if not (ok and secs) then secs = e.d / 7 end
+                if not bestScore or secs < bestScore then pick, bestScore, bestSecs = e, secs, secs end
+            end
+            return pick.u, pick.s, bestSecs, { available = live, blocked = 0, done = #units - live, total = #units }
+        end
+        if #best < K then return A.PickClosest(units) end    -- every unit on this continent checked: look further
+        K = K * 2
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -368,12 +499,14 @@ local function nextDungeon()
             NS:Print(("Dungeons: %s next - collecting its quests first."):format(G.DisplayName(g)))
         end
         local du = A.DungeonUnits(g)
-        local u, s = A.PickClosest(du.gather)
+        local u, s, _, gc = A.PickClosest(du.gather)
         if u then return u, s end
+        -- a dungeon finished only by other characters in scope is passed over for this sitting, never recorded done
+        local byOther = gc and (gc.other or 0) > 0
         if du.inside then
-            local ist = A.UnitState(du.inside)
+            local ist, iother = A.UnitState(du.inside)
             if ist ~= "done" and ist ~= "blocked" then return du.inside, ist end
-            if ist == "blocked" then
+            if ist == "blocked" or iother or byOther then
                 -- what is left inside is gated (level): move on for this sitting, the dungeon comes back later
                 -- (a "blocked" mark is cleared by the next A.Start; it must never be recorded as done)
                 doneSet("Dungeons")[g.id] = "blocked"
@@ -383,7 +516,7 @@ local function nextDungeon()
                 st.dungeon = nil
             end
         else
-            doneSet("Dungeons")[g.id] = true
+            doneSet("Dungeons")[g.id] = byOther and "blocked" or true
             st.dungeon = nil
         end
     end
@@ -412,48 +545,56 @@ end
 -- ---------------------------------------------------------------------------
 -- Items
 -- ---------------------------------------------------------------------------
-local ITEM_ACTION = { l = true, B = true, ["$"] = true, K = true, C = true, U = true, A = true, T = true, t = true }
-local function stepItems(s)
-    local out = {}
-    for _, l in ipairs(s.loot or s.L or {}) do local id = tonumber(type(l) == "table" and (l.id or l[1]) or l) if id then out[#out + 1] = id end end
-    local u = tonumber(s.item or s.useItem or s.U)
-    if u and s.action == "B" then out[#out + 1] = u end
-    return out
+-- Owner spec 2026-11-28: the Items category routes ONLY items listed in the community collection database
+-- (AllTheThings, MIT; Data/ATTItems_<flavor>.lua from tools/att/gen_att_items.py).  One unit per item, one point each:
+-- where it drops, who sells it, the quest that rewards it.  The step names the item it is going for.
+local CKIND_LABEL = { t = "toy", h = "heirloom", m = "mount", p = "pet", r = "recipe", s = "appearance" }
+local SRC_NOTE = { o = "Found here.", c = "Drops from or is sold by an NPC here.", g = "From an object here.",
+    q = "Reward of a quest here.", z = "Obtained in this area." }
+-- owned / already collected, by the kind the database lists it as
+function A.ATTOwned(u)
+    if U.ItemCount(u.item) > 0 then return true end
+    local k, id = u.ckind, u.cid
+    if k == "t" then return U.HasToy(id)
+    elseif k == "h" then return (C_Heirloom and C_Heirloom.PlayerHasHeirloom and C_Heirloom.PlayerHasHeirloom(id)) and true or false
+    elseif k == "m" or k == "r" then
+        if C_MountJournal and k == "m" and C_MountJournal.GetMountFromSpell then
+            local mid = C_MountJournal.GetMountFromSpell(id)
+            if mid and C_MountJournal.GetMountInfoByID then local c = select(11, C_MountJournal.GetMountInfoByID(mid)) if c then return true end end
+        end
+        return (IsSpellKnown and IsSpellKnown(id)) and true or false
+    elseif k == "p" then
+        if C_PetJournal and C_PetJournal.GetNumCollectedInfo then local n = C_PetJournal.GetNumCollectedInfo(id) return (n or 0) > 0 end
+    elseif k == "s" then
+        local T = C_TransmogCollection
+        if T and T.PlayerHasTransmogItemModifiedAppearance then return T.PlayerHasTransmogItemModifiedAppearance(id) and true or false end
+    end
+    return false
 end
-A.StepItems = stepItems
--- one unit per item id over every applicable route; a quest-bound item brings its whole quest (accept .. turn-in)
+-- the step title: "Collect <item name> (mount)"; the client may not know the name yet, so G.StepTitle asks again
+function A.ItemTitle(item, ckind)
+    local n = U.ItemName(item)
+    local known = not n:match("^item:")
+    if not known and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, item) end
+    local lab = CKIND_LABEL[ckind]
+    return "Collect " .. (known and n or ("item " .. item)) .. (lab and (" (" .. lab .. ")") or ""), known
+end
 function A.ItemUnits()
-    local units, seen = {}, {}
-    for _, id in ipairs(G.list) do
-        local g = G.registry[id]
-        if g and not g.auto and g.type ~= "Gold" and guideApplies(g) then
-            local ok, steps = pcall(G.Steps, g.id)
-            if ok and steps then
-                local byQ
-                for _, s in ipairs(steps) do
-                    if ITEM_ACTION[s.action] then
-                        for _, item in ipairs(stepItems(s)) do
-                            if not seen[item] then
-                                seen[item] = true
-                                local q = s.qid and s.qid[1]
-                                local us = { s }
-                                if q then
-                                    if not byQ then
-                                        byQ = {}
-                                        for _, t in ipairs(steps) do
-                                            local tq = t.qid and t.qid[1]
-                                            if tq and QUEST_ACTION[t.action] then byQ[tq] = byQ[tq] or {} table.insert(byQ[tq], t) end
-                                        end
-                                    end
-                                    us = byQ[q] or us
-                                end
-                                units[#units + 1] = { key = "i" .. item, cat = "Items", item = item, q = q, steps = us, guide = g, pre = {},
-                                    lvl = s.minlevel or tonumber(g.minlevel) }
-                            end
-                        end
-                    end
-                end
-            end
+    local units = {}
+    local data = NS.ATTItemsData
+    if type(data) ~= "string" then return units end
+    local fac = NS.player and NS.player.faction
+    local mine = fac == "Horde" and 1 or fac == "Alliance" and 2 or nil
+    for ln in data:gmatch("[^\n]+") do
+        local item, ck, cid, f, m, x, y, src, srcid = ln:match("^(%d+),(%a),(%d+),(%d),(%d+),([%d.]+),([%d.]+),(%a),(%d+)$")
+        item, f = tonumber(item), tonumber(f)
+        if item and (f == 0 or not mine or f == mine) then
+            local s = { key = "att:" .. item, action = "l", title = "Collect item " .. item, attItem = item, attKind = ck,
+                coords = { { x = tonumber(x) / 100, y = tonumber(y) / 100 } }, zone = tonumber(m),
+                loot = { { id = item, qty = 1 } }, note = SRC_NOTE[src] .. " (item list: community collection database)" }
+            local u = { key = "i" .. item, cat = "Items", item = item, ckind = ck, cid = tonumber(cid), steps = { s }, pre = {} }
+            s.attUnit = { item = item, ckind = ck, cid = u.cid }
+            units[#units + 1] = u
         end
     end
     return units
@@ -466,8 +607,7 @@ function A.BatchOn() return NS.db and NS.db.profile and NS.db.profile.autoBatch 
 function A.SetBatch(on)
     NS.db.profile.autoBatch = on and true or false
     NS:Print("Batch mode " .. (on and "on: nearby quests in your zone are taken together." or "off: one at a time."))
-    local g = NS.Progress and NS.Progress.guide
-    if g and g.auto and g.unit then A.current, g.unit = nil, nil A.Advance() end
+    A.Reconsider()
 end
 local PHASE = { A = 1, a = 1, ["!"] = 1, T = 3, t = 3 }
 -- the picked unit plus the other open units of the same zone (the player's, or the picked step's destination)
@@ -475,14 +615,41 @@ function A.MakeBatch(units, first, firstStep)
     local pzone = U.PlayerPos()
     local zones = { [firstStep.zone or -1] = true }
     if pzone then zones[pzone] = true end
-    local members = { first }
-    for _, u in ipairs(units) do
-        if #members >= A.BATCH_MAX then break end
+    -- the nearest ones to the player, not the first ones in data order, and only what lies together
+    local _, _, _, pinst, pwx, pwy = U.PlayerPos()
+    local function spot(s)
+        if not s.coords then return nil end
+        lineYards(s, pinst, pwx, pwy)
+        return s._aw or nil
+    end
+    local anchor = spot(firstStep)
+    local function apart(w, x, y, i) if not w or w[3] ~= i then return math.huge end return math.sqrt((w[1] - x) ^ 2 + (w[2] - y) ^ 2) end
+    local function together(u, st)
+        local w = spot(st)
+        if not (anchor and w) then return false end
+        -- a quest already accepted has no start to walk to: only its reach counts
+        if not (u.q and U.IsOnQuest(u.q))
+            and apart(w, anchor[1], anchor[2], anchor[3]) > A.BATCH_START_YARDS and apart(w, pwx or 0, pwy or 0, pinst) > A.BATCH_START_YARDS then
+            return false
+        end
+        for _, s in ipairs(u.steps) do
+            local p = spot(s)
+            if p and apart(p, anchor[1], anchor[2], anchor[3]) > A.BATCH_REACH_YARDS then return false end
+        end
+        return true
+    end
+    local open = {}
+    for n, u in ipairs(units) do
         if u ~= first and not u.dead and not u.batch then
             local st = A.UnitState(u)
-            if type(st) == "table" and st.zone and zones[st.zone] then members[#members + 1] = u end
+            if type(st) == "table" and st.zone and zones[st.zone] and A.Offer(u) and together(u, st) then
+                open[#open + 1] = { u = u, d = lineYards(st, pinst, pwx, pwy) or 1e9, n = n }
+            end
         end
     end
+    table.sort(open, function(a, b) if a.d ~= b.d then return a.d < b.d end return a.n < b.n end)
+    local members = { first }
+    for i = 1, math.min(#open, A.BATCH_MAX - 1) do members[#members + 1] = open[i].u end
     if #members == 1 then return first end
     local steps = {}
     for _, u in ipairs(members) do for _, s in ipairs(u.steps) do steps[#steps + 1] = { s = s, ph = PHASE[s.action] or 2, n = #steps } end end
@@ -548,10 +715,17 @@ local function setUnit(g, u)
 end
 
 local exhausted = {}
-local function finishUnit(u)
+local function finishUnit(u, other)
     if not u then return end
-    if u.batch then for _, b in ipairs(u.batch) do if A.UnitState(b) == "done" then finishUnit(b) end end A.gen = A.gen + 1 return end
-    doneSet(u.cat)[u.key] = true
+    if u.batch then
+        for _, b in ipairs(u.batch) do
+            local bst, bother = A.UnitState(b)
+            if bst == "done" then finishUnit(b, bother) end
+        end
+        A.gen = A.gen + 1
+        return
+    end
+    if not other then doneSet(u.cat)[u.key] = true end
     if u.q then A.Store().lastQuest = u.q end
     A.gen = A.gen + 1
     NS:Fire("AUTO_UNIT_DONE", u)
@@ -564,8 +738,11 @@ function A.Advance()
     local g = P.guide
     if not (g and g.auto) then return false end
     local cat = g.auto
-    local memo = U.PlayerLevel() .. ":" .. tostring(NS.Account and NS.Account.questGen or 0) .. ":" .. A.gen
-    if g.unit and A.UnitState(g.unit) == "done" then finishUnit(g.unit) memo = nil end
+    local memo = memoKey()
+    if g.unit then
+        local st, other = A.UnitState(g.unit)
+        if st == "done" then finishUnit(g.unit, other) memo = nil end
+    end
     if memo and exhausted[cat] == memo then return false end
     for _ = 1, 200 do
         local u, s, secs, counts
@@ -573,33 +750,49 @@ function A.Advance()
         elseif cat == "Professions" then u, s = nextProfession()
         else
             local pool = A.Pool(cat)
-            u, s, secs, counts = A.PickClosest(pool)
+            if cat == "Items" then u, s, secs, counts = A.PickClosestItems(pool)
+            else u, s, secs, counts = A.PickClosest(pool) end
             if u and cat ~= "Items" and A.BatchOn() then u = A.MakeBatch(pool, u, s) end
         end
         A.lastCounts = counts
         if not u then
             setUnit(g, nil)
-            exhausted[cat] = U.PlayerLevel() .. ":" .. tostring(NS.Account and NS.Account.questGen or 0) .. ":" .. A.gen
+            exhausted[cat] = memoKey()
             local wait = counts and counts.blocked or 0
             NS:Print(("%s: nothing left you can do right now%s."):format(cat,
                 wait > 0 and (" (%d more open up with level or prerequisites)"):format(wait) or ""))
+            if cat == "Quests" and A.XPOnly() and wait > 0 then
+                NS:Print("Untick \"XP quests only\" in the guides window to include low level quests.")
+            end
             return false
         end
         setUnit(g, u)
         P.inAuto = true
         local ok, err = pcall(P.Refresh)
         P.inAuto = nil
-        if not ok then NS:Error("category route: " .. tostring(err)) return false end
+        if not ok then NS:Error("category guide: " .. tostring(err)) return false end
         if P.current then
             NS:Fire("AUTO_UNIT", u, secs)
             return true
         end
         -- everything in it was already done (or not doable after all): note it and pick again
-        if A.UnitState(u) == "done" then finishUnit(u)
+        local ust, uother = A.UnitState(u)
+        if ust == "done" then finishUnit(u, uother)
         elseif u.batch then for _, b in ipairs(u.batch) do doneSet(cat)[b.key] = "blocked" end A.gen = A.gen + 1
         else doneSet(cat)[u.key] = "blocked" A.gen = A.gen + 1 end
     end
     return false
+end
+
+-- a setting that changes what is offered: drop the loaded pick and choose again
+function A.Reconsider()
+    P = P or NS.Progress
+    local g = P and P.guide
+    if not (g and g.auto) then return end
+    for k in pairs(exhausted) do exhausted[k] = nil end
+    for k, v in pairs(doneSet(g.auto)) do if v == "blocked" then doneSet(g.auto)[k] = nil end end
+    A.current, g.unit = nil, nil
+    A.Advance()
 end
 
 -- Start a category for this character (the routes list, /cr category, the login).
@@ -621,7 +814,7 @@ end
 
 -- What the UI shows under the category name
 function A.Describe(cat)
-    if cat == "Items" then return "closest item you do not own" end
+    if cat == "Items" then local u = A.current return (u and u.item and ("now: " .. A.ItemTitle(u.item, u.ckind):gsub("^Collect ", ""))) or "closest collectible you do not own" end
     if cat == "Dungeons" then local d = A.Store().dungeon return d and G.registry[d] and ("now: " .. G.DisplayName(G.registry[d])) or "closest level-fitting dungeon" end
     if cat == "Professions" then return "next band of your professions" end
     return A.BatchOn() and "batch: nearby together" or "closest undone first"

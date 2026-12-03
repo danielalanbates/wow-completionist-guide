@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+# CompletionRoute :: tools/gen_quest_req.py
+# Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
+# Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE).
+# https://batesai.org  help@batesai.org
+"""Which quests need a trade -> CompletionRoute/Data/QuestReq_<flavor>.lua (generated, gitignored).
+
+    python3 tools/gen_quest_req.py ROWS_DIR [--out CompletionRoute/Data]
+
+ROWS_DIR holds the TSVs of tools/questie/extract_questie.lua (q_<source>.tsv: classic, tbc, mop, forever) and of
+tools/att/extract_att.lua (a_<source>.tsv: vanilla, tbc, mists, camelot, standard); only their `req` rows are read.
+Each entry is "skill line:skill value:specialization spell".  Facts only (ids); sources are credited in CREDITS.md.
+Core/Conditions.lua hides a listed quest from a character without that trade, skill or specialization.
+"""
+import argparse
+import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+FLAVORS = {"era": ("classic", "vanilla"), "tbc": ("tbc", "tbc"), "mop": ("mop", "mists"),
+           "forever": ("forever", "camelot"), "retail": (None, "standard")}
+# profession skill lines (riding and class skills are not trades)
+TRADES = {129, 164, 165, 171, 182, 185, 186, 197, 202, 333, 356, 393, 755, 773, 794}
+# specialization spell -> its trade
+SPECS = {9787: 164, 9788: 164, 17039: 164, 17040: 164, 17041: 164, 10656: 165, 10658: 165, 10660: 165,
+         28672: 171, 28675: 171, 28677: 171, 26797: 197, 26798: 197, 26801: 197, 20219: 202, 20222: 202}
+# quest-log categories that belong to a trade (negative QuestSort ids)
+SORTS = {-377: 794, -373: 755, -371: 773, -324: 129, -304: 185, -264: 197, -201: 202, -182: 165, -181: 171,
+         -121: 164, -101: 356, -24: 182}
+
+
+def rows(path):
+    if not path.exists():
+        raise SystemExit(f"missing {path}")
+    with open(path, encoding="utf-8") as f:
+        for ln in f:
+            if ln.startswith("req\t"):
+                yield [int(float(v)) for v in ln.rstrip("\n").split("\t")[1:6]]
+
+
+def requirement(skill, value, spec, sort):
+    """(skill line, value, specialization spell) or None when no trade is involved."""
+    if spec in SPECS:
+        return SPECS[spec], max(value if skill == SPECS[spec] else 0, 1), spec
+    if skill in SPECS:                      # the collection database names a specialization as the skill
+        return SPECS[skill], 1, skill
+    if skill in TRADES:
+        return skill, max(value, 1), 0
+    if sort in SORTS:
+        return SORTS[sort], 1, 0
+    return None
+
+
+def merge(old, new):
+    if old is None or old[0] != new[0]:
+        return old or new
+    return old[0], max(old[1], new[1]), old[2] or new[2]
+
+
+# quest-log categories that only run during a holiday or world event
+EVENT_SORTS = {-404, -402, -378, -376, -375, -374, -370, -369, -368, -366, -365, -364, -41, -22, -21}
+
+
+def levels(rows_dir, flavor):
+    """({quest: required level * 1000 + quest level}, {holiday and event quests}) from the `lvl` rows."""
+    community = FLAVORS[flavor][0]
+    lvl, events = {}, set()
+    if community:
+        with open(rows_dir / f"q_{community}.tsv", encoding="utf-8") as f:
+            for ln in f:
+                if ln.startswith("lvl\t"):
+                    q, req, quest, sort = (int(float(v)) for v in ln.rstrip("\n").split("\t")[1:5])
+                    if sort in EVENT_SORTS:
+                        events.add(q)
+                    if req > 0 or quest > 0:
+                        lvl[q] = max(req, 0) * 1000 + min(max(quest, 0), 999)
+    return lvl, events
+
+
+def collect(rows_dir, flavor):
+    community, collection = FLAVORS[flavor]
+    out = {}
+    paths = ([rows_dir / f"q_{community}.tsv"] if community else []) + [rows_dir / f"a_{collection}.tsv"]
+    for path in paths:
+        for quest, skill, value, spec, sort in rows(path):
+            r = requirement(skill, value, spec, sort)
+            if r:
+                out[quest] = merge(out.get(quest), r)
+    return out
+
+
+def write(path, flavor, req, lvl, events):
+    day = datetime.date.today().isoformat()
+    body = "".join(f'[{q}]="{s}:{v}:{sp}",\n' for q, (s, v, sp) in sorted(req.items()))
+    path.write_text(
+        f"-- Completionist's Guide :: {path.name} - GENERATED {day} by tools/gen_quest_req.py\n"
+        f"-- Quests that need a trade ({flavor}): [quest] = \"skill line:skill value:specialization spell\".\n"
+        "-- Ids only, from community quest databases (CREDITS.md).\n"
+        "-- NS.QuestLevel[quest] = required level * 1000 + quest level; NS.QuestEvent[quest] = holiday or world event.\n"
+        "local _, NS = ...\nNS.QuestReq = {\n" + body + "}\nNS.QuestLevel = {\n"
+        + "".join(f"[{q}]={v},\n" for q, v in sorted(lvl.items())) + "}\nNS.QuestEvent = {\n"
+        + "".join(f"[{q}]=true,\n" for q in sorted(events)) + "}\n", encoding="utf-8")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("rows_dir", type=Path)
+    ap.add_argument("--out", type=Path, default=ROOT / "CompletionRoute" / "Data")
+    a = ap.parse_args()
+    for flavor in FLAVORS:
+        req = collect(a.rows_dir, flavor)
+        lvl, events = levels(a.rows_dir, flavor)
+        write(a.out / f"QuestReq_{flavor}.lua", flavor, req, lvl, events)
+        eng = sum(1 for s, _, sp in req.values() if sp)
+        print(f"{flavor}: {len(req)} quests need a trade ({eng} need a specialization); {len(lvl)} levels, {len(events)} event quests")
+
+
+if __name__ == "__main__":
+    main()

@@ -2,21 +2,33 @@
 
 Owner spec: Gold removed; Items added; Batch checkbox added.
 
-## Items
+## Items (rebuilt 2026-11-28 evening: AllTheThings only)
+Owner spec: "we only want to use items that are in All The Things, and it should tell the user what item they are
+currently going for."
+
 | What | How |
 |---|---|
-| Unit | one item id (`Core/AutoRoute.lua` `A.ItemUnits`) |
-| Source | every route step naming an item: `L` loot lists, `B` buy with `U`/`ITEM`, `$` treasure; mount/pet routes included |
-| Quest-bound item | the whole quest (accept → objectives → turn-in) is routed |
-| Done | item in bags/bank (`U.ItemCount`) or its steps done |
-| Order | closest by travel time (same picker as Quests) |
+| Item list | ONLY `Data/ATTItems_<flavor>.lua`, built from AllTheThings (MIT) by `sh tools/att/fetch_att_items.sh` (clone on the x10, `extract_att_items.lua` -> `gen_att_items.py`) |
+| Kinds | items, appearances (transmog sources), mounts, pets, toys, heirlooms, recipes; unobtainable (`u=`) and shop/promo/trading-post/black-market entries left out |
+| Point | own coords > the npc/object it drops from or is sold by > the quest that rewards it > the nearest coords above it |
+| Done | in bags, or collected: toy / heirloom / mount / pet journal, known recipe spell, learned appearance (`A.ATTOwned`) |
+| Shown | step title "Collect <item name> (mount)" (live name, asked again until the client knows it); routes list line "now: <item>" |
+| Faction | ATT `r=` honoured |
+| Picker | `A.PickClosestItems`: straight line to all, owned checks only on the nearest 32, doubling; retail 300 picks 55 s -> 2.3 s (vplayer CPU) |
 
-**Coverage gap (honest):** only items our community data gives a source for — era 413, retail 2,809 item ids in the pool (vplayer 2026-11-28). Not every item in the game yet.
+Counts (ATT commit 837840e): items with a point / without (not routable yet):
 
-Next pathways:
-- Add drop tables from wago.tools DB2 / Wowhead (facts only, per-value source URL) as `L` steps on kill spots.
-- Collections: mounts / pets / toys via `C_MountJournal`, `C_PetJournal`, `PlayerHasToy` as "owned" checks.
-- Vendor lists (wiki) as `B` steps.
+| Client | routed | no point |
+|---|---|---|
+| era | 5,443 | 6,471 |
+| forever | 7,564 | 8,666 |
+| tbc | 10,410 | 9,349 |
+| mop | 31,241 | 18,719 |
+| retail | 78,490 | 39,600 |
+
+"No point" = listed under a zone/instance header with no npc/object/coords (zone-wide drops, some boss loot).
+Next: give those the zone's (or instance entrance's) point; world drops stay unrouted.
+vplayer `--category Items --limit 100`: all five clients 300 units, 0 stalls, 0 errors (tbc 1 no-route).
 
 ## Batch mode
 - Box "Batch" on the routes list (top right), or `/cr batch [on|off]`. Saved in `profile.autoBatch`.

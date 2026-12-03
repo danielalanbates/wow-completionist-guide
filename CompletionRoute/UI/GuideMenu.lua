@@ -27,7 +27,9 @@ f:Hide()
 tinsert(UISpecialFrames, "CompletionRouteGuideMenu")
 
 local title = f:CreateFontString(nil, "OVERLAY", U.Font("Large"))
-title:SetPoint("TOP", 0, -10); title:SetText("Routes")
+title:SetPoint("TOPLEFT", 14, -10); title:SetText("Guides")
+-- left aligned and cut short of the tick boxes (owner, 2026-12-02: centred, it covered "Batch quests")
+title:SetWidth(180); title:SetJustifyH("LEFT"); title:SetWordWrap(false)
 local close = CreateFrame("Button", nil, f, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", -2, -2)
 
 -- Scope selector: whose progress the numbers below are about.  Four settings, narrow to wide (this character, this
@@ -67,9 +69,9 @@ local function scopeTip(self)
         local cur = sc == NS.Account.Scope()
         GameTooltip:AddLine(("%s%s|r - %s"):format(cur and "|cff00ff00" or "|cffaaaaaa", NS.Account.ScopeLabel(sc), NS.Account.ScopeDetail(sc)), 1, 1, 1, true)
     end
-    GameTooltip:AddLine("Widens or narrows the quest counts (the total, the folders, the routes) and which steps are skipped as already done.", 0.6, 0.6, 0.6, true)
+    GameTooltip:AddLine("Widens or narrows the quest counts (the total, the folders, the guides) and which steps are skipped as already done.", 0.6, 0.6, 0.6, true)
     if not QC.OthersCount() then
-        GameTooltip:AddLine("The option \"also match by quest ID across different routes\" is off: other characters' quests do not tick steps, so they are not counted here either.", 1, 0.6, 0, true)
+        GameTooltip:AddLine("The option \"also match by quest ID across different guides\" is off: other characters' quests do not tick steps, so they are not counted here either.", 1, 0.6, 0, true)
     end
     GameTooltip:Show()
 end
@@ -206,11 +208,11 @@ local function viewCheck(name, x, label, tip, getKey)
     cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
     return cb
 end
-local onlyLevel = viewCheck("CompletionRouteGuideMenuOnlyLevel", 14, "Only routes for this level",
-    "Hide every route that does not fit the level in the box: its bracket contains that level, or (professions) its skill band contains your skill. Routes with no level data are hidden too.", "onlyLevel")
+local onlyLevel = viewCheck("CompletionRouteGuideMenuOnlyLevel", 14, "Only guides for this level",
+    "Hide every guide that does not fit the level in the box: its bracket contains that level, or (professions) its skill band contains your skill. Guides with no level data are hidden too.", "onlyLevel")
 local GROUP_X = 262
-local groupLevel = viewCheck("CompletionRouteGuideMenuGroupLevel", GROUP_X, "Group by level",
-    "Show the list as level bands, then category, then route. Routes with no level data go under Any level.", "groupByLevel")
+local groupLevel = viewCheck("CompletionRouteGuideMenuGroupLevel", GROUP_X, "Sort into level brackets",
+    "Split the guide list into level brackets, each holding its guides. Guides with no level go under Any level. Only used in the Advanced list.", "groupByLevel")
 
 -- Owner spec 2026-11-27: the list shows only the route CATEGORIES (Core/AutoRoute.lua); "Advanced" brings back the
 -- full list of single routes (for testing).
@@ -218,21 +220,84 @@ local advanced = CreateFrame("CheckButton", "CompletionRouteGuideMenuAdvanced", 
 advanced:SetSize(20, 20); advanced:SetPoint("TOPRIGHT", -30, -6)
 local advLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
 advLabel:SetPoint("RIGHT", advanced, "LEFT", -2, 0); advLabel:SetText("Advanced")
-advanced:SetScript("OnClick", function(self) listPrefs().advanced = self:GetChecked() and true or false M.Refresh() end)
+advanced:SetScript("OnClick", function(self) listPrefs().advanced = self:GetChecked() and true or false M.UpdateLevelControls() M.Refresh() end)
 -- Owner spec 2026-11-28: "Batch" ticks several nearby quests together (Core/AutoRoute.lua A.BatchOn).
 local batch = CreateFrame("CheckButton", "CompletionRouteGuideMenuBatch", f, "UICheckButtonTemplate")
 batch:SetSize(20, 20); batch:SetPoint("RIGHT", advLabel, "LEFT", -10, 0)
 local batchLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
-batchLabel:SetPoint("RIGHT", batch, "LEFT", -2, 0); batchLabel:SetText("Batch")
+batchLabel:SetPoint("RIGHT", batch, "LEFT", -2, 0); batchLabel:SetText("Batch quests")
 batch:SetScript("OnClick", function(self) if NS.Auto then NS.Auto.SetBatch(self:GetChecked() and true or false) end M.Refresh() end)
 batch:SetScript("OnEnter", function(self)
     if not GameTooltip then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText("Batch")
+    GameTooltip:SetText("Batch quests")
     GameTooltip:AddLine("Take every open quest in your zone (or the quest's destination zone) at once instead of one at a time. Dungeons always gather all their quests first.", 1, 1, 1, true)
     GameTooltip:Show()
 end)
 batch:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
+-- Owner, 2026-12-02: only quests that still give experience (Core/AutoRoute.lua A.Offer)
+local xpOnly = CreateFrame("CheckButton", "CompletionRouteGuideMenuXPOnly", f, "UICheckButtonTemplate")
+xpOnly:SetSize(24, 24); xpOnly:SetPoint("TOPLEFT", 14, -133 - TOTAL_H)
+local xpLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+xpLabel:SetPoint("LEFT", xpOnly, "RIGHT", 2, 0); xpLabel:SetText("Only quests that give XP")
+xpOnly:SetScript("OnClick", function(self) if NS.Auto then NS.Auto.SetXPOnly(self:GetChecked() and true or false) end M.Refresh() end)
+xpOnly:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Only quests that give XP")
+    GameTooltip:AddLine("The Quests route leaves out grey (low level) quests. Untick it to go back and finish everything.", 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+xpOnly:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
+-- Owner, 2026-12-02: raid symbols on the step's NPCs (UI/Beacon.lua), beside the XP box
+local mark = CreateFrame("CheckButton", "CompletionRouteGuideMenuMark", f, "UICheckButtonTemplate")
+mark:SetSize(24, 24); mark:SetPoint("TOPLEFT", GROUP_X, -133 - TOTAL_H)
+local markLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+markLabel:SetPoint("LEFT", mark, "RIGHT", 2, 0); markLabel:SetText("Mark target NPCs")
+mark:SetScript("OnClick", function(self) if NS.Beacon then NS.Beacon.SetMarking(self:GetChecked() and true or false) end end)
+mark:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Mark target NPCs")
+    GameTooltip:AddLine("Puts a raid symbol on the NPCs and creatures your step names, when their nameplate shows or you mouse over or target them.", 1, 1, 1, true)
+    if NS.Beacon and not NS.Beacon.CanMark() then
+        GameTooltip:AddLine("Not available here: this game version does not let add-ons place raid symbols. The marker over the nameplate still shows them.", 1, 0.8, 0.2, true)
+    end
+    GameTooltip:Show()
+end)
+mark:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
+-- Owner, 2026-12-02: list everything doable in the same spot (Core/Progress.lua P.FindTogether); its own row
+local steps = CreateFrame("CheckButton", "CompletionRouteGuideMenuBatchSteps", f, "UICheckButtonTemplate")
+steps:SetSize(24, 24); steps:SetPoint("TOPLEFT", 14, -156 - TOTAL_H)
+local stepsLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+stepsLabel:SetPoint("LEFT", steps, "RIGHT", 2, 0); stepsLabel:SetText("Batch steps")
+steps:SetScript("OnClick", function(self) NS.Progress.SetBatchSteps(self:GetChecked() and true or false) end)
+steps:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Batch steps")
+    GameTooltip:AddLine("Lists everything you can work on in the same spot under the current step.", 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+steps:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
+-- Owner, 2026-12-02: click through quest dialogue (Core/QuestAuto.lua), beside Batch steps
+local talk = CreateFrame("CheckButton", "CompletionRouteGuideMenuDialogue", f, "UICheckButtonTemplate")
+talk:SetSize(24, 24); talk:SetPoint("TOPLEFT", GROUP_X, -156 - TOTAL_H)
+local talkLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+talkLabel:SetPoint("LEFT", talk, "RIGHT", 2, 0); talkLabel:SetText("Auto quest dialogue")
+talk:SetScript("OnClick", function(self) NS.QuestAuto.SetDialogue(self:GetChecked() and true or false) end)
+talk:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Auto quest dialogue")
+    GameTooltip:AddLine("Accepts and turns in quests as you talk to NPCs. A choice of rewards is left to you. Hold Shift to read a quest yourself.", 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+talk:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
 function M.UpdateLevelControls()
     if not NS.db then return end
@@ -242,8 +307,30 @@ function M.UpdateLevelControls()
     local prefs = listPrefs()
     advanced:SetChecked(prefs.advanced and true or false)
     batch:SetChecked(NS.Auto and NS.Auto.BatchOn() or false)
+    xpOnly:SetChecked((NS.Auto and NS.Auto.XPOnly()) and true or false)
+    local canMark = NS.Beacon and NS.Beacon.CanMark() and true or false
+    mark:SetChecked(canMark and NS.Beacon.MarkingOn() or false)
+    if mark.SetEnabled then mark:SetEnabled(canMark) end
+    markLabel:SetText(canMark and "Mark target NPCs" or "|cff808080Mark NPCs (game blocks)|r")
+    steps:SetChecked((NS.Progress and NS.Progress.BatchStepsOn and NS.Progress.BatchStepsOn()) and true or false)
+    talk:SetChecked((NS.QuestAuto and NS.QuestAuto.DialogueOn and NS.QuestAuto.DialogueOn()) and true or false)
+    if M.scroll then      -- the default list has one more row of tick boxes than the Advanced one
+        M.scroll:ClearAllPoints()
+        M.scroll:SetPoint("TOPLEFT", 12, (prefs.advanced and -162 or -184) - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
+    end
+    if xpOnly.SetShown then
+        steps:SetShown(not prefs.advanced); stepsLabel:SetShown(not prefs.advanced)
+        talk:SetShown(not prefs.advanced); talkLabel:SetShown(not prefs.advanced)
+        xpOnly:SetShown(not prefs.advanced); xpLabel:SetShown(not prefs.advanced)
+        mark:SetShown(not prefs.advanced); markLabel:SetShown(not prefs.advanced)
+    end
     onlyLevel:SetChecked(prefs.onlyLevel and true or false)
     groupLevel:SetChecked(prefs.groupByLevel and true or false)
+    -- the level tick boxes only shape the Advanced route list; the default category list ignores them, so hide them
+    local adv = prefs.advanced and true or false
+    for _, cb in ipairs({ onlyLevel, groupLevel }) do
+        if cb.SetShown then cb:SetShown(adv); cb.label:SetShown(adv) end
+    end
     -- the labels grow with the text size: the buttons fit their labels, and the second tick box moves right of the
     -- first one's label when that runs past where it sits
     if NS.GuideFrame and NS.GuideFrame.FitButton then for _, b in ipairs(levelButtons) do NS.GuideFrame.FitButton(b) end end
@@ -256,6 +343,7 @@ end
 
 local scroll = CreateFrame("ScrollFrame", "CompletionRouteGuideMenuScroll", f, "UIPanelScrollFrameTemplate")
 scroll:SetPoint("TOPLEFT", 12, -162 - TOTAL_H); scroll:SetPoint("BOTTOMRIGHT", -30, 12)
+M.scroll = scroll
 local content = CreateFrame("Frame", nil, scroll)
 content:SetSize(420, 10)
 scroll:SetScrollChild(content)
@@ -804,7 +892,7 @@ local function nodeRight(node, cfg)
         return ("|cff%s%s / %s quests|r"):format(color, QC.Fmt(t.done), QC.Fmt(t.total))
     end
     if t.finished > 0 then
-        return ("|cff%s%d route%s done|r"):format(t.finished >= t.all and "00ff00" or "ffd200", t.finished, t.finished == 1 and "" or "s")
+        return ("|cff%s%d guide%s done|r"):format(t.finished >= t.all and "00ff00" or "ffd200", t.finished, t.finished == 1 and "" or "s")
     end
     return ""
 end
@@ -813,7 +901,7 @@ local function totalText()
     local list = G.Available()
     local t = wantTally("\\ALL|" .. #list, function() return list end)
     if not t then return "Quests done: |cff888888counting...|r" end
-    if t.total == 0 then return "|cff888888No quest routes for this character.|r" end
+    if t.total == 0 then return "|cff888888No quest guides for this character.|r" end
     return ("Quests done: |cffffd200%s|r of %s"):format(QC.Fmt(t.done), QC.Fmt(t.total))
 end
 
@@ -1040,7 +1128,7 @@ function M.Refresh()
     for i = n + 1, #buttons do buttons[i]:Hide() end
     content:SetHeight(math.max(y, 10))
     local total = #G.Available()
-    title:SetText(total == 0 and "Routes (none registered)" or ("Routes (%d)"):format(total))
+    title:SetText(total == 0 and "Guides (none registered)" or ("Guides (%d)"):format(total))
 end
 local lastHarvest = -1e9
 local function openMenu()

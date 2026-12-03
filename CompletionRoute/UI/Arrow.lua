@@ -20,12 +20,21 @@ f:RegisterForDrag("LeftButton")
 -- and anchored to it, which makes the frame itself protected: in combat the client blocks Show, Hide, SetPoint,
 -- SetScale and StartMoving on it ("Interface action failed because of an AddOn").  So none of those run in combat;
 -- what was wanted is remembered and applied when combat ends.
-f:SetScript("OnDragStart", function(self) if not NS.db.profile.arrow.lock and not InCombatLockdown() then self:StartMoving() end end)
-f:SetScript("OnDragStop", function(self)
-    self:StopMovingOrSizing()
-    local p, _, _, x, y = self:GetPoint()
+-- OnDragStop also fires for a drag that never started (refused in combat), and StopMovingOrSizing is blocked then
+-- (ADDON_ACTION_BLOCKED in play, 2026-11-30): only a started drag is stopped, and combat ends it while it still may.
+local dragging
+local function stopDrag()
+    if not dragging then return end
+    dragging = nil
+    f:StopMovingOrSizing()
+    local p, _, _, x, y = f:GetPoint()
     NS.db.profile.arrow.point, NS.db.profile.arrow.x, NS.db.profile.arrow.y = p, x, y
+end
+f:SetScript("OnDragStart", function(self)
+    if not NS.db.profile.arrow.lock and not InCombatLockdown() then dragging = true self:StartMoving() end
 end)
+f:SetScript("OnDragStop", stopDrag)
+NS:RegisterEvent("PLAYER_REGEN_DISABLED", stopDrag)   -- fires before the lockdown starts
 f:SetFrameStrata("MEDIUM")
 
 local arrow = f:CreateTexture(nil, "ARTWORK")
@@ -63,7 +72,7 @@ A.button = btn
 btn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     if self.itemID then GameTooltip:SetItemByID(self.itemID) elseif self.spellID then GameTooltip:SetSpellByID(self.spellID) end
-    GameTooltip:AddLine("|cff3ec6ffCompletionRoute:|r " .. (self.reason or ""), 1, 1, 1, true)
+    GameTooltip:AddLine("|cff3ec6ffCompletionist's Guide:|r " .. (self.reason or ""), 1, 1, 1, true)
     GameTooltip:Show()
 end)
 btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -193,7 +202,7 @@ function A.Update()
     if btn:IsShown() or pending then applyButton("hide") end
     if not rec.wx then
         arrow:Hide()
-        sub:SetText("|cffff9900no location - /cr why|r")
+        sub:SetText("|cffff9900no exact location - check quest log (/cr why)|r")
         return
     end
     -- rotate arrow
@@ -202,7 +211,7 @@ function A.Update()
         arrow:Show()
         setPointer()
         arrow:SetRotation(0)
-        sub:SetText("Different continent - follow the route")
+        sub:SetText("Different continent - take the transport shown")
         return
     end
     local dx, dy = rec.wx - pwx, rec.wy - pwy

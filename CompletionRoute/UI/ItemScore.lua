@@ -208,7 +208,7 @@ local function annotate(tooltip, link)
     if not link or not NS.db or NS.db.profile.itemScore == false then return end
     local score, eq, pct, ename = IS.Compare(link)
     if not score then return end
-    local line = ("|cff3ec6ffCompletionRoute score:|r %.0f"):format(score)
+    local line = ("|cff3ec6ffCompletionist's Guide score:|r %.0f"):format(score)
     if pct then
         if pct >= 1 then line = line .. (" |cff00ff00(+%.0f%% upgrade%s)|r"):format(pct, ename and (" over " .. ename) or "")
         elseif pct <= -1 then line = line .. (" |cffff6060(%.0f%% vs equipped)|r"):format(pct)

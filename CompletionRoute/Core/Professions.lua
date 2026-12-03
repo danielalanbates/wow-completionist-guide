@@ -286,6 +286,14 @@ local function apiKnows(fn, id, ...)
     return ok and v and true or false
 end
 
+-- true when the spellbook holds any rank of the profession (a way to tell when the skill list cannot be read)
+function Prof.HasRank(name)
+    for _, id in ipairs(RANKS[keyFor(name)] or {}) do
+        if apiKnows(IsPlayerSpell, id) or apiKnows(IsSpellKnown, id) then return true end
+    end
+    return false
+end
+
 function Prof.KnowsSpell(spellID)
     spellID = tonumber(spellID)
     if not spellID then return false end

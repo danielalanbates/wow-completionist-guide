@@ -650,7 +650,6 @@ NS:RegisterEvent("LOOT_OPENED", onLoot)
 -- names is red, an object (treasure, node) gold, an item purple.  A rare creature's circles get a silver outline.
 -- The frames are made once and reused; HereBeDragons places and shows them.
 local TEX = "Interface\\AddOns\\" .. ADDON .. "\\Textures\\circle"
-local RING = "Interface\\AddOns\\" .. ADDON .. "\\Textures\\ring"
 C.RGB = { A = { 1, 0.82, 0 }, T = { 0.4, 1, 0.4 }, C = { 1, 0.45, 0.25 }, G = { 0.24, 0.78, 1 },
           N = { 0.95, 0.18, 0.18 }, O = { 0.85, 0.65, 0.13 }, I = { 0.64, 0.21, 0.93 } }
 C.RARE_RGB = { 0.85, 0.9, 1 }
@@ -670,7 +669,7 @@ local function circle(i)
         f.ring = f:CreateTexture(nil, "OVERLAY", nil, 1)
         f.ring:SetPoint("TOPLEFT", f, "TOPLEFT", -3, 3)
         f.ring:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 3, -3)
-        f.ring:SetTexture(RING)
+        f.ring:SetTexture(TEX)        -- a light halo: Textures/ring.tga has a dark middle
         f.ring:SetVertexColor(C.RARE_RGB[1], C.RARE_RGB[2], C.RARE_RGB[3], 1)
         f.ring:Hide()
         circles[i] = f

@@ -65,6 +65,7 @@ STAND_IN = {
     "wiki-cc-by-sa": "-- test stand-in: Warcraft Wiki data, CC BY-SA 4.0\nlocal _, NS = ...\n",
     "blizzard-client-data": "-- test stand-in: Blizzard client data, facts only\nlocal _, NS = ...\n",
     "own-data": "-- test stand-in: baked route order (own data)\nlocal _, NS = ...\n",
+    "community-facts": "-- test stand-in: ids only\nlocal _, NS = ...\n",
 }
 
 

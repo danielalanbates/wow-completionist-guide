@@ -467,6 +467,23 @@ function U.tcount(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
 function U.trim(s) return s and s:match("^%s*(.-)%s*$") end
 function U.split(s, sep) local out = {} for piece in string.gmatch(s, "([^" .. sep .. "]+)") do out[#out + 1] = U.trim(piece) end return out end
 
+-- The ids of the quests in the log (headers and hidden tracking entries left out)
+function U.LogQuests()
+    local out = {}
+    if C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo then
+        for i = 1, (C_QuestLog.GetNumQuestLogEntries()) or 0 do
+            local info = C_QuestLog.GetInfo(i)
+            if info and not info.isHeader and not info.isHidden and info.questID then out[#out + 1] = info.questID end
+        end
+    elseif GetNumQuestLogEntries and GetQuestLogTitle then
+        for i = 1, (GetNumQuestLogEntries()) or 0 do
+            local _, _, _, isHeader, _, _, _, id = GetQuestLogTitle(i)
+            if not isHeader and id and id > 0 then out[#out + 1] = id end
+        end
+    end
+    return out
+end
+
 -- Quest name for an ID, when the client can tell us (used by the step detail popup)
 function U.QuestTitle(qid)
     if not qid then return nil end

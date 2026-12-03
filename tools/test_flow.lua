@@ -187,7 +187,7 @@ do
     if hit then hit.scripts.OnClick(hit) end
     check(P.guide and P.guide.id == "f:b", "clicking the row loads the route")
     check(recentIds():sub(1, 3) == "f:b", "and a picked route moves to the top: " .. recentIds())
-    check(T.title:GetText():find("^Routes"), "the list window is titled Routes: " .. tostring(T.title:GetText()))
+    check(T.title:GetText():find("^Guides"), "the list window is titled Guides: " .. tostring(T.title:GetText()))
 end
 -- at most 12 rows, at most 30 records
 do
@@ -595,21 +595,22 @@ do
         C_Timer.After = realAfter
         return ok, err
     end
-    -- no leveling route fits: the login says so and loads nothing
+    -- the saved route is gone: the login says so, opens the list and loads nothing (owner, 2026-11-27: each
+    -- character's guide is hand-picked, never guessed)
     local ok, err = login()
     check(ok, "login with a saved route that no longer exists raises nothing: " .. tostring(err))
     check(NS.db.char.lastAutoloadError == nil, "and the autoload reports no error: " .. tostring(NS.db.char.lastAutoloadError))
-    check(P.guide == nil and table.concat(said, "\n"):find("No route matched", 1, true) ~= nil,
-          "with nothing to suggest the player is told to open the list")
+    check(P.guide == nil and table.concat(said, "\n"):find("Pick a guide to start", 1, true) ~= nil,
+          "the player is told to pick a guide")
     check(#P.RecentList() == 0, "the gone route is not offered under Recent")
     check(NS.Account.me.stepDone[gone] and NS.Account.me.stepDone[gone].k1, "its saved marks are left alone")
-    -- a leveling route fits: it is loaded in place of the gone one
+    -- a leveling route fits: still not loaded unasked
     G.Register({ id = "f:level", name = "Level 1-10", type = "Leveling", minlevel = 1, maxlevel = 10, source = "CompletionRoute",
                  text = "N One|\nN Two|" })
     NS.db.char.guide = gone
     ok, err = login()
-    check(ok and P.guide and P.guide.id == "f:level" and NS.db.char.guide == "f:level",
-          "with a fitting route the login loads that one instead: " .. tostring(err or (P.guide and P.guide.id)))
+    check(ok and P.guide == nil and NS.db.char.guide == nil,
+          "a fitting route is not loaded in its place: " .. tostring(err or (P.guide and P.guide.id)))
     NS.Print = realPrint
 end
 
@@ -681,7 +682,7 @@ do
     G.SuggestNext = function() return G.registry["f:l1"] end      -- a suggestion exists: it must not be loaded
     local ok, err = login(NS)
     check(ok and shown == 1 and P.guide == nil, "first login: the routes list opens and no route is loaded: " .. tostring(err))
-    check(saidSince(NS, 0, "Pick a route to start"), "and the player is told to pick one")
+    check(saidSince(NS, 0, "Pick a guide to start"), "and the player is told to pick one")
     check(NS.db.char.guide == nil, "nothing is saved as the character's route")
     -- the player closes the list without picking; the next login (a /reload: a fresh addon over the same saved variables)
     NS = bootFlow() P, G, GF = NS.Progress, NS.Guide, NS.GuideFrame
@@ -705,7 +706,7 @@ do
     local n0 = #NS.said
     P.Forward()
     check(P.guide.id == "f:l2" and P.current and P.current.title == "Three", "finishing a route during play loads the next one: " .. tostring(P.guide.id))
-    check(saidSince(NS, n0, "Route finished. Loading next: Level Two"), "and says so with the word route")
+    check(saidSince(NS, n0, "Guide finished. Loading next: Level Two"), "and says so with the word guide")
     check(#NS.loaded == 1 and NS.loaded[1] == "f:l2", "GUIDE_LOADED fired once, for the route now loaded: " .. table.concat(NS.loaded, ","))
     -- the chain walking into a route that is finished too (a login onto a finished saved route): still once, for the last
     NS.loaded = {}
@@ -719,8 +720,8 @@ do
     P.Load("f:l1")
     check(P.guide.id == "f:l1" and P.current == nil, "a finished route the player picks stays loaded: " .. tostring(P.guide.id))
     check(not saidSince(NS, n0, "Loading next"), "no jump to another route")
-    check(saidSince(NS, n0, "Route finished: Level One. Start over runs it again"), "the chat says it is finished and how to run it again")
-    check(saidSince(NS, n0, "Route: Level One (2 steps"), "the load line says Route")
+    check(saidSince(NS, n0, "Guide finished: Level One. Start over runs it again"), "the chat says it is finished and how to run it again")
+    check(saidSince(NS, n0, "Guide: Level One (2 steps"), "the load line says Guide")
     check(#NS.loaded == 1 and NS.loaded[1] == "f:l1", "GUIDE_LOADED once, for the picked route: " .. table.concat(NS.loaded, ","))
     check(P.VisibleDone() == #P.steps, "every step shows done (the end screen's 'Route complete' case)")
     check(endScreen() == true, "the step window shows the end screen with Start over (GF.restartShown): " .. tostring(endScreen()))
