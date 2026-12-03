@@ -48,3 +48,16 @@ NS.InnData = {
     ["Sanctum of the Stars"] = { "Shadowmoon Valley", 56.4, 59.4 }, ["Evergrove"] = { "Blade's Edge Mountains", 61.6, 39.0 }, ["Toshley's Station"] = { "Blade's Edge Mountains", 61.4, 68.6 },
     ["Mudsprocket"] = { "Dustwallow Marsh", 42.5, 72.7 },
 }
+
+-- whose inns these are, for suggesting a home (Core/AutoRoute.lua A.HomeStep).  Not listed = neutral.
+NS.InnFaction = {}
+for _, n in ipairs({ "Northshire Abbey", "Northshire Valley", "Goldshire", "Stormwind City", "Trade District", "Sentinel Hill", "Lakeshire",
+    "Darkshire", "Kharanos", "Ironforge", "The Commons", "Thelsamar", "Menethil Harbor", "Southshore", "Refuge Pointe", "Aerie Peak",
+    "Dolanaar", "Darnassus", "Craftsmen's Terrace", "Auberdine", "Astranaar", "Theramore Isle", "Nijel's Point", "Feathermoon Stronghold",
+    "Talrendis Point", "Azure Watch", "Blood Watch", "The Exodar", "Honor Hold", "Telredor", "Allerian Stronghold", "Telaar", "Sylvanaar",
+    "Wildhammer Stronghold" }) do NS.InnFaction[n] = "Alliance" end
+for _, n in ipairs({ "Valley of Trials", "Razor Hill", "Orgrimmar", "Valley of Strength", "Sen'jin Village", "The Crossroads",
+    "Camp Taurajo", "Bloodhoof Village", "Camp Narache", "Thunder Bluff", "Sun Rock Retreat", "Splintertree Post", "Shadowprey Village",
+    "Freewind Post", "Camp Mojache", "Brackenwall Village", "Deathknell", "Brill", "Undercity", "The Trade Quarter", "The Sepulcher",
+    "Tarren Mill", "Hammerfall", "Kargath", "Grom'gol Base Camp", "Sunstrider Isle", "Falconwing Square", "Silvermoon City",
+    "Tranquillien" }) do NS.InnFaction[n] = "Horde" end

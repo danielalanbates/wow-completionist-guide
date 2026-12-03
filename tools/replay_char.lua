@@ -23,6 +23,7 @@ while i <= #arg do
     elseif a == "--class" then O.class = v i = i + 1
     elseif a == "--faction" then O.faction = v i = i + 1
     elseif a == "--batch" then O.batch = true
+    elseif a == "--home" then O.home = v i = i + 1
     elseif a == "--sv" then O.sv = v i = i + 1
     elseif a == "--charsv" then O.charsv = v i = i + 1
     elseif a == "--name" then O.name = v i = i + 1
@@ -43,7 +44,7 @@ function UnitRace() return O.race, O.race end
 function UnitLevel() return math.floor(O.level) end
 function UnitXP() return math.floor((O.level % 1) * 1000) end
 function UnitXPMax() return 1000 end
-function GetBindLocation() return "Bloodhoof Village" end
+function GetBindLocation() return O.home or "Bloodhoof Village" end
 if O.name then function UnitName() return O.name end function GetRealmName() return "" end end
 if O.surname then function UnitNameUnmodified() return O.name, O.surname end end
 C_QuestLog.IsQuestFlaggedCompleted = function(q) return DONE[q] == true end

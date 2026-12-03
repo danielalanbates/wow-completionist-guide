@@ -845,6 +845,86 @@ function A.TurnInsFirst(upcoming)
 end
 
 -- ---------------------------------------------------------------------------
+-- "Set this as your home" when it pays
+-- ---------------------------------------------------------------------------
+-- Owner, 2026-12-03.  Offered only while standing at an inn of your faction (so it costs a few steps, no detour), when
+-- at least HOME_WORK quests in the log are handed in around it, the current home is farther than HOME_FAR away, and
+-- less of the log is handed in near the current home.  Done once the game says that inn is home; the forward arrow
+-- declines it for this character.  The step goes after what is at hand and before leaving the inn.
+A.HOME_AT, A.HOME_WORK, A.HOME_AROUND, A.HOME_FAR = 150, 3, 350, 600
+local homeSteps = {}                                  -- [inn name] = step
+local innSpots, innsFrom                              -- built once: { name, map, x, y, wx, wy, inst }
+local function inns()
+    if innSpots and innsFrom == NS.InnData then return innSpots end
+    innSpots, innsFrom = {}, NS.InnData
+    local mine = NS.player and NS.player.faction
+    for name, d in pairs(NS.InnData or {}) do
+        local f = NS.InnFaction and NS.InnFaction[name]
+        local map = (not f or f == mine) and U.MapIDByName(d[1])
+        if map then
+            local wx, wy, inst = NS.HBD:GetWorldCoordinatesFromZone(d[2] / 100, d[3] / 100, map)
+            if wx then innSpots[#innSpots + 1] = { name = name, map = map, x = d[2] / 100, y = d[3] / 100, wx = wx, wy = wy, inst = inst } end
+        end
+    end
+    table.sort(innSpots, function(a, b) return a.name < b.name end)
+    return innSpots
+end
+-- how many of the log's turn-ins lie within HOME_AROUND of a world point
+local function turnInsAround(g, wx, wy, inst)
+    local n = 0
+    for _, q in ipairs(U.LogQuests()) do
+        local s = turnInStep(g, q)
+        if s and (s.coords or s.zone) then
+            local ok, x, y, i = pcall(NS.Router.StepWorld, s)
+            if ok and x and i == inst and s._locSource ~= "zone" and math.sqrt((x - wx) ^ 2 + (y - wy) ^ 2) <= A.HOME_AROUND then n = n + 1 end
+        end
+    end
+    return n
+end
+function A.HomeStep()
+    P = P or NS.Progress
+    local g = P.guide
+    if not (g and g.auto == "Quests" and GetBindLocation and NS.HBD) then return nil end
+    local _, _, _, pinst, pwx, pwy = U.PlayerPos()
+    if not pwx then return nil end
+    local bind = GetBindLocation()
+    for _, inn in ipairs(inns()) do
+        if inn.inst == pinst and math.sqrt((inn.wx - pwx) ^ 2 + (inn.wy - pwy) ^ 2) <= A.HOME_AT and inn.name ~= bind then
+            local hx, hy, hi = NS.TravelGraph.HearthWorld()
+            if hx and hi == inn.inst and math.sqrt((hx - inn.wx) ^ 2 + (hy - inn.wy) ^ 2) <= A.HOME_FAR then return nil end
+            local here = turnInsAround(g, inn.wx, inn.wy, inn.inst)
+            if here < A.HOME_WORK or (hx and turnInsAround(g, hx, hy, hi) >= here) then return nil end
+            local s = homeSteps[inn.name]
+            if not s or s.guide ~= g.id then
+                s = { action = "h", guide = g.id, index = 0, key = "home:" .. inn.name, homeInn = inn.name,
+                    title = "Set " .. inn.name .. " as your home (talk to the innkeeper)",
+                    coords = { { x = inn.x, y = inn.y } }, zone = inn.map, zoneName = U.MapName(inn.map) }
+                homeSteps[inn.name] = s
+            end
+            if P.IsDone(s) then return nil end
+            return s
+        end
+    end
+end
+-- `upcoming` with the home step after what is at hand
+function A.WithHome(upcoming)
+    local s = A.HomeStep()
+    if not s then return upcoming end
+    local _, _, _, pinst, pwx, pwy = U.PlayerPos()
+    local out, placed = {}, false
+    for _, x in ipairs(upcoming) do
+        if not placed then
+            local ok, wx, wy, wi = pcall(NS.Router.StepWorld, x)
+            local near = ok and wx and wi == pinst and math.sqrt((wx - pwx) ^ 2 + (wy - pwy) ^ 2) <= A.HOME_AT
+            if not near then out[#out + 1] = s placed = true end
+        end
+        out[#out + 1] = x
+    end
+    if not placed then out[#out + 1] = s end
+    return out
+end
+
+-- ---------------------------------------------------------------------------
 -- The synthetic routes and the swap
 -- ---------------------------------------------------------------------------
 function A.Categories()

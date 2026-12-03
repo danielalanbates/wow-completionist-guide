@@ -677,6 +677,7 @@ function P.CheckStep(step)
         if Sig.BuyHeld(step, U.ItemCount) then return true end
     elseif a == "h" then
         if step.bindDone then return true end
+        if step.homeInn and GetBindLocation and GetBindLocation() == step.homeInn then return true end
     elseif a == "f" then
         if step.taxiDone then return true end
     end
@@ -1192,6 +1193,10 @@ function P.Refresh(force)
         local okT, ordered = pcall(NS.Auto.TurnInsFirst, upcoming)
         if okT and ordered then upcoming = ordered elseif not okT then NS:Debug("turn-ins: " .. tostring(ordered)) end
     end
+    if NS.Auto and NS.Auto.WithHome and upcoming[1] then
+        local okH, ordered = pcall(NS.Auto.WithHome, upcoming)
+        if okH and ordered then upcoming = ordered elseif not okH then NS:Debug("home: " .. tostring(ordered)) end
+    end
     P.order = upcoming
     local newcur = upcoming[1]
     local moved = newcur ~= P.current
@@ -1459,6 +1464,7 @@ function P.StepEntry(step, q, o)
         if e.quest == e.text then e.quest = nil end
     elseif TURNING_IN[a] then e.text = "Turn in " .. questName(q, step)
     elseif ACCEPTING[a] then e.text = "Accept " .. questName(q, step)
+    elseif step.homeInn then e.text = step.title
     else e.text = (G.ACTION_LABEL[a] or a) .. " " .. G.StepTitle(step) end
     -- an objective with its live count says it all, and every line stays alike (the wiki's remarks are a click away);
     -- the step on screen also shows the game's own instructions, which may name a second half ("smash them at a forge")
