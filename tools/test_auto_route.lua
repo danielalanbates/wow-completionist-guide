@@ -843,5 +843,30 @@ do
     t("follow: no errors", #errs == 0, errs[1])
 end
 
+-- Owner, 2026-12-03 (Traditions of the Bluff): four things to buy from vendors, nearest first, then take them to the spot
+do
+    for k in pairs(LOG) do LOG[k] = nil end
+    BAGS = {}
+    local realObjs, realName = C_QuestLog.GetQuestObjectives, C_Item.GetItemNameByID
+    local done1 = false
+    C_QuestLog.GetQuestObjectives = function() return { { type = "item", text = "Prepared Incense: 0/1", numFulfilled = 0, numRequired = 1, finished = done1 }, { type = "object", text = "Spread incense: 0/1", finished = false } } end
+    C_Item.GetItemNameByID = function(id) return ({ [1] = "Herbs", [2] = "Cedar" })[id] or ("item " .. id) end
+    NS.QuestParts = { [97485] = "1,2,1429,90.0,90.0,1429,53.0,87.8;2,2,1429,41.0,60.0,1429,53.0,87.8" }
+    LOG[97485] = "log"
+    local step = { action = "C", qid = { 97485 }, title = "Traditions", key = "k97485", coords = { { x = 0.53, y = 0.878 } }, zone = 1429, qo = "1", index = 1 }
+    local s = P.Shown(step)
+    t("vendors: buy from the nearest vendor first", s.title == "Buy Cedar: 0/1" and math.abs(s.coords[1].x - 0.41) < 1e-9, s.title)
+    t("vendors: no kill symbol", not P.IsKillStep(s))
+    BAGS[2] = 1
+    t("vendors: then the next one", P.Shown(step).title == "Buy Herbs: 0/1", P.Shown(step).title)
+    BAGS[1] = 1
+    s = P.Shown(step)
+    t("vendors: then take them to the spot", s.title == "Take your items here - Prepared Incense: 0/1" and not s.item and math.abs(s.coords[1].x - 0.53) < 1e-9, s.title)
+    done1, BAGS = true, {}
+    t("vendors: used up -> not sent shopping again", P.Shown(step) == step, P.Shown(step).title)
+    NS.QuestParts, C_QuestLog.GetQuestObjectives, C_Item.GetItemNameByID = nil, realObjs, realName
+    LOG[97485] = nil
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
