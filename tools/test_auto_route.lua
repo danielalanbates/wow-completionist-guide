@@ -843,6 +843,42 @@ do
     t("follow: no errors", #errs == 0, errs[1])
 end
 
+-- Owner, 2026-12-03 (Thunderhorn Cleansing): standing on one quest's spot while sent to a far one - with the home
+-- (hearthstone) near the far one
+do
+    for k in pairs(LOG) do LOG[k] = nil end
+    LEVEL = 10 BAGS = {}
+    NS.db.char = {}
+    NS.Account.me.stepDone, NS.Account.me.stepSkipped, NS.Account.me.stepMeta = {}, {}, {}
+    NS.db.char.done, NS.db.char.skipped = NS.Account.me.done, NS.Account.me.skipped
+    local keep = {}
+    for _, id in ipairs(G.list) do keep[#keep + 1] = id end
+    G.Register({ id = "t:hearthpick", name = "Hearth pick", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 20, text = table.concat({
+        "A Town|QID|8001|M|20.0,80.0|Z|1429; Elwynn Forest|", "C Town|QID|8001|M|20.0,80.0|Z|1429; Elwynn Forest|", "T Town|QID|8001|M|20.0,80.0|Z|1429; Elwynn Forest|",
+        "A Well|QID|8002|M|80.0,20.0|Z|1429; Elwynn Forest|", "C Well|QID|8002|M|80.0,20.0|Z|1429; Elwynn Forest|", "T Well|QID|8002|M|80.0,20.0|Z|1429; Elwynn Forest|",
+    }, "\n") })
+    for i = #G.list, 1, -1 do if G.list[i] ~= "t:hearthpick" then table.remove(G.list, i) end end
+    A.Invalidate()
+    LOG[8001], LOG[8002] = "log", "log"
+    local home = { PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy }
+    local function stand(x, y) PLAYER.x, PLAYER.y = x, y PLAYER.wx, PLAYER.wy = z2w(x, y, 1429) NS.Router.Invalidate() end
+    local wx, wy, inst = z2w(0.20, 0.80, 1429)
+    NS.db.char.bind = { wx = wx, wy = wy, inst = inst, map = 1429, name = "Town Inn" }
+    stand(0.20, 0.80)
+    A.Start("quests")
+    t("hearth: starts with the town quest", P.current and P.current.qid[1] == 8001, P.current and P.current.title)
+    stand(0.80, 0.21)
+    A.lastRepick = nil
+    P.FollowPlayer(1000)
+    t("hearth: standing on the other quest's spot switches to it, home in town or not", P.current and P.current.qid[1] == 8002, P.current and (P.current.action .. " " .. P.current.title))
+    NS.db.char.bind = nil
+    PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy = home[1], home[2], home[3], home[4]
+    for i = #G.list, 1, -1 do table.remove(G.list, i) end
+    for i, id in ipairs(keep) do G.list[i] = id end
+    A.Invalidate()
+    t("hearth: no errors", #errs == 0, errs[1])
+end
+
 -- Owner, 2026-12-03 (Traditions of the Bluff): four things to buy from vendors, nearest first, then take them to the spot
 do
     for k in pairs(LOG) do LOG[k] = nil end
