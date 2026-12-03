@@ -9,7 +9,9 @@ row per run into `runs`, one per failing guide into `failures`. Chart of record 
 import re, sqlite3, sys
 from pathlib import Path
 
-WOW = Path("/Volumes/EXTERNAL/Video Games/Mac/World of Warcraft")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wowdir  # noqa: E402
+WOW = wowdir.find()
 FLAVORS = ["_retail_", "_classic_", "_classic_era_", "_anniversary_"]
 DB = Path(__file__).resolve().parent.parent / "docs" / "verification.sqlite"
 

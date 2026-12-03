@@ -15,7 +15,9 @@ a human plays a handful of guides, not four thousand.
 import re, sys
 from pathlib import Path
 
-WOW = Path("/Volumes/EXTERNAL/Video Games/Mac/World of Warcraft")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wowdir  # noqa: E402
+WOW = wowdir.find()
 FLAVORS = ["_retail_", "_classic_", "_classic_era_", "_anniversary_"]
 THRESHOLD = 50
 
