@@ -801,6 +801,13 @@ local function turnInStep(g, q)
     return c
 end
 
+-- a step's world point on this continent (nil: none, or only the middle of a zone)
+local function pointOf(s, inst)
+    if not s or not (s.coords or s.zone) then return nil end
+    local ok, wx, wy, wi = pcall(NS.Router.StepWorld, s)
+    if ok and wx and wi == inst and s._locSource ~= "zone" then return { wx, wy } end
+end
+
 -- `upcoming` with the turn-ins that should be done now in front, nearest first
 function A.TurnInsFirst(upcoming)
     P = P or NS.Progress
@@ -825,10 +832,9 @@ function A.TurnInsFirst(upcoming)
             end
         end
     end
-    if #ready == 0 then A.plan = nil return upcoming end
     table.sort(ready, function(a, b) if a.d ~= b.d then return a.d < b.d end return a.q < b.q end)
-    -- far turn-ins wait while there is work out here, unless going back saves travel (A.Plan)
-    local plan = ready[#ready].d > A.TURNIN_YARDS and A.Plan(g) or { goBack = true, field = {} }
+    -- far turn-ins and town work wait while there is work out here, unless going back saves travel (A.Plan)
+    local plan = A.Plan(g)
     A.plan = plan
     if plan.goBack and plan.saves then
         local key = math.floor(plan.saves / 100)
@@ -849,11 +855,14 @@ function A.TurnInsFirst(upcoming)
     for _, s in ipairs(upcoming) do
         local q = s.qid and s.qid[1]
         if TURNIN[s.action] and q and taken[q] then
-        elseif not plan.goBack and TURNIN[s.action] and q and U.IsOnQuest(q) and (yards(s) or 0) > A.TURNIN_YARDS then
+        elseif not plan.goBack and q and ((TURNIN[s.action] and U.IsOnQuest(q)) or A.IsTownStep(s, pointOf(s, pinst), pinst))
+            and (yards(s) or math.huge) > A.TURNIN_YARDS then
             waiting[#waiting + 1] = s             -- after the work out here
         else rest[#rest + 1] = s end
     end
     for _, s in ipairs(rest) do out[#out + 1] = s end
+    -- only town left in this pick while the field has work: leave it, a new pick (A.PickPool) follows
+    if #out == 0 and not plan.goBack and #plan.field > 0 then return {} end
     for _, s in ipairs(waiting) do out[#out + 1] = s end
     return out
 end
@@ -1036,23 +1045,37 @@ function A.Tour(start, points, finish)
 end
 
 local followUps = setmetatable({}, { __mode = "k" })      -- pool -> { [prerequisite] = { unit, ... } }
-local function pointOf(s, inst)
-    if not s or not (s.coords or s.zone) then return nil end
-    local ok, wx, wy, wi = pcall(NS.Router.StepWorld, s)
-    if ok and wx and wi == inst and s._locSource ~= "zone" then return { wx, wy } end
+
+-- Town: a capital city, or right by the home spot.  Work there is not "out here" (owner, 2026-12-03: still sent back
+-- to Thunder Bluff for its quests while the ones outside were open).
+A.CITY_MAPS = { [84] = true, [85] = true, [87] = true, [88] = true, [89] = true, [90] = true, [103] = true, [110] = true,
+    [111] = true, [125] = true, [627] = true, [1453] = true, [1454] = true, [1455] = true, [1456] = true, [1457] = true,
+    [1458] = true, [1670] = true, [1947] = true, [1954] = true, [1955] = true, [2112] = true, [2339] = true }
+A.HOME_YARDS = 200
+function A.IsTownStep(s, at, inst)
+    if s and A.CITY_MAPS[s.zone] then return true end
+    if not at then return false end
+    local hx, hy, hi = NS.TravelGraph.HearthWorld()
+    return hx ~= nil and hi == inst and math.sqrt((at[1] - hx) ^ 2 + (at[2] - hy) ^ 2) <= A.HOME_YARDS
+end
+-- while there are quests to do out here (and going back does not pay), the hearthstone is not suggested
+function A.HoldHearth()
+    local g = P and P.guide
+    return g and g.auto == "Quests" and A.plan and not A.plan.goBack and #A.plan.field > 0 or false
 end
 
--- { field = { unit... } (log quests with objectives open here), goBack, hub = {x,y}, saves = yards }
+-- { field = { unit... } (log quests with objectives open outside town), goBack, hub = {x,y}, saves = yards }
 function A.Plan(g)
     P = P or NS.Progress
     local _, _, _, inst, px, py = U.PlayerPos()
     local plan = { field = {}, goBack = true }
     if not px then return plan end
     local me = { px, py }
+    if A.CITY_MAPS[(U.PlayerPos())] then return plan end      -- in town: do what is here
     local pool = A.AddLogQuests(A.Pool("Quests"))
     turnInStep(g, 0)                       -- builds the quest index
     local idx = unitIndex[pool]
-    local fieldPts, ready = {}, {}
+    local fieldPts, ready, town = {}, {}, {}
     for _, q in ipairs(U.LogQuests()) do
         local _, complete = U.QuestLogState(q)
         if not (NS.Skip and NS.Skip.IsRemoved(q)) then
@@ -1064,16 +1087,18 @@ function A.Plan(g)
                 if u and A.Offer(u) then
                     local st = A.UnitState(u)
                     local at = type(st) == "table" and not TURNIN[st.action] and pointOf(st, inst)
-                    if at then plan.field[#plan.field + 1] = u fieldPts[#fieldPts + 1] = at end
+                    if at and A.IsTownStep(st, at, inst) then town[#town + 1] = at
+                    elseif at then plan.field[#plan.field + 1] = u fieldPts[#fieldPts + 1] = at end
                 end
             end
         end
     end
     if #fieldPts == 0 then return plan end          -- nothing left out here: go
-    if #ready == 0 then plan.goBack = false return plan end
+    if #ready == 0 and #town == 0 then plan.goBack = false return plan end
     -- town: where the nearest ready turn-in is, with the turn-ins around it
     local hub, hd
     for _, r in ipairs(ready) do local d = gap(me, r.at) if not hd or d < hd then hub, hd = r.at, d end end
+    for _, at in ipairs(town) do local d = gap(me, at) if not hd or d < hd then hub, hd = at, d end end
     plan.hub = hub
     if hd <= A.TOWN_YARDS then return plan end      -- already there
     -- what town has to give: quests offered around it, and the follow-ups of what is handed in there

@@ -788,5 +788,6 @@ Compared in walking yards (nearest-neighbour tour + 2-opt, straight lines):
 Town = the nearest ready turn-in. "What town offers" = quests given within 250 yd of it and follow-ups of the turn-ins
 there (at most 15). Going back needs to save at least 300 yd and 10 percent. With nothing new there it never wins. While
 finishing first, far turn-ins wait behind the field work and a new pick is made among the log's open quests only.
-Not modelled: hearthstone (used by the arrow only), bag space, quest log room, XP and level unlocks, terrain.
+Town also means a capital city or within 200 yd of the home spot: work there waits like a turn-in, and while field work
+is open the arrow does not suggest the hearthstone.  Not modelled: hearthstone, bag space, quest log room, XP and level unlocks, terrain.
 

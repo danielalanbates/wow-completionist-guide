@@ -264,7 +264,10 @@ function R.CurrentPath(force)
     if not force and cache.step == step and (now - cache.at < 3 or not moved) and (now - cache.at < 20) then
         return cache.path, target
     end
-    local ok, path = pcall(TG.FindPath, wx, wy, inst, target.wx, target.wy, target.inst, {})
+    local opts = {}
+    -- quests still to do out here: no "use your Hearthstone" (Core/AutoRoute.lua HoldHearth)
+    if NS.Auto and NS.Auto.HoldHearth and NS.Auto.HoldHearth() then opts.hearth = false end
+    local ok, path = pcall(TG.FindPath, wx, wy, inst, target.wx, target.wy, target.inst, opts)
     if not ok then NS:Debug("FindPath error: " .. tostring(path)) path = nil end
     cache.step, cache.path, cache.at, cache.wx, cache.wy = step, path, now, wx, wy
     return path, target
