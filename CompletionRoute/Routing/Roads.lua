@@ -5,6 +5,8 @@
 -- learns the real way through a zone - around cliffs, over the right bridge, through the right gate -
 -- from play, with no hand authoring. tools/roads_from_trace.py turns the SavedVariables file into a
 -- Data/Roads_*.lua entry that can be shared with everyone.
+-- OFF by default (profile.routing.learnRoads) since 2026-12-02: recorded points make the graph large enough to lag the
+-- game.  Points already saved are kept, just not loaded into the graph.
 local ADDON, NS = ...
 local U = NS.Util
 local R = {}
@@ -62,7 +64,7 @@ local function tick(_, elapsed)
     acc = acc + elapsed
     if acc < 0.5 then return end
     acc = 0
-    if cfg().recordRoads == false or not NS.db then return end
+    if not NS.db or not cfg().learnRoads then return end
     if not onGround() then endSegment() return end
     local map, x, y, inst, wx, wy = U.PlayerPos()
     if not wx then endSegment() return end
@@ -104,12 +106,12 @@ function R.Command(rest)
     elseif rest == "rebuild" then
         endSegment() NS.TravelGraph.RebuildRoads() NS.Router.Invalidate()
         NS:Print(("Roads rebuilt: %d vertices in the graph."):format(NS.TravelGraph.roadCount or 0))
-    elseif rest == "off" then cfg().recordRoads = false NS:Print("Road recording off.")
-    elseif rest == "on" then cfg().recordRoads = true NS:Print("Road recording on.")
+    elseif rest == "off" then cfg().learnRoads = false NS.TravelGraph.RebuildRoads() NS.Router.Invalidate() NS:Print("Road recording off.")
+    elseif rest == "on" then cfg().learnRoads = true NS.TravelGraph.RebuildRoads() NS.Router.Invalidate() NS:Print("Road recording on. This costs memory and speed as it grows.")
     else
         local segs, pts = R.Stats()
         NS:Print(("Roads: recording %s. %d recorded segments / %d points on this account; %d road vertices in the graph (authored + recorded)."):format(
-            cfg().recordRoads == false and "OFF" or "on", segs, pts, NS.TravelGraph.roadCount or 0))
+            cfg().learnRoads and "on" or "OFF", segs, pts, NS.TravelGraph.roadCount or 0))
         NS:Print("  /cr road rebuild | clear | on | off.  Share: python3 tools/roads_from_trace.py <SavedVariables/CompletionRoute.lua>")
     end
 end

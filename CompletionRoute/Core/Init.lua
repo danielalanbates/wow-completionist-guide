@@ -42,7 +42,7 @@ NS.defaults = {
                     -- "faction": every flight master your faction can use, discovered or not (the old default).
                     taxiPolicy = "known",
                     preferTaxi = false,       -- comfort mode: favors flight paths when available
-                    roads = true, roadFactor = 1.0, recordRoads = true },
+                    roads = true, roadFactor = 1.0, learnRoads = false },
         beacon = { enabled = true, scale = 1.0, pins = true, targetButton = true, bounce = true, icon = "action",
                    highlightTaxi = true },   -- mark where to fly on the flight map / taxi frame
         accountWide = false,     -- legacy mirror of scope ~= "char"; kept so old saved variables still read
