@@ -28,6 +28,7 @@ Core\Progress.lua
 Core\Skip.lua
 Core\QuestAuto.lua
 Core\Contribute.lua
+Core\Community.lua
 Core\Farm.lua
 Core\Instances.lua
 Core\Recommend.lua
@@ -49,6 +50,7 @@ Data\Access.lua
 Data\Inns.lua
 Data\Farm_routes.lua
 Data\ZoneAliases.lua
+Data\Community.lua
 Data\Roads_ek.lua
 Data\Roads_kalimdor.lua
 Routing\CostModel.lua
