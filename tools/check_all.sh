@@ -17,6 +17,7 @@ step luajit tools/validate_toc.lua
 step luajit tools/test_load_all.lua
 step luajit tools/test_offline.lua
 step luajit tools/test_auto_route.lua
+step luajit tools/test_community.lua
 step luajit tools/test_doors.lua
 step python3 tools/test_package.py
 step python3 tools/test_contrib_gen.py

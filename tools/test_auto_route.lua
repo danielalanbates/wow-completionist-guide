@@ -590,5 +590,97 @@ do
     LOG[3001] = nil
 end
 
+-- the kill symbol: what counts as a kill, and only when close
+do
+    for k in pairs(LOG) do LOG[k] = nil end
+    local real = C_QuestLog.GetQuestObjectives
+    local objs
+    C_QuestLog.GetQuestObjectives = function() return objs end
+    LOG[4001] = "log"
+    objs = { { type = "monster", text = "Boar slain: 0/5", finished = false } }
+    t("kill: a creature objective", P.IsKillStep({ action = "C", qid = { 4001 } }))
+    t("kill: a kill step", P.IsKillStep({ action = "K" }))
+    t("kill: not a turn-in or an accept", not P.IsKillStep({ action = "T", qid = { 4001 } }) and not P.IsKillStep({ action = "A", qid = { 4001 } }))
+    objs = { { type = "item", text = "Stalker Claws: 0/6", finished = false } }
+    t("kill: not loot of unknown origin", not P.IsKillStep({ action = "C", qid = { 4001 } }))
+    NS.ObjKill = { [4001] = "1" }
+    t("kill: loot that comes off a creature", P.IsKillStep({ action = "C", qid = { 4001 } }))
+    t("kill: never a thing picked up from an object", not P.IsKillStep({ action = "C", qid = { 4001 }, note = "(location: community quest database spawn of object 1)" }))
+    objs = { { type = "item", text = "Stalker Claws: 6/6", finished = true } }
+    t("kill: not once the objective is done", not P.IsKillStep({ action = "C", qid = { 4001 } }))
+    NS.ObjKill = nil
+    objs = { { type = "monster", text = "Boar slain: 0/5", finished = false } }
+    local function rec(x)
+        P.current = { action = "C", title = "Boars", qid = { 4001 }, coords = { { x = x, y = 0.60 } }, zone = 1429 }
+        NS.Router.Invalidate()
+        return NS.Router.Recommendation()
+    end
+    t("kill: bones when close", rec(0.401).kill == true)
+    t("kill: the arrow while still far", not rec(0.80).kill)
+    C_QuestLog.GetQuestObjectives = real
+    P.current = nil
+end
+
+-- Owner, 2026-12-03: one turn-in done, more waiting, and the route went to a kill quest instead
+do
+    for k in pairs(LOG) do LOG[k] = nil end
+    LEVEL = 10
+    NS.db.char = {}
+    NS.Account.me.stepDone, NS.Account.me.stepSkipped, NS.Account.me.stepMeta = {}, {}, {}
+    NS.db.char.done, NS.db.char.skipped = NS.Account.me.done, NS.Account.me.skipped
+    local lines = {}
+    for i = 1, 3 do          -- three quests handed in at one camp; their objectives lie far off
+        local q = 5000 + i
+        lines[#lines + 1] = ("A Camp %d|QID|%d|M|40.0,60.0|Z|1429; Elwynn Forest|"):format(i, q)
+        lines[#lines + 1] = ("C Camp %d|QID|%d|M|90.0,90.0|Z|1429; Elwynn Forest|"):format(i, q)
+        lines[#lines + 1] = ("T Camp %d|QID|%d|M|40.%d,60.0|Z|1429; Elwynn Forest|"):format(i, q, i)
+    end
+    lines[#lines + 1] = "A Kill Things|QID|5009|M|40.0,60.0|Z|1429; Elwynn Forest|"
+    lines[#lines + 1] = "C Kill Things|QID|5009|M|47.0,60.0|Z|1429; Elwynn Forest|"
+    lines[#lines + 1] = "T Kill Things|QID|5009|M|40.0,60.0|Z|1429; Elwynn Forest|"
+    local keep = {}
+    for _, id in ipairs(G.list) do keep[#keep + 1] = id end
+    G.Register({ id = "t:turnins", name = "Turn-ins", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 20, text = table.concat(lines, "\n") })
+    for i = #G.list, 1, -1 do if G.list[i] ~= "t:turnins" then table.remove(G.list, i) end end
+    A.Invalidate()
+    for i = 1, 3 do LOG[5000 + i] = "complete" end
+    LOG[5009] = "log"
+    local logq = U.LogQuests
+    U.LogQuests = function() local o = {} for q in pairs(LOG) do o[#o + 1] = q end table.sort(o) return o end
+    A.SetBatch(true)
+    A.Start("quests")
+    local seen = {}
+    for _ = 1, 3 do
+        local s = P.current
+        seen[#seen + 1] = s and (s.action .. s.qid[1]) or "none"
+        if s and s.action == "T" then LOG[s.qid[1]] = nil DONE[s.qid[1]] = true P.Refresh() end
+    end
+    t("turn-ins: every ready quest is handed in before the kill quest",
+        table.concat(seen, ","):find("^T500[123],T500[123],T500[123]$") ~= nil, table.concat(seen, ","))
+    t("turn-ins: then the kill objective", P.current and P.current.action == "C" and P.current.qid[1] == 5009, P.current and P.current.title)
+    -- a quest our data does not have, ready to hand in, with the game's own marker
+    LOG[5555] = "complete"
+    C_QuestLog.GetQuestsOnMap = function() return { { questID = 5555, x = 0.401, y = 0.60 } } end
+    P.Refresh()
+    t("turn-ins: also a quest the data does not know, at the game's marker",
+        P.current and P.current.action == "T" and P.current.qid[1] == 5555 and P.current.coords ~= nil, P.current and P.current.title)
+    C_QuestLog.GetQuestsOnMap = nil LOG[5555] = nil
+    -- a stale tick on a turn-in still in the log does not hide it; forward moves past it
+    LOG[5009] = "complete"
+    P.Refresh()
+    local s = P.current
+    NS.Account.me.stepDone[P.guide.id] = NS.Account.me.stepDone[P.guide.id] or {}
+    NS.Account.me.stepDone[P.guide.id][s.key] = true
+    P.Refresh()
+    t("turn-ins: a stored tick does not hide a quest still in the log", P.current and P.current.qid[1] == 5009 and P.current.action == "T", P.current and P.current.title)
+    P.Forward()
+    t("turn-ins: forward moves past it", not (P.current and P.current.qid and P.current.qid[1] == 5009 and P.current.action == "T"), P.current and P.current.title)
+    A.SetBatch(false)
+    U.LogQuests = logq
+    for i = #G.list, 1, -1 do table.remove(G.list, i) end
+    for i, id in ipairs(keep) do G.list[i] = id end
+    t("turn-ins: no errors", #errs == 0, errs[1])
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

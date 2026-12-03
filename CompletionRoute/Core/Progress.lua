@@ -357,7 +357,9 @@ function P.IsDone(step)
     local k = step.key
     if k == nil then return false end   -- not a parsed guide step
     if charReopened()[k] then return false end
-    if charDone()[k] or charSkipped()[k] then return true end
+    if charSkipped()[k] then return true end
+    -- a stored tick on the turn-in of a quest still in the log is stale: nothing was handed in
+    if charDone()[k] and not ((step.action == "T" or step.action == "t") and P.OnOwnLog(step)) then return true end
     -- opt-in: a step another character already finished counts as done for this one - but never a step of a quest
     -- sitting in this character's own log
     if NS.Account and NS.Account.Enabled() and P.guide and not P.OnOwnLog(step) then
@@ -370,8 +372,10 @@ end
 function P.MarkDone(step, manual)
     if not (step and step.key) then return end
     charReopened()[step.key] = nil
-    charDone()[step.key] = true
-    if (step.action == "T" or step.action == "t") and step.qid and NS.Account then
+    local turnin = step.action == "T" or step.action == "t"
+    -- Complete / forward on a turn-in you have not handed in moves past it (a skip, so it does not come straight back)
+    if manual and turnin and P.OnOwnLog(step) then charSkipped()[step.key] = true else charDone()[step.key] = true end
+    if turnin and step.qid and NS.Account then
         -- never a quest still in the log: Complete / forward on its turn-in does not hand it in
         for _, q in ipairs(step.qid) do if not U.IsOnQuest(q) then NS.Account.RecordQuest(q) end end
     end
@@ -547,6 +551,32 @@ function P.StepObjective(q, step)
     for _, o in ipairs(found) do if not o.finished then return o end end
     if found[1] then return found[1] end
     return objs and (objs[tonumber(step.qo) or 0] or (#objs == 1 and objs[1])) or nil
+end
+
+-- Is the step something to kill?  A kill step; or an objective the game types as a creature ("monster"); or loot that
+-- comes off a creature (NS.ObjKill from Data/ObjSpots_<flavor>.lua, or the step's own note).  UI/Arrow.lua shows
+-- crossed bones when such a step is close (owner, 2026-12-03).
+function P.IsKillStep(s)
+    if not s then return false end
+    local a = s.action
+    if a == "K" then return true end
+    if not (a == "C" or a == "l") then return false end
+    local note = s.note or ""
+    if note:find("spawn of object", 1, true) then return false end
+    local q = s.qid and s.qid[1]
+    if q and U.IsOnQuest(q) then
+        local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+        local mine = P.StepObjective(q, s)
+        local off = NS.ObjKill and NS.ObjKill[q]
+        for i, o in ipairs(ok and type(objs) == "table" and objs or {}) do
+            if not o.finished and (not mine or o.text == mine.text) then
+                if o.type == "monster" then return true end
+                if o.type == "item" and ((off and ("," .. off .. ","):find("," .. i .. ",", 1, true))
+                    or note:find("spawn of npc", 1, true)) then return true end
+            end
+        end
+    end
+    return note:find("slain", 1, true) ~= nil or (s.title or ""):find("^Kill ") ~= nil
 end
 
 function P.CheckStep(step)
@@ -832,6 +862,7 @@ local function dataSpot(q)
     end
     if first then return first[1], first[2], first[3] end
 end
+P.QuestSpot = questSpot
 local function openObjectives(q)
     local out = {}
     local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
@@ -859,6 +890,7 @@ function P.StandIn(s)
     p.title = todo ~= "" and todo or ("Finish " .. quest)
     p.note = "Finish " .. quest .. " before turning it in."
     local map, x, y = questSpot(q, s.zone)
+    if not map and NS.Community and NS.Community.On() then map, x, y = NS.Community.Spot("C:" .. q .. ":0", "C") end
     if not map then map, x, y = dataSpot(q) end
     local c = p.coords and p.coords[1]
     if p.zone ~= map or (map and (not c or c.x ~= x or c.y ~= y)) then
@@ -1049,6 +1081,10 @@ function P.Refresh(force)
     if NS.Router and NS.db.profile.routing.enabled and NS.db.profile.routing.reorder then
         if oneAtATime then upcoming = NS.StepOrder.Nearest(upcoming, NS.Router, P.current) or upcoming
         else upcoming = NS.Router.OrderSteps(upcoming) or upcoming end
+    end
+    if NS.Auto and NS.Auto.TurnInsFirst then
+        local okT, ordered = pcall(NS.Auto.TurnInsFirst, upcoming)
+        if okT and ordered then upcoming = ordered elseif not okT then NS:Debug("turn-ins: " .. tostring(ordered)) end
     end
     P.order = upcoming
     local newcur = upcoming[1]

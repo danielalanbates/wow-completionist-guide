@@ -17,7 +17,8 @@ mkdir -p "$MACOS_DIR" "$RESOURCES_DIR"
 # 2. Compile Swift binary
 echo "Compiling Swift executable..."
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Library/Developer/CommandLineTools}"
-swiftc -O -target arm64-apple-macos14.0 -framework Cocoa -framework AppKit "$DIR/main.swift" -o "$MACOS_DIR/$APP_NAME"
+swiftc -O -target arm64-apple-macos14.0 -framework Cocoa -framework AppKit -framework ServiceManagement \
+    "$DIR/main.swift" "$DIR/Sync.swift" "$DIR/SyncView.swift" -o "$MACOS_DIR/$APP_NAME"
 
 # 3. Generate icon if not present
 if [ ! -f "$DIR/AppIcon.icns" ]; then
@@ -47,9 +48,9 @@ cat << 'EOF' > "$CONTENTS_DIR/Info.plist"
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.0.0-beta</string>
+    <string>2.1.0-beta</string>
     <key>CFBundleVersion</key>
-    <string>2</string>
+    <string>3</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>NSHighResolutionCapable</key>
@@ -62,14 +63,17 @@ cat << 'EOF' > "$CONTENTS_DIR/Info.plist"
 </plist>
 EOF
 
+codesign --force --sign - "$BUNDLE_DIR"          # ad-hoc: lets macOS keep the "open at login" choice
 echo "App bundle built at: $BUNDLE_DIR"
+
+[ "${1:-}" = "--no-install" ] && exit 0
 
 # 5. Install to /Applications
 DEST="/Applications/$APP_NAME.app"
 echo "Installing to $DEST..."
 # Keep exactly one live copy; earlier builds go to the archive folder, never the trash.
 if [ -d "$DEST" ]; then
-    ARCHIVE="$HOME/Downloads/CompletionistGuide-work/archive/app"
+    ARCHIVE="${CR_APP_ARCHIVE:-/Users/Shared/cg-archive/app}"
     mkdir -p "$ARCHIVE"
     mv "$DEST" "$ARCHIVE/$APP_NAME-$(date +%Y%m%d-%H%M%S).app"
 fi

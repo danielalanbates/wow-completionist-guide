@@ -1,5 +1,11 @@
 # Handoff for the next AI (written 2026-11-10, 16:30 Pacific)
 
+**2026-12-03 later:** automatic loop built (docs/AUTO_UPDATE.md): `Core/Community.lua`, the app's `Sync.swift` /
+`SyncView.swift`, server in the data repository (`server/`, live). Also: crossed bones on the arrow near kill
+objectives; ready turn-ins come before anything else (`AutoRoute.TurnInsFirst`). Not confirmed in game. Never publish a
+release without the owner's word. The owner reports bugs while playing: replay offline, fix, test, rsync the changed
+files into the clients (leave RouteOrder alone while a bake runs), tell him whether /reload or a restart is needed.
+
 **2026-12-03 (owner playing Forever, Solcus Twelve):** reported "Accept Thunderhorn Totem" with its prerequisite still
 in the log, and objectives not checked first. Fixed on master (PRs #49-#52 merged locally): PRE needs the turn-in
 (QuestAuto sets `Cond.preOnLog` to still see what an open NPC window offers); `Progress.StandIn` replaces a turn-in with
