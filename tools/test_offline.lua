@@ -518,8 +518,39 @@ end
 NS.db.profile.beacon.enabled = false
 NS.Beacon.RescanPlates()
 NS.db.profile.beacon.enabled = true
-NS.Beacon.UpdateTargetButton()
-assert(NS.Beacon.targetButton.targetName == "Guard Thomas", "target button macro name = " .. tostring(NS.Beacon.targetButton.targetName))
+-- raid symbols instead of the target button
+do
+    assert(not NS.Beacon.targetButton and not NS.Beacon.UpdateTargetButton, "the target button is gone")
+    local set, marks, raid = {}, {}, false
+    local guids = { target = "Creature-1", mouseover = "Creature-2" }
+    SetRaidTarget = function(u, i) set[#set + 1] = u .. "=" .. i marks[u] = i end
+    GetRaidTargetIndex = function(u) return marks[u] end
+    UnitGUID = function(u) return guids[u] end
+    UnitExists = function(u) return guids[u] ~= nil end
+    UnitIsPlayer = function() return false end
+    UnitIsDead = function() return false end
+    IsInRaid = function() return raid end
+    UnitName = function() return "Guard Thomas" end
+    NS.Beacon.RescanPlates()      -- refreshes the wanted names (the current step's NPC)
+    assert(NS.Beacon.MarkingOn(), "marking is on unless unticked")
+    assert(NS.Beacon.MarkUnit("target") and #set == 1, "the step's NPC gets a symbol")
+    assert(NS.Beacon.MarkUnit("target") == nil and #set == 1, "a marked unit is left alone")
+    local second = NS.Beacon.MarkUnit("mouseover")
+    assert(second and marks.mouseover ~= marks.target, "a second NPC gets a different symbol")
+    marks.target = nil
+    raid = true
+    assert(NS.Beacon.MarkUnit("target") == nil, "never in a raid")
+    raid = false
+    NS.Beacon.SetMarking(false)
+    assert(NS.Beacon.MarkUnit("target") == nil, "unticked: no symbols")
+    NS.Beacon.SetMarking(true)
+    UnitName = function() return "Somebody Else" end
+    marks.target = nil
+    assert(NS.Beacon.MarkUnit("target") == nil, "only the step's NPCs")
+    print("raid symbols OK: wanted units marked, others and raids left alone")
+    SetRaidTarget, GetRaidTargetIndex, UnitGUID, UnitIsPlayer, UnitIsDead, IsInRaid = nil, nil, nil, nil, nil, nil
+    UnitExists = function(u) return u == "target" end
+end
 UnitName = function() return "Tester" end
 -- the over-head icon must come from the game's own art, and follow the step's action
 do
