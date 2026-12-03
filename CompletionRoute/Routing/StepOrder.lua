@@ -477,6 +477,47 @@ end
 
 -- One-shot: the window `steps` in baseline order -> reordered list (or `steps` itself when nothing beats it by the
 -- margin).  opts = { after = step following the window, budget = ms, logStart, logCap }.
+-- One step at a time (category routes, owner 2026-12-02): the nearest step that may be done now, in straight-line
+-- yards, moved to the front.  No travel-graph searches and nothing planned ahead, so it costs next to nothing.  `keep`
+-- (the step on screen) stays unless another is clearly closer, so the arrow does not flip between two spots.
+SO.KEEP_FRAC, SO.KEEP_YARDS = 1.25, 20
+local FAR_INST, NO_SPOT = 1e7, 1e8
+function SO.Nearest(steps, router, keep)
+    if not steps or #steps < 2 then return steps end
+    local map, _, _, inst, wx, wy = U.PlayerPos()
+    if not wx then return steps end
+    local function yards(s)
+        local near = router.NearestCoord(s)
+        local x, y, i
+        if near then x, y, i = near.wx, near.wy, near.inst
+        else
+            x, y, i = router.StepWorld(s)
+            -- the middle of the zone the player is already in says nothing about where the step is
+            if x and s._locSource == "zone" and s.zone == map then return NO_SPOT end
+        end
+        if not x then return NO_SPOT end
+        if i ~= inst then return FAR_INST end
+        return math.sqrt((x - wx) ^ 2 + (y - wy) ^ 2)
+    end
+    local before = buildConstraints(steps)
+    local best, bd, ki, kd
+    for j = 1, #steps do
+        local open = true
+        for i = 1, #steps do if before[i][j] then open = false break end end
+        if open then
+            local d = yards(steps[j])
+            if not bd or d < bd then best, bd = j, d end
+            if steps[j] == keep then ki, kd = j, d end
+        end
+    end
+    if not best then return steps end
+    if ki and kd <= bd * SO.KEEP_FRAC + SO.KEEP_YARDS then best = ki end
+    if best == 1 then return steps end
+    local out = { steps[best] }
+    for i = 1, #steps do if i ~= best then out[#out + 1] = steps[i] end end
+    return out
+end
+
 function SO.Order(steps, router, opts)
     if #steps <= 2 then return steps end
     opts = opts or {}

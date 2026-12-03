@@ -237,5 +237,47 @@ t("account + batch: the batch leaves out quests other characters did", not qs[90
 A.SetBatch(false) NS.Account.SetScope("char")
 t("no errors in Account scope", #errs == 0, errs[1])
 
+-- One step at a time (owner, 2026-12-02): the nearest step that may be done now, with no travel-graph searches.
+local function steps(lines)
+    local out = {}
+    for i, l in ipairs(lines) do out[i] = G.ParseLine(l, i) out[i].index = i out[i].guide = { id = "t:near" } end
+    return out
+end
+local near = steps({
+    "A Far|QID|801|M|70.0,60.0|Z|1429; Elwynn Forest|",
+    "A Near|QID|802|M|41.0,60.0|Z|1429; Elwynn Forest|",
+    "C Far|QID|801|M|40.0,60.0|Z|1429; Elwynn Forest|",       -- at the player's feet, but its quest is not taken yet
+    "T Near|QID|802|M|41.0,60.0|Z|1429; Elwynn Forest|",
+})
+local fp, searches = NS.TravelGraph.FindPath, 0
+NS.TravelGraph.FindPath = function(...) searches = searches + 1 return fp(...) end
+local o = NS.StepOrder.Nearest(near, NS.Router)
+t("nearest: the closest step that may be done now comes first", o[1] == near[2], o[1].action .. " " .. o[1].title)
+t("nearest: an objective never comes before its accept, however close", o[1] ~= near[3])
+t("nearest: every step stays in the list", #o == #near)
+local two = steps({ "A One|QID|811|M|41.0,60.0|Z|1429; Elwynn Forest|", "A Two|QID|812|M|41.2,60.0|Z|1429; Elwynn Forest|" })
+t("nearest: the step on screen is kept when another is barely closer", NS.StepOrder.Nearest(two, NS.Router, two[2])[1] == two[2])
+t("nearest: a clearly closer step replaces it", NS.StepOrder.Nearest(near, NS.Router, near[1])[1] == near[2])
+t("nearest: no path searches", searches == 0, searches)
+NS.TravelGraph.FindPath = fp
+
+-- a batch takes the nearest quests of the zone, not the first ones in data order
+local lines = {}
+for i = 1, 20 do          -- 821..840: data order runs from the far end towards the player
+    local x = 80 - i * 2
+    lines[#lines + 1] = ("A Q%d|QID|%d|M|%.1f,60.0|Z|1429; Elwynn Forest|"):format(i, 820 + i, x)
+    lines[#lines + 1] = ("T Q%d|QID|%d|M|%.1f,60.0|Z|1429; Elwynn Forest|"):format(i, 820 + i, x)
+end
+local pool = {}
+for i = 1, 20 do
+    local u = { key = "q" .. i, cat = "Quests", q = 820 + i, pre = {}, steps = steps({ lines[2 * i - 1], lines[2 * i] }) }
+    pool[#pool + 1] = u
+end
+local batch = A.MakeBatch(pool, pool[20], pool[20].steps[1])
+local got = {}
+for _, u in ipairs(batch.batch or {}) do got[u.q] = true end
+t("batch: capped", #(batch.batch or {}) == A.BATCH_MAX, #(batch.batch or {}))
+t("batch: the nearest quests are in, the farthest out", got[840] and got[839] and not got[821] and not got[822])
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

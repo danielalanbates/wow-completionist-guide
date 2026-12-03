@@ -889,10 +889,14 @@ function P.Refresh(force)
         if changed and not fresh and P.guide then P.TouchRecent(P.guide.id, #P.steps) end
     end
     -- 2) let optimizer order the upcoming window
+    -- Category routes (all but Dungeons, whose order is part of the run) take one step at a time: the nearest one that
+    -- may be done now.  Chosen routes keep the planned window.
     local window = NS.db.profile.routing.window or 10
-    local upcoming = P.Pending(window + 5)
+    local oneAtATime = P.guide.auto and P.guide.auto ~= "Dungeons" and NS.StepOrder and NS.StepOrder.Nearest
+    local upcoming = P.Pending(oneAtATime and 200 or window + 5)
     if NS.Router and NS.db.profile.routing.enabled and NS.db.profile.routing.reorder then
-        upcoming = NS.Router.OrderSteps(upcoming) or upcoming
+        if oneAtATime then upcoming = NS.StepOrder.Nearest(upcoming, NS.Router, P.current) or upcoming
+        else upcoming = NS.Router.OrderSteps(upcoming) or upcoming end
     end
     P.order = upcoming
     local newcur = upcoming[1]
