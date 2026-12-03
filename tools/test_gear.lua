@@ -95,5 +95,28 @@ i, how, v = IS.PickReward({ { link = "mail_up", usable = true, count = 1 }, { li
 t("reward: vendor value counts the stack, and an unusable item can be the valuable one", i == 2 and v == 150, v)
 t("reward: unknown item -> wait", pick("leather_up", "nosuch") == nil)
 
+-- WoW Forever: equal item levels are common; the better stats win, equal stats do not (owner, 2026-12-03: "still not
+-- auto equipping")
+ITEMS.worn_gun = { "INVTYPE_RANGEDRIGHT", 2, 3, 4 }
+ITEMS.better_gun = { "INVTYPE_RANGEDRIGHT", 2, 3, 4, 1, 1 }
+ITEMS.same_gun = { "INVTYPE_RANGEDRIGHT", 2, 3, 4, 1, 1 }
+C_Item.GetItemStats = function(link) return ({ worn_gun = { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 3 }, better_gun = { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 4 }, same_gun = { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 3 } })[link] or {} end
+WORN = { [18] = "worn_gun" }
+local slot, gain = AE.Upgrade({ link = "better_gun", loc = "INVTYPE_RANGEDRIGHT", class = 2, sub = 3, level = 4, bind = 1 }, true)
+t("tie: same item level, better damage -> an upgrade", slot == 18 and gain < 1, tostring(slot) .. " " .. tostring(gain))
+local no, why = AE.Upgrade({ link = "same_gun", loc = "INVTYPE_RANGEDRIGHT", class = 2, sub = 3, level = 4, bind = 1 }, true)
+t("tie: equal stats stay", no == nil and why:find("stats as good", 1, true) ~= nil, why)
+BAG, equipped, said = { "better_gun" }, {}, {}
+AE.Run() t("tie: auto equip does it and says why", equipped[1] == "better_gun@18" and said[1]:find("better stats", 1, true) ~= nil, said[1])
+AE.Run() t("tie: not asked again right away", #equipped == 1)
+local gt = GetTime
+GetTime = function() return 1000 end
+AE.Run() t("a failed equip is tried again later", #equipped == 2)
+GetTime = gt
+BAG = { "mail_up", "leather_boe" }
+local lines = AE.Report()
+t("why: says why each piece is not worn", lines[1]:find("not your armor type", 1, true) and lines[2]:find("bind", 1, true), table.concat(lines, " | "))
+t("why: kept for reading offline", NS.db.char.equipWhy and #NS.db.char.equipWhy.lines == 2)
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

@@ -539,7 +539,9 @@ function QA.OnComplete(evt)
             if pick then
                 remember(key)
                 safe(api("GetQuestReward"), pick)
-                if how == "upgrade" then
+                if how == "upgrade" and amount < 1 then
+                    NS:Print(("Auto turn-in: took %s, an upgrade (same item level, better stats)."):format(tostring(choices[pick].link)))
+                elseif how == "upgrade" then
                     NS:Print(("Auto turn-in: took %s, an upgrade (+%d item levels)."):format(tostring(choices[pick].link), amount))
                 else
                     NS:Print(("Auto turn-in: no upgrade, took %s, worth the most to a vendor (%s)."):format(
