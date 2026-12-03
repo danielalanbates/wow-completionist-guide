@@ -334,7 +334,7 @@ tbtn:Hide()
 B.targetButton = tbtn
 tbtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:AddLine("|cff3ec6ffCompletionRoute|r")
+    GameTooltip:AddLine("|cff3ec6ffCompletionist's Guide|r")
     GameTooltip:AddLine("Target: " .. (self.targetName or "?"), 1, 1, 1)
     GameTooltip:AddLine("Click to select it; a marker sits over its head when it is nearby.", 0.7, 0.7, 0.7, true)
     GameTooltip:Show()

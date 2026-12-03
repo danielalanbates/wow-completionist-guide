@@ -100,13 +100,13 @@ end
 -- title line, right to left: close, "..." (the rarely used things), Routes, the Contribute box and its word
 -- closing prints where the way back is, once a session: the window has no other button once it is hidden, and the
 -- owner does not type commands (UI/Options.lua puts "Show step window" and "Routes" on the addon's options page)
-local bClose = smallButton("x", 20, "Hide this window (a left click on the minimap button, or Options > AddOns > CompletionRoute, shows it again)", function()
+local bClose = smallButton("x", 20, "Hide this window (a left click on the minimap button, or Options > AddOns > Completionist's Guide, shows it again)", function()
     f:Hide()
     if not GF.closeHintShown then
         GF.closeHintShown = true
         local mm = NS.db and NS.db.profile.minimapButton ~= false
         NS:Print("Step window hidden. To show it again: " .. (mm and "left-click the minimap button, or " or "")
-            .. "Esc > Options > AddOns > CompletionRoute > Show step window (or type /cr). Picking a route shows it too.")
+            .. "Esc > Options > AddOns > Completionist's Guide > Show step window (or type /cr). Picking a guide shows it too.")
     end
 end)
 bClose:SetPoint("TOPRIGHT", -HG.edge, -6)
@@ -122,12 +122,12 @@ bMore:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 bMore:SetScript("OnClick", function(self) GF.ToggleMore(self) end)
 bMore:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText("Options: step order, options, character list, report a bug, start this route over", 1, 1, 1, 1, true)
+    GameTooltip:SetText("Options: step order, options, character list, report a bug, start this guide over", 1, 1, 1, 1, true)
     GameTooltip:Show()
 end)
 bMore:SetScript("OnLeave", function() GameTooltip:Hide() end)
 bMore:SetPoint("RIGHT", bClose, "LEFT", -HG.gap, 0)
-local bMenu = smallButton("Routes", 52, "Choose a route", function() NS.GuideMenu.Toggle() end)
+local bMenu = smallButton("Guides", 52, "Choose a guide", function() NS.GuideMenu.Toggle() end)
 bMenu:SetPoint("RIGHT", bMore, "LEFT", -HG.gap, 0)
 -- Contribute (Core/Contribute.lua): while ticked, the addon notes where steps are done to build the location database
 local cbContrib = CreateFrame("CheckButton", "CompletionRouteContributeCheck", f, "UICheckButtonTemplate")
@@ -173,7 +173,7 @@ stepText:SetJustifyH("RIGHT"); stepText:SetWordWrap(false); stepText:SetTextColo
 local titleText = f:CreateFontString(nil, "OVERLAY", U.Font("Title"))
 titleText:SetPoint("LEFT", f, "TOPLEFT", HG.left, -15); titleText:SetPoint("RIGHT", stepText, "LEFT", -HG.text, 0)
 titleText:SetJustifyH("LEFT"); titleText:SetWordWrap(false)
-titleText:SetText("|cff7ddf8fCompletion|r|cffffd200Route|r")
+titleText:SetText("|cff7ddf8fCompletionist's|r |cffffd200Guide|r")
 GF.titleText, GF.stepText = titleText, stepText
 local titleHit = CreateFrame("Frame", nil, f)
 titleHit:SetPoint("TOPLEFT", f, "TOPLEFT", 6, -5); titleHit:SetPoint("RIGHT", stepText, "RIGHT", 0, 0); titleHit:SetHeight(20)
@@ -315,7 +315,7 @@ grip:SetScript("OnUpdate", function() if grip.drag then gripApply() end end)
 local empty = f:CreateFontString(nil, "OVERLAY", U.Font("Body"))
 empty:SetPoint("TOPLEFT", L.side + 2, -(L.top + 6)); empty:SetWidth(GF.BASE_W - 2 * (L.side + 2))
 empty:SetJustifyH("LEFT"); empty:SetWordWrap(true); empty:Hide()
-local bRestart = smallButton("Start over", 96, "Clear this route's finished steps for this character and begin again at its first step", function() GF.StartOver() end)
+local bRestart = smallButton("Start over", 96, "Clear this guide's finished steps for this character and begin again at its first step", function() GF.StartOver() end)
 bRestart:SetHeight(22)
 bRestart:SetPoint("TOPLEFT", empty, "BOTTOMLEFT", 0, -8)
 bRestart:Hide()
@@ -353,7 +353,7 @@ card:SetScript("OnEnter", function(self)
     if s.qid then GameTooltip:AddLine("Quest ID: " .. table.concat(s.qid, ", "), 0.6, 0.6, 0.6) end
     if s.zone then GameTooltip:AddLine("Zone: " .. U.MapName(s.zone) .. (s.coords and (" " .. string.format("%.1f, %.1f", s.coords[1].x * 100, s.coords[1].y * 100)) or ""), 0.6, 0.6, 0.6) end
     if s.item then GameTooltip:AddLine("Uses item: " .. U.ItemName(s.item), 0.6, 1, 0.6) end
-    GameTooltip:AddLine("|cff888888Click for details, right-click to skip or to start the route over. Steps complete themselves; use the arrows to move by hand.|r", 1, 1, 1, true)
+    GameTooltip:AddLine("|cff888888Click for details, right-click to skip or to start the guide over. Steps complete themselves; use the arrows to move by hand.|r", 1, 1, 1, true)
     GameTooltip:Show()
 end)
 card:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -407,8 +407,8 @@ end
 
 function GF.Update()
     if not P.guide then
-        setTitle("|cff7ddf8fCompletion|r|cffffd200Route|r", "")
-        showEmpty("No route loaded.\nClick |cffffd200Routes|r above to pick one.", false)
+        setTitle("|cff7ddf8fCompletionist's|r |cffffd200Guide|r", "")
+        showEmpty("No guide loaded.\nClick |cffffd200Guides|r above to pick one.", false)
         bBack:Disable() bFwd:Disable()
         return
     end
@@ -437,12 +437,12 @@ function GF.Update()
     if not s then
         local applicable = #P.Pending(1)
         if done >= total and total > 0 then
-            showEmpty(("|cff00ff00Route complete|r - all %d steps done.\n|cffffd200Start over|r runs it again from the first step; |cffffd200Routes|r has the next one (|cff7ddf8fRecommended|r lists what fits you now)."):format(total), true)
+            showEmpty(("|cff00ff00Guide complete|r - all %d steps done.\n|cffffd200Start over|r runs it again from the first step; |cffffd200Guides|r has the next one (|cff7ddf8fRecommended|r lists what fits you now)."):format(total), true)
         elseif applicable == 0 then
-            showEmpty("No steps left in this route apply to you right now.\nThey may be for the other faction, another class, or a level you have passed.\n"
-                .. (marks and "|cffffd200Start over|r runs it again from the first step; " or "") .. "|cffffd200Routes|r has others (|cff7ddf8fRecommended|r lists what fits you now).", marks)
+            showEmpty("No steps left in this guide apply to you right now.\nThey may be for the other faction, another class, or a level you have passed.\n"
+                .. (marks and "|cffffd200Start over|r runs it again from the first step; " or "") .. "|cffffd200Guides|r has others (|cff7ddf8fRecommended|r lists what fits you now).", marks)
         else
-            showEmpty("Nothing to show for this route right now.\nClick |cffffd200Routes|r to pick another.", marks)
+            showEmpty("Nothing to show for this guide right now.\nClick |cffffd200Guides|r to pick another.", marks)
         end
         return
     end
@@ -623,7 +623,7 @@ local dSkip = smallButton("Skip", 50, "Skip this step (on an accept: the whole q
     if detail.step then local st = detail.step detail:Hide() NS.Skip.SkipStep(st) end
 end, detail)
 dSkip:SetPoint("LEFT", dDone, "RIGHT", 4, 0)
-local dSkipQ = smallButton("Skip quest", 76, "Skip this whole quest in every route (you are warned first if other quests need it). /cr unskip brings it back.", function()
+local dSkipQ = smallButton("Skip quest", 76, "Skip this whole quest in every guide (you are warned first if other quests need it). /cr unskip brings it back.", function()
     local st = detail.step
     if st and st.qid then detail:Hide() NS.Skip.SkipQuest(st.qid[1]) end
 end, detail)
@@ -675,7 +675,7 @@ function GF.ShowDetail(step)
     end
     if step.zone then
         lines[#lines + 1] = ("|cff7ddf8fWhere:|r %s%s"):format(U.MapName(step.zone),
-            step.coords and (" " .. string.format("%.1f, %.1f", step.coords[1].x * 100, step.coords[1].y * 100)) or " (no exact spot in this route)")
+            step.coords and (" " .. string.format("%.1f, %.1f", step.coords[1].x * 100, step.coords[1].y * 100)) or " (no exact spot in this guide)")
     end
     local secs = NS.Router and NS.Router.TravelSecondsFromPlayer(step)
     if secs then
@@ -731,11 +731,11 @@ end
 local menu = popup("CompletionRouteStepMenu", 5)
 GF.stepMenu = menu
 menu.skipStep = menu.Add("Skip this step", "Skip this step. On the accept of a quest you do not have, that skips the quest (its objectives and turn-in go too); you are warned first when other quests need it", function(st) if st then NS.Skip.SkipStep(st) end end)
-menu.skipQuest = menu.Add("Skip this quest", "Drop the whole quest from every route; quests that need it are listed before anything changes", function(st)
+menu.skipQuest = menu.Add("Skip this quest", "Drop the whole quest from every guide; quests that need it are listed before anything changes", function(st)
     if st and st.qid then NS.Skip.SkipQuest(st.qid[1]) end
 end)
 menu.details = menu.Add("Details", "Everything known about this step", function(st) if st then GF.ShowDetail(st) end end)
-menu.startOver = menu.Add("Start over", "Clear this route's finished steps for this character and begin again at its first step (asks first)", function() GF.StartOver() end)
+menu.startOver = menu.Add("Start over", "Clear this guide's finished steps for this character and begin again at its first step (asks first)", function() GF.StartOver() end)
 menu.close = menu.Add("Cancel", "Close this menu", function() end)
 function GF.ShowStepMenu(step, anchor)
     if not step then return end
@@ -750,7 +750,7 @@ end
 local more = popup("CompletionRouteMoreMenu", 6)
 GF.moreMenu = more
 local function reorderText() return "Reorder steps: " .. ((NS.db and NS.db.profile.routing.reorder) and "ON" or "OFF") end
-more.reorder = more.Add("Reorder steps", "The route optimizer reorders the next steps by travel time. Click to turn it on or off.", function()
+more.reorder = more.Add("Reorder steps", "The step optimizer reorders the next steps by travel time. Click to turn it on or off.", function()
     NS.db.profile.routing.reorder = not NS.db.profile.routing.reorder
     NS:Print("Step reordering " .. (NS.db.profile.routing.reorder and "ON" or "OFF"))
     P.Refresh()
@@ -759,8 +759,8 @@ more.options = more.Add("Options", "Open the options", function() NS.Options.Ope
 more.characters = more.Add("Character list", "Your characters the addon knows, and whether each one's progress is synced", function()
     if NS.Characters then NS.Characters.Show() end
 end)
-more.report = more.Add("Report a bug", "Save a bug report: route, step, position, travel route and recent log", function() NS.BugReport.FromButton() end)
-more.startOver = more.Add("Start over", "Clear this route's finished steps for this character and begin again at its first step (asks first unless the route is finished)", function() GF.StartOver() end)
+more.report = more.Add("Report a bug", "Save a bug report: guide, step, position, travel path and recent log", function() NS.BugReport.FromButton() end)
+more.startOver = more.Add("Start over", "Clear this guide's finished steps for this character and begin again at its first step (asks first unless the guide is finished)", function() GF.StartOver() end)
 more.close = more.Add("Cancel", "Close this menu", function() end)
 function GF.ToggleMore(anchor)
     if more.open then more.open = false more:Hide() return end
@@ -799,7 +799,7 @@ confirm.yes = smallButton("Start over", 100, "Clear the finished steps and go ba
     if id and P.guide and P.guide.id == id then P.StartOver() end
 end, confirm)
 confirm.yes:SetHeight(22); confirm.yes:SetPoint("BOTTOMLEFT", 14, 12)
-confirm.no = smallButton("Cancel", 80, "Keep the route as it is", function() confirm:Hide() end, confirm)
+confirm.no = smallButton("Cancel", 80, "Keep the guide as it is", function() confirm:Hide() end, confirm)
 confirm.no:SetHeight(22); confirm.no:SetPoint("LEFT", confirm.yes, "RIGHT", 6, 0)
 function GF.StartOver()
     if not P.guide then return end

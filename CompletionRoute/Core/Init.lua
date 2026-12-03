@@ -110,7 +110,7 @@ end)
 -- ---------------------------------------------------------------------------
 -- Output helpers
 -- ---------------------------------------------------------------------------
-local PREFIX = "|cff7ddf8fCompletion|r|cffffd200Route|r: "
+local PREFIX = "|cff7ddf8fCompletionist's|r |cffffd200Guide|r: "
 function NS:Print(...) print(PREFIX .. strjoin(" ", tostringall(...))) end
 function NS:Debug(...) if self.db and self.db.profile.debug then print(PREFIX .. "|cff888888" .. strjoin(" ", tostringall(...)) .. "|r") end end
 function NS:Error(...) print(PREFIX .. "|cffff4040" .. strjoin(" ", tostringall(...)) .. "|r") end

@@ -142,7 +142,7 @@ local function row(i)
         if not c then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText((c.display or c.name or c.key or "?") .. (c.realm and (" - " .. c.realm) or ""), 1, 1, 1)
-        GameTooltip:AddLine(("%d finished steps in %d routes"):format(c.steps or 0, c.guides or 0), 0.8, 0.8, 0.8)
+        GameTooltip:AddLine(("%d finished steps in %d guides"):format(c.steps or 0, c.guides or 0), 0.8, 0.8, 0.8)
         if c.updated then GameTooltip:AddLine("Last synced: " .. tostring(c.updated), 0.6, 0.6, 0.6) end
         if c.faction then GameTooltip:AddLine(tostring(c.faction), 0.6, 0.6, 0.6) end
         GameTooltip:Show()
@@ -156,7 +156,7 @@ function C.Refresh()
     if not f then build() end
     local A = NS.Account
     if A and A.ScopeLabel then
-        f.scope:SetText(("Counting progress from: %s (%s). Change it with the buttons at the top of the Routes window.")
+        f.scope:SetText(("Counting progress from: %s (%s). Change it with the buttons at the top of the Guides window.")
             :format(A.ScopeLabel(), A.ScopeDetail and A.ScopeDetail() or ""))
     end
     local rows = C.Rows()

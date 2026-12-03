@@ -43,7 +43,7 @@ function P.MarkSets()
 end
 -- /cr marks: how the loaded guide's progress is stored, in words (for a beta report after a data update)
 function P.MarksReport()
-    if not (P.guide and P.steps) then return { "No route loaded." } end
+    if not (P.guide and P.steps) then return { "No guide loaded." } end
     local d, s, r = P.MarkSets()
     local have = {}
     for _, st in ipairs(P.baseSteps or P.steps) do if st.key then have[st.key] = true end end
@@ -58,12 +58,12 @@ function P.MarksReport()
     local out = { ("%s: %d done, %d skipped, %d stepped back to, stored by step key (version %d)."):format(P.guide.name or P.guide.id, nd, ns, nr,
         G.KEY_VERSION) }
     if gd + gs > 0 then
-        out[#out + 1] = ("%d mark%s to steps this version of the route no longer has; %s nowhere."):format(gd + gs,
+        out[#out + 1] = ("%d mark%s to steps this version of the guide no longer has; %s nowhere."):format(gd + gs,
             gd + gs == 1 and " belongs" or "s belong", gd + gs == 1 and "it counts" or "they count")
     end
     local meta = NS.Account and NS.Account.me and NS.Account.me.stepMeta and NS.Account.me.stepMeta[P.guide.id]
     if meta and meta.stale then
-        out[#out + 1] = ("Not carried over from the previous release: %d mark%s. The route has changed since they were made (it is shorter than they reach)."):format(
+        out[#out + 1] = ("Not carried over from the previous release: %d mark%s. The guide has changed since they were made (it is shorter than they reach)."):format(
             meta.lost or 0, (meta.lost or 0) == 1 and "" or "s")
     elseif meta and (meta.mig or 0) > 0 then
         out[#out + 1] = ("Carried over from the previous release (by step position): %d mark%s%s."):format(meta.mig, meta.mig == 1 and "" or "s",
@@ -72,9 +72,9 @@ function P.MarksReport()
         out[#out + 1] = ("Not carried over from the previous release: %d mark%s (no matching step, or on a quest this character has not completed)."):format(
             meta.lost, meta.lost == 1 and "" or "s")
     elseif meta then
-        out[#out + 1] = "No marks from the previous release for this route."
+        out[#out + 1] = "No marks from the previous release for this guide."
     end
-    out[#out + 1] = "Route version (step key checksum): " .. tostring(G.GuideSum(P.guide.id))
+    out[#out + 1] = "Guide version (step key checksum): " .. tostring(G.GuideSum(P.guide.id))
     return out
 end
 
@@ -201,7 +201,7 @@ function P.ReadSteps(g, quiet)
     if g.type == "Gold" and not g.loop and not g.noCircuit and NS.db.profile.farm and NS.db.profile.farm.circuitizeGold then
         local ok, res, n = pcall(NS.Farm and NS.Farm.Circuitize, g)
         if ok and res then
-            if not quiet then NS:Print(("Gold route folded into a %d-stop circuit - just follow it, nothing to click."):format(n)) end
+            if not quiet then NS:Print(("Gold guide folded into a %d-stop circuit - just follow it, nothing to click."):format(n)) end
         else g.noCircuit = true NS:Debug("circuitize " .. tostring(g.id) .. ": " .. tostring(res or n)) end
     end
     return G.Steps(g.id)
@@ -217,7 +217,7 @@ end
 -- route shows a step).  A held route is remembered (CompletionRouteCharDB.held), so the login holds it again.
 function P.Load(id, opts)
     local g = G.registry[id]
-    if not g then NS:Error("Unknown route: " .. tostring(id)) return false end
+    if not g then NS:Error("Unknown guide: " .. tostring(id)) return false end
     local picked
     if opts and opts.picked ~= nil then picked = opts.picked and true or false else picked = not P.chainLoading end
     -- the player picked this route: any detour back to a parked route is over
@@ -256,7 +256,7 @@ function P.Load(id, opts)
     P.cursor = nil
     P.prefilled = nil   -- the refresh below ticks every step the client already reports as done (P.Prefill)
     if NS.StepOrder and NS.StepOrder.Reset then NS.StepOrder.Reset() end
-    NS:Print("Route: " .. G.DisplayName(g) .. " (" .. #P.steps .. " steps, from " .. (g.source or "?") .. ")"
+    NS:Print("Guide: " .. G.DisplayName(g) .. " (" .. #P.steps .. " steps, from " .. (g.source or "?") .. ")"
         .. ((cut or 0) > 0 and (", %d left out for skipped quests"):format(cut) or ""))
     -- Recent: a route the player picked goes to the top; one the chain walked into only keeps its step total current
     if picked then P.TouchRecent(id, #P.steps)
@@ -929,7 +929,7 @@ function P.Refresh(force)
             P.inAuto = true
             local ok, err = pcall(NS.Auto.Advance)
             P.inAuto = nil
-            if not ok then NS:Error("category route: " .. tostring(err)) end
+            if not ok then NS:Error("category guide: " .. tostring(err)) end
         end
         return
     end
@@ -939,7 +939,7 @@ function P.Refresh(force)
         if G.IsSideGuide(P.guide) then
             if P.finishedNotice ~= P.guide.id then
                 P.finishedNotice = P.guide.id
-                NS:Print("Route finished: " .. G.DisplayName(P.guide) .. ". Start over runs it again; Routes has the next one.")
+                NS:Print("Guide finished: " .. G.DisplayName(P.guide) .. ". Start over runs it again; Guides has the next one.")
             end
             return
         end
@@ -954,11 +954,11 @@ function P.Refresh(force)
                 local gate, n = parkGuide(g, true)
                 local name = g.name or g.id
                 if gate then
-                    NS:Print(("%s: nothing to do at your level; %d more step%s at level %d. Routes has others."):format(name, n, n == 1 and "" or "s", gate))
+                    NS:Print(("%s: nothing to do at your level; %d more step%s at level %d. Guides has others."):format(name, n, n == 1 and "" or "s", gate))
                 elseif P.VisibleDone() >= #P.steps then
-                    NS:Print("Route finished: " .. name .. ". Start over runs it again; Routes has the next one.")
+                    NS:Print("Guide finished: " .. name .. ". Start over runs it again; Guides has the next one.")
                 else
-                    NS:Print("Nothing left in " .. name .. " applies to you now. Routes has others.")
+                    NS:Print("Nothing left in " .. name .. " applies to you now. Guides has others.")
                 end
             end
             return
@@ -997,7 +997,7 @@ function P.Refresh(force)
         if not nxt then nxt, eta = G.SuggestNext(me.id) end
         if nxt and nxt.id ~= me.id then
             local where = eta and (" (~%dm away)"):format(math.max(1, math.floor(eta / 60 + 0.5))) or ""
-            NS:Print("Route finished. Loading next: " .. nxt.name .. where)
+            NS:Print("Guide finished. Loading next: " .. nxt.name .. where)
             chainLoad(nxt.id)
         end
     end
@@ -1207,12 +1207,12 @@ local function autoload(attempt)
         -- Each character's route is hand-picked (owner, 2026-11-27): no saved route, or a saved route missing from this
         -- version of the data, opens the routes list for THIS character instead of loading a guess.
         if id == nil or not G.registry[id] then
-            if id ~= nil then NS:Print("Your saved route is not in this version of the add-on; pick a route for this character.") NS.db.char.guide = nil end
+            if id ~= nil then NS:Print("Your saved guide is not in this version of the add-on; pick a guide for this character.") NS.db.char.guide = nil end
             if NS.GuideMenu and NS.GuideMenu.Show then
                 NS.GuideMenu.Show()
-                NS:Print("Pick a route to start: the list is open (/cr routes opens it again).")
+                NS:Print("Pick a guide to start: the list is open (/cr guides opens it again).")
             else
-                NS:Print("Pick a route to start: /cr routes")
+                NS:Print("Pick a guide to start: /cr guides")
             end
             return
         end
@@ -1220,7 +1220,7 @@ local function autoload(attempt)
         local s = G.SuggestNext(nil) or G.Suggest()  -- location-aware pick at login too
         if s then P.Load(s.id)
         elseif attempt < 3 then NS:After(6, function() autoload(attempt + 1) end)  -- adapters may still be importing
-        else NS:Print("No route matched your level/faction. /cr routes") end
+        else NS:Print("No guide matched your level/faction. /cr guides") end
     end)
     if not ok then
         P.chainLoading = nil     -- the failed Load never reached the line that clears it

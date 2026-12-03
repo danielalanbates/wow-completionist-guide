@@ -63,7 +63,7 @@ A.button = btn
 btn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     if self.itemID then GameTooltip:SetItemByID(self.itemID) elseif self.spellID then GameTooltip:SetSpellByID(self.spellID) end
-    GameTooltip:AddLine("|cff3ec6ffCompletionRoute:|r " .. (self.reason or ""), 1, 1, 1, true)
+    GameTooltip:AddLine("|cff3ec6ffCompletionist's Guide:|r " .. (self.reason or ""), 1, 1, 1, true)
     GameTooltip:Show()
 end)
 btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -202,7 +202,7 @@ function A.Update()
         arrow:Show()
         setPointer()
         arrow:SetRotation(0)
-        sub:SetText("Different continent - follow the route")
+        sub:SetText("Different continent - take the transport shown")
         return
     end
     local dx, dy = rec.wx - pwx, rec.wy - pwy
