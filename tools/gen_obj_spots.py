@@ -126,6 +126,26 @@ def extra_quests(flavor, paths):
     return out
 
 
+def extra_objectives(paths, quests):
+    """{quest: "idx,map,x,y,item;..."}: for the quests only the database has, EVERY objective (idx 1-based, item 0 when
+    it is not an item), so each gets its own step and ticks off on its own."""
+    db = sqlite3.connect(paths[0])
+    out = {}
+    for q in sorted(quests):
+        groups = {}
+        for idx, kind, entry, via in db.execute("select idx, kind, entry, via from obj where quest=? order by idx, kind, entry", (q,)):
+            groups.setdefault(idx, []).append((kind, entry, via))
+        if len(groups) < 2:
+            continue
+        parts = []
+        for idx, ents in sorted(groups.items()):
+            item = min((v for _, _, v in ents if v > 0), default=0)
+            parts.append("%d,%s,%d" % (idx + 1, place(db, [(k, e) for k, e, _ in ents]), item))
+        out[q] = ";".join(parts)
+    db.close()
+    return out
+
+
 def creature_objectives(flavor, paths):
     """{quest: "1,2"}: the client objective numbers that are done by killing a creature or looting one (every target or
     drop source of that objective is a creature).  Used for the kill symbol on the arrow."""
@@ -195,7 +215,7 @@ def collect(flavor, paths):
     return out, len(wanted)
 
 
-def write(path, flavor, rows, kills, parts, extra):
+def write(path, flavor, rows, kills, parts, extra, several=()):
     day = datetime.date.today().isoformat()
     guard = "(NS.dataFlavor or NS.flavor)"
     path.write_text(
@@ -209,7 +229,9 @@ def write(path, flavor, rows, kills, parts, extra):
         "-- two-step quests: [quest] = \"item,fromCreature,getMap,x,y,useMap,x,y;...\"\nNS.QuestParts = {\n"
         + "".join(f'[{q}]="{v}",\n' for q, v in sorted(parts.items())) + "}\n"
         "-- quests no guide has, used only while in the log: [quest] = \"objectiveMap,x,y,turnInMap,x,y\"\nNS.ExtraQuests = {\n"
-        + "".join(f'[{q}]="{v}",\n' for q, v in sorted(extra.items())) + "}\n", encoding="utf-8")
+        + "".join(f'[{q}]="{v}",\n' for q, v in sorted(extra.items())) + "}\n"
+        "-- ...and each objective of those with several: [quest] = \"idx,map,x,y,item;...\"\nNS.ExtraObjectives = {\n"
+        + "".join(f'[{q}]="{v}",\n' for q, v in sorted(dict(several).items())) + "}\n", encoding="utf-8")
 
 
 def main():
@@ -225,9 +247,11 @@ def main():
         kills = creature_objectives(flavor, paths)
         parts = two_step(flavor, paths)
         extra = extra_quests(flavor, paths)
-        write(a.out / f"ObjSpots_{flavor}.lua", flavor, rows, kills, parts, extra)
+        several = extra_objectives(paths, extra)
+        write(a.out / f"ObjSpots_{flavor}.lua", flavor, rows, kills, parts, extra, several)
         print(f"{flavor}: {wanted} quests without an objective step, {len(rows)} placed; {len(kills)} quests with kill "
-              f"objectives; {len(parts)} two-step quests; {len(extra)} quests only the database has")
+              f"objectives; {len(parts)} two-step quests; {len(extra)} quests only the database has "
+              f"({len(several)} with several objectives)")
 
 
 if __name__ == "__main__":

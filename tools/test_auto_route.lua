@@ -1087,6 +1087,31 @@ do
     A.Invalidate()
 end
 
+-- a new quest with several objectives (owner, 2026-12-03: Fizsprocket's Notes): one step each, ticking off by item
+do
+    local eq, eo, count, objs = NS.ExtraQuests, NS.ExtraObjectives, U.ItemCount, C_QuestLog.GetQuestObjectives
+    local have = {}
+    U.ItemCount = function(id) return have[id] or 0 end
+    NS.ExtraQuests = { [98424] = "1429,58.6,47.3,1429,54.8,64.3" }
+    NS.ExtraObjectives = { [98424] = "1,1429,58.6,47.3,281035;2,1429,61.7,47.3,281036;3,1429,59.0,46.4,0;9,1429,10.0,10.0,0" }
+    C_QuestLog.GetQuestObjectives = function() return { { finished = false }, { finished = false }, { finished = false } } end
+    LOG[98424] = "log"
+    local logq = U.LogQuests
+    U.LogQuests = function() return { 98424 } end
+    local pool = A.AddLogQuests({})
+    local u = pool[1]
+    t("several objectives: a step for each, none past the client's count", u and #u.steps == 4 and u.steps[4].action == "T",
+        u and #u.steps)
+    t("several objectives: separate keys and places", u and u.steps[1].key ~= u.steps[2].key and u.steps[1].coords[1].x ~= u.steps[2].coords[1].x)
+    t("several objectives: item ones carry the item", u and u.steps[1].loot and u.steps[1].loot[1].id == 281035 and u.steps[3].qo == "3")
+    local first = A.UnitState(u)
+    have[281035] = 1
+    t("several objectives: with the first item held its step is done", NS.Progress.CheckStep(u.steps[1]) and not NS.Progress.CheckStep(u.steps[2]),
+        type(first) == "table" and first.key)
+    NS.ExtraQuests, NS.ExtraObjectives, U.ItemCount, C_QuestLog.GetQuestObjectives, U.LogQuests = eq, eo, count, objs, logq
+    LOG[98424] = nil
+end
+
 -- quests an item starts: a rare's drop waits until held; otherwise "get it", then "use it" where you stand
 do
     local C, U = NS.Cond, NS.Util
