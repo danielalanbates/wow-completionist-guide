@@ -195,7 +195,7 @@ end
 -- C. Bands of the mock: title, note, distance line, travel line never share a row
 -- ---------------------------------------------------------------------------
 local LONG_TITLE = ("Defeat the Sire Denathrius encounter in Castle Nathria on Mythic difficulty after "):rep(3)
-local LONG_NOTE = ("About 16 crafts (estimated from the skill colours). 16 Bear Flank, 12 Refreshing Spring Water, 8 Mild Spices; "):rep(7)
+local LONG_NOTE = ("About 16 crafts (estimated from the skill colours). 16 Bear Flank, 12 Refreshing Spring Water, 8 Mild Spices; "):rep(30)
 local LONG_PATH = "Hearth to Shattrath City, then fly to Cosmowrench, Netherstorm, then boat to Menethil Harbor, Wetlands, then fly to Thorium Point, Searing Gorge  (~1h 12m)"
 G.Register({ id = "w:layout", name = "A route with a rather long name that cannot fit the title line (Alliance)", type = "Professions", text = table.concat({
     "N Short|",

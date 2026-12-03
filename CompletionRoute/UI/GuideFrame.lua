@@ -16,7 +16,7 @@ GF.frame = f
 -- GF.L holds the layout numbers; tools/audit_step_text.lua reads this table from the source to size the texts and
 -- tools/test_step_window.lua checks the rules FitHeight follows, so keep it one literal table of numbers.
 GF.BASE_W, GF.BASE_H = 460, 120      -- width; the least height (FitHeight grows it to fit the text)
-GF.L = { side = 34, top = 30, pad = 6, icon = 30, gap = 8, titleLines = 3, noteLines = 8, pathLines = 3, pathInset = 34, nameMin = 48 }
+GF.L = { side = 34, top = 30, pad = 6, icon = 30, gap = 8, titleLines = 4, noteLines = 40, pathLines = 6, pathInset = 34, nameMin = 48 }
 local L = GF.L
 -- the title line's gaps, right to left (fitHeader adds the same numbers up to know how much room the texts have)
 local HG = { edge = 6, gap = 2, box = 4, word = 1, text = 8, left = 10 }
@@ -816,6 +816,13 @@ end
 
 NS:On("REPLAN_STATE", function() GF.SafeUpdate() end)
 
+-- The window follows the text of the step on screen (owner, 2026-12-02: "auto resize to fit the instructions").  A
+-- height dragged out with the grip lasts for that step only; a saved one from an earlier session had pinned the window.
+NS:On("STEP_CHANGED", function()
+    local p = NS.db and NS.db.profile and NS.db.profile.frame
+    if p then p.minHeight = nil end
+end)
+
 -- at login: the saved place and scale (the Options slider changes the scale through GF.SetScale, which keeps the corner)
 function GF.ApplySettings()
     local p = NS.db.profile.frame
@@ -823,8 +830,8 @@ function GF.ApplySettings()
     f:ClearAllPoints(); f:SetPoint(p.point or "CENTER", UIParent, p.point or "CENTER", p.x or 0, p.y or 0)
     f:SetScale(p.scale); f:SetAlpha(p.alpha or 1)
     p.width = p.width and math.floor(clampWidth(p.width) + 0.5) or nil
-    p.minHeight = tonumber(p.minHeight) and math.min(GF.HEIGHT_MAX, tonumber(p.minHeight)) or nil
-    f:SetSize(p.width or GF.BASE_W, GF.BASE_H)   -- the grip's width; the height is the text's or the dragged one (GF.FitHeight)
+    p.minHeight = nil                            -- the height is the text's (GF.FitHeight)
+    f:SetSize(p.width or GF.BASE_W, GF.BASE_H)   -- the grip's width; the height is the text's
     anchorTopLeft()                   -- old profiles are anchored by their centre: re-hang from the top-left corner
 end
 function GF.Toggle() if f:IsShown() then f:Hide() else f:Show() GF.Update() end end
