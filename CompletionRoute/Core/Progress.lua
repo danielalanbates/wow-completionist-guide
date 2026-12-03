@@ -43,7 +43,7 @@ function P.MarkSets()
 end
 -- /cr marks: how the loaded guide's progress is stored, in words (for a beta report after a data update)
 function P.MarksReport()
-    if not (P.guide and P.steps) then return { "No route loaded." } end
+    if not (P.guide and P.steps) then return { "No guide loaded." } end
     local d, s, r = P.MarkSets()
     local have = {}
     for _, st in ipairs(P.baseSteps or P.steps) do if st.key then have[st.key] = true end end
@@ -58,12 +58,12 @@ function P.MarksReport()
     local out = { ("%s: %d done, %d skipped, %d stepped back to, stored by step key (version %d)."):format(P.guide.name or P.guide.id, nd, ns, nr,
         G.KEY_VERSION) }
     if gd + gs > 0 then
-        out[#out + 1] = ("%d mark%s to steps this version of the route no longer has; %s nowhere."):format(gd + gs,
+        out[#out + 1] = ("%d mark%s to steps this version of the guide no longer has; %s nowhere."):format(gd + gs,
             gd + gs == 1 and " belongs" or "s belong", gd + gs == 1 and "it counts" or "they count")
     end
     local meta = NS.Account and NS.Account.me and NS.Account.me.stepMeta and NS.Account.me.stepMeta[P.guide.id]
     if meta and meta.stale then
-        out[#out + 1] = ("Not carried over from the previous release: %d mark%s. The route has changed since they were made (it is shorter than they reach)."):format(
+        out[#out + 1] = ("Not carried over from the previous release: %d mark%s. The guide has changed since they were made (it is shorter than they reach)."):format(
             meta.lost or 0, (meta.lost or 0) == 1 and "" or "s")
     elseif meta and (meta.mig or 0) > 0 then
         out[#out + 1] = ("Carried over from the previous release (by step position): %d mark%s%s."):format(meta.mig, meta.mig == 1 and "" or "s",
@@ -72,9 +72,9 @@ function P.MarksReport()
         out[#out + 1] = ("Not carried over from the previous release: %d mark%s (no matching step, or on a quest this character has not completed)."):format(
             meta.lost, meta.lost == 1 and "" or "s")
     elseif meta then
-        out[#out + 1] = "No marks from the previous release for this route."
+        out[#out + 1] = "No marks from the previous release for this guide."
     end
-    out[#out + 1] = "Route version (step key checksum): " .. tostring(G.GuideSum(P.guide.id))
+    out[#out + 1] = "Guide version (step key checksum): " .. tostring(G.GuideSum(P.guide.id))
     return out
 end
 
@@ -201,7 +201,7 @@ function P.ReadSteps(g, quiet)
     if g.type == "Gold" and not g.loop and not g.noCircuit and NS.db.profile.farm and NS.db.profile.farm.circuitizeGold then
         local ok, res, n = pcall(NS.Farm and NS.Farm.Circuitize, g)
         if ok and res then
-            if not quiet then NS:Print(("Gold route folded into a %d-stop circuit - just follow it, nothing to click."):format(n)) end
+            if not quiet then NS:Print(("Gold guide folded into a %d-stop circuit - just follow it, nothing to click."):format(n)) end
         else g.noCircuit = true NS:Debug("circuitize " .. tostring(g.id) .. ": " .. tostring(res or n)) end
     end
     return G.Steps(g.id)
@@ -217,7 +217,7 @@ end
 -- route shows a step).  A held route is remembered (CompletionRouteCharDB.held), so the login holds it again.
 function P.Load(id, opts)
     local g = G.registry[id]
-    if not g then NS:Error("Unknown route: " .. tostring(id)) return false end
+    if not g then NS:Error("Unknown guide: " .. tostring(id)) return false end
     local picked
     if opts and opts.picked ~= nil then picked = opts.picked and true or false else picked = not P.chainLoading end
     -- the player picked this route: any detour back to a parked route is over
@@ -256,7 +256,7 @@ function P.Load(id, opts)
     P.cursor = nil
     P.prefilled = nil   -- the refresh below ticks every step the client already reports as done (P.Prefill)
     if NS.StepOrder and NS.StepOrder.Reset then NS.StepOrder.Reset() end
-    NS:Print("Route: " .. G.DisplayName(g) .. " (" .. #P.steps .. " steps, from " .. (g.source or "?") .. ")"
+    NS:Print("Guide: " .. G.DisplayName(g) .. " (" .. #P.steps .. " steps, from " .. (g.source or "?") .. ")"
         .. ((cut or 0) > 0 and (", %d left out for skipped quests"):format(cut) or ""))
     -- Recent: a route the player picked goes to the top; one the chain walked into only keeps its step total current
     if picked then P.TouchRecent(id, #P.steps)
@@ -349,13 +349,18 @@ function P.VisibleDone()
     return n
 end
 
+function P.OnOwnLog(step)
+    for _, q in ipairs(step.qid or {}) do if U.IsOnQuest(q) then return true end end
+    return false
+end
 function P.IsDone(step)
     local k = step.key
     if k == nil then return false end   -- not a parsed guide step
     if charReopened()[k] then return false end
     if charDone()[k] or charSkipped()[k] then return true end
-    -- opt-in: a step another character already finished counts as done for this one
-    if NS.Account and NS.Account.Enabled() and P.guide then
+    -- opt-in: a step another character already finished counts as done for this one - but never a step of a quest
+    -- sitting in this character's own log
+    if NS.Account and NS.Account.Enabled() and P.guide and not P.OnOwnLog(step) then
         if NS.Account.OtherDid(P.guide.id, k) then return true end
         -- quest IDs line up across guides; step keys only line up inside one guide
         if step.qid and NS.Account.OtherDidQuest(step.qid) then return true end
@@ -391,7 +396,8 @@ function P.Undo()
     -- update) is never reopened.
     local pos = {}
     for k, st in ipairs(P.steps or {}) do if st.key then pos[st.key] = k end end
-    local limit = P.current and pos[P.current.key] or math.huge
+    local cur = P.current and (P.current.standsFor or P.current)
+    local limit = cur and pos[cur.key] or math.huge
     local best, bestAt
     local function consider(key, below)
         local at = pos[key]
@@ -507,10 +513,47 @@ function P.SkillMet(sk)
 end
 
 -- returns true if step is (now) complete or obsolete
+-- The guide's objective numbers do not always follow the game's order, which sent the arrow to objectives already done
+-- (owner, 2026-12-02).  So the objective is found by what the step names (target, "X slain", the looted item) first.
+-- true: every objective naming it is finished; false: one is not; nil: none names it.
+local function namedObjectives(q, step)
+    local names = {}
+    local function add(n) if n then n = n:lower():gsub("^%s+", ""):gsub("%s+$", "") if #n > 2 then names[#names + 1] = n end end end
+    if step.target then for n in step.target:gmatch("[^;]+") do add(n) end end
+    if step.note then add(step.note:match("^([^%.%(\n]-) slain")) end
+    for _, l in ipairs(step.loot or {}) do add(C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(l.id)) end
+    local found = {}
+    if not (C_QuestLog and C_QuestLog.GetQuestObjectives) then return found end
+    local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+    if not ok or type(objs) ~= "table" then return found end
+    for _, o in ipairs(objs) do
+        local text = tostring(o.text or ""):lower()
+        for _, n in ipairs(names) do
+            if text:find(n, 1, true) then found[#found + 1] = o break end
+        end
+    end
+    return found, objs
+end
+local function objectiveByName(q, step)
+    local found = namedObjectives(q, step)
+    if #found == 0 then return nil end
+    for _, o in ipairs(found) do if not o.finished then return false end end
+    return true
+end
+-- The objective line a step stands for: named (the first unfinished one), else by number, else the only one.
+function P.StepObjective(q, step)
+    local found, objs = namedObjectives(q, step)
+    for _, o in ipairs(found) do if not o.finished then return o end end
+    if found[1] then return found[1] end
+    return objs and (objs[tonumber(step.qo) or 0] or (#objs == 1 and objs[1])) or nil
+end
+
 function P.CheckStep(step)
     -- Profession steps finish on what the character can do, whatever their action letter (either tag is enough)
     if step.skill and P.SkillMet(step.skill) then return true end
     if step.recipe and NS.Professions and NS.Professions.KnowsSpell(step.recipe) then return true end
+    -- Items category: an AllTheThings item already collected (appearance learned, mount/pet/toy owned) is done
+    if step.attUnit and NS.Auto and NS.Auto.ATTOwned and NS.Auto.ATTOwned(step.attUnit) then return true end
     local a = step.action
     if a == "A" or a == "a" or a == "!" then
         if step.qid and anyQuestDone(step.qid, function(q) return U.IsOnQuest(q) or U.IsQuestComplete(q) end) then return true end
@@ -525,7 +568,10 @@ function P.CheckStep(step)
                 if U.IsOnQuest(q) then
                     local idx, complete = U.QuestLogState(q)
                     if complete then return true end
-                    if step.qo then
+                    local named = objectiveByName(q, step)
+                    if named ~= nil then
+                        if named then return true end
+                    elseif step.qo then
                         -- specific objective index e.g. "1" or "Kill x"
                         local oi = tonumber(step.qo)
                         if oi then local f, r, fin = U.QuestObjective(q, oi) if fin or (r and r > 0 and f >= r) then return true end end
@@ -726,6 +772,104 @@ function P.ResolveAlts()
 end
 
 -- ---------------------------------------------------------------------------
+-- A turn-in is only a turn-in once the game says the quest is ready (owner, 2026-12-03: "it should be checking if my
+-- quest objectives are done").  About four quests in ten have no objective step in the data (accept and turn-in only),
+-- so with such a quest unfinished in the log the route sent the player to hand it in.  Until the client reports it
+-- complete, an objectives step stands in for the turn-in: the client's objective text and counts, and its own map
+-- marker, else the shipped spawn point (Data/ObjSpots), else no point at all.  It is never saved as done by itself; only Complete / the
+-- forward arrow mark it, which then shows the turn-in.
+-- ---------------------------------------------------------------------------
+local standIns = setmetatable({}, { __mode = "k" })
+-- the quest id of a turn-in step whose quest is in the log and not complete, else nil
+function P.NotReady(s)
+    local a = s.action
+    if not ((a == "T" or a == "t") and s.qid) then return nil end
+    local held
+    for _, q in ipairs(s.qid) do
+        if U.IsQuestComplete(q) then return nil end
+        if U.IsOnQuest(q) then
+            local idx, complete = U.QuestLogState(q)
+            if not idx or complete then return nil end
+            held = held or q
+        end
+    end
+    return held
+end
+-- where the game itself marks the quest: mapID, x, y (nil when it has no marker)
+local function questSpot(q, home)
+    if not C_QuestLog then return nil end
+    if C_QuestLog.GetQuestsOnMap then
+        local here = U.PlayerPos()
+        local maps = {}
+        if here then maps[#maps + 1] = here end
+        if home and home ~= here then maps[#maps + 1] = home end
+        for _, map in ipairs(maps) do
+            local ok, list = pcall(C_QuestLog.GetQuestsOnMap, map)
+            for _, e in ipairs(ok and type(list) == "table" and list or {}) do
+                if e.questID == q and e.x and e.y then return map, e.x, e.y end
+            end
+        end
+    end
+    if C_QuestLog.GetNextWaypoint then
+        local ok, map, x, y = pcall(C_QuestLog.GetNextWaypoint, q)
+        if ok and map and x and y then return map, x, y end
+    end
+    return nil
+end
+-- the shipped spot of the first open objective (Data/ObjSpots_<flavor>.lua: "objective:uiMap:x:y;..." in map %)
+local function dataSpot(q)
+    local row = NS.ObjSpots and NS.ObjSpots[q]
+    if not row then return nil end
+    local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+    local want
+    for i, o in ipairs(ok and type(objs) == "table" and objs or {}) do if not o.finished then want = i break end end
+    local first
+    for i, m, x, y in row:gmatch("(%d+):(%d+):([%d.]+):([%d.]+)") do
+        local map, px, py = tonumber(m), tonumber(x) / 100, tonumber(y) / 100
+        if tonumber(i) == want then return map, px, py end
+        first = first or { map, px, py }
+    end
+    if first then return first[1], first[2], first[3] end
+end
+local function openObjectives(q)
+    local out = {}
+    local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+    for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do
+        if not o.finished then
+            local text = P.ObjectiveText(o)
+            if text then out[#out + 1] = text end
+        end
+    end
+    return table.concat(out, ", ")
+end
+-- `s` itself, or the objectives step that stands in for it while it is not ready
+function P.StandIn(s)
+    local q = P.NotReady(s)
+    if not q then return s end
+    local p = standIns[s]
+    if not p then
+        p = { action = "C", qid = { q }, standsFor = s, key = s.key and (s.key .. "#obj") or nil, guide = s.guide,
+            srcGuide = s.srcGuide, index = s.index, faction = s.faction, class = s.class, race = s.race }
+        standIns[s] = p
+    end
+    if p.key and P.IsDone(p) then return s end      -- the player pressed past it
+    local quest = U.QuestTitle(q) or G.StepTitle(s)
+    local todo = openObjectives(q)
+    p.title = todo ~= "" and todo or ("Finish " .. quest)
+    p.note = "Finish " .. quest .. " before turning it in."
+    local map, x, y = questSpot(q, s.zone)
+    if not map then map, x, y = dataSpot(q) end
+    local c = p.coords and p.coords[1]
+    if p.zone ~= map or (map and (not c or c.x ~= x or c.y ~= y)) then
+        p.coords = map and { { x = x, y = y } } or nil
+        p.zone, p.zoneName = map, map and U.MapName(map) or nil
+        p._wx, p._wy, p._winst, p._zwx, p._zwy, p._zwinst, p._locSource, p._entrance, p._aw = nil
+        if NS.StepOrder and NS.StepOrder.Reset then NS.StepOrder.Reset() end   -- kept travel costs moved with it
+    end
+    return p
+end
+
+-- ---------------------------------------------------------------------------
 -- Ordering / current step
 -- ---------------------------------------------------------------------------
 -- pending = applicable, not done steps in guide order
@@ -740,9 +884,17 @@ function P.Pending(limit)
     local i = P.cursor or 1
     while i <= #P.steps and P.IsDone(P.steps[i]) do i = i + 1 end
     P.cursor = i
+    local working = {}      -- quests with an objective step already in the list
     for k = i, #P.steps do
         local s = P.steps[k]
         if not P.IsDone(s) and Cond.StepApplies(s) then
+            local a = s.action
+            if a == "T" or a == "t" then
+                local q = P.NotReady(s)
+                if q and not working[q] then s = P.StandIn(s) end
+            elseif s.qid and a ~= "A" and a ~= "a" and a ~= "!" then
+                for _, q in ipairs(s.qid) do working[q] = true end
+            end
             out[#out + 1] = s
             if limit and #out >= limit then break end
         end
@@ -865,11 +1017,13 @@ function P.Refresh(force)
         prefilled = P.Prefill(again) > 0
     end
     -- 1) auto-complete anything already satisfied (scan a window ahead so obsolete steps vanish)
+    local oneAtATime = P.guide.auto and P.guide.auto ~= "Dungeons" and NS.StepOrder and NS.StepOrder.Nearest
+    local look = oneAtATime and 200 or 40     -- never fewer than what the next step is chosen from
     local changed, passes, wp = false, 0, 0
     repeat
         local any = false
         local reopened = charReopened()
-        for i, s in ipairs(P.Pending(40)) do
+        for i, s in ipairs(P.Pending(look)) do
             -- Farm waypoints only tick when they are the step you are actually walking to, and only ONE
             -- per refresh: a circuit loops back on itself, so waypoints inside the radius would otherwise
             -- cascade and swallow the whole lap (leaving the player with no current step at all).
@@ -887,17 +1041,24 @@ function P.Refresh(force)
         if changed and not fresh and P.guide then P.TouchRecent(P.guide.id, #P.steps) end
     end
     -- 2) let optimizer order the upcoming window
+    -- Category routes (all but Dungeons, whose order is part of the run) take one step at a time: the nearest one that
+    -- may be done now.  Chosen routes keep the planned window.
     local window = NS.db.profile.routing.window or 10
-    local upcoming = P.Pending(window + 5)
+    local upcoming = P.Pending(oneAtATime and 200 or window + 5)
     if NS.Router and NS.db.profile.routing.enabled and NS.db.profile.routing.reorder then
-        upcoming = NS.Router.OrderSteps(upcoming) or upcoming
+        if oneAtATime then upcoming = NS.StepOrder.Nearest(upcoming, NS.Router, P.current) or upcoming
+        else upcoming = NS.Router.OrderSteps(upcoming) or upcoming end
     end
     P.order = upcoming
     local newcur = upcoming[1]
-    if newcur ~= P.current then
-        P.current = newcur
-        NS:Fire("STEP_CHANGED", newcur)
-    end
+    local moved = newcur ~= P.current
+    P.current = newcur
+    local ok, list = pcall(P.FindTogether, newcur)
+    if not ok and NS.Debug then NS:Debug("batch steps: " .. tostring(list)) end
+    P.together = ok and list or {}
+    local ok2, now = pcall(function() return newcur and P.StepEntry(newcur).text end)
+    P.nowText = ok2 and now or nil
+    if moved then NS:Fire("STEP_CHANGED", newcur) end
     -- a route with a step to show is being played: when it runs out from here on, the chain moves on (P.Load: held routes)
     if newcur then
         P.hold = nil
@@ -914,13 +1075,16 @@ function P.Refresh(force)
         end
         return
     end
-    -- category routes (Core/AutoRoute.lua): the unit is finished, pick the next closest one
-    if not newcur and P.guide and P.guide.auto then
+    -- category routes (Core/AutoRoute.lua): the unit is finished, pick the next closest one.  A unit whose quest another
+    -- character in scope already finished moves on too, even with a step left (a walk or hearth step has no quest id)
+    local autoOther = newcur and P.guide and P.guide.auto and P.guide.unit and NS.Auto and NS.Auto.OtherDid
+        and NS.Auto.OtherDid(P.guide.unit)
+    if (not newcur or autoOther) and P.guide and P.guide.auto then
         if not P.inAuto and NS.Auto then
             P.inAuto = true
             local ok, err = pcall(NS.Auto.Advance)
             P.inAuto = nil
-            if not ok then NS:Error("category route: " .. tostring(err)) end
+            if not ok then NS:Error("category guide: " .. tostring(err)) end
         end
         return
     end
@@ -930,7 +1094,7 @@ function P.Refresh(force)
         if G.IsSideGuide(P.guide) then
             if P.finishedNotice ~= P.guide.id then
                 P.finishedNotice = P.guide.id
-                NS:Print("Route finished: " .. G.DisplayName(P.guide) .. ". Start over runs it again; Routes has the next one.")
+                NS:Print("Guide finished: " .. G.DisplayName(P.guide) .. ". Start over runs it again; Guides has the next one.")
             end
             return
         end
@@ -945,11 +1109,11 @@ function P.Refresh(force)
                 local gate, n = parkGuide(g, true)
                 local name = g.name or g.id
                 if gate then
-                    NS:Print(("%s: nothing to do at your level; %d more step%s at level %d. Routes has others."):format(name, n, n == 1 and "" or "s", gate))
+                    NS:Print(("%s: nothing to do at your level; %d more step%s at level %d. Guides has others."):format(name, n, n == 1 and "" or "s", gate))
                 elseif P.VisibleDone() >= #P.steps then
-                    NS:Print("Route finished: " .. name .. ". Start over runs it again; Routes has the next one.")
+                    NS:Print("Guide finished: " .. name .. ". Start over runs it again; Guides has the next one.")
                 else
-                    NS:Print("Nothing left in " .. name .. " applies to you now. Routes has others.")
+                    NS:Print("Nothing left in " .. name .. " applies to you now. Guides has others.")
                 end
             end
             return
@@ -988,7 +1152,7 @@ function P.Refresh(force)
         if not nxt then nxt, eta = G.SuggestNext(me.id) end
         if nxt and nxt.id ~= me.id then
             local where = eta and (" (~%dm away)"):format(math.max(1, math.floor(eta / 60 + 0.5))) or ""
-            NS:Print("Route finished. Loading next: " .. nxt.name .. where)
+            NS:Print("Guide finished. Loading next: " .. nxt.name .. where)
             chainLoad(nxt.id)
         end
     end
@@ -1040,6 +1204,217 @@ function P.StartAtNearest()
 end
 
 function P.Lap(id) return (NS.db.char.laps or {})[id or (P.guide and P.guide.id)] or 0 end
+
+-- ---------------------------------------------------------------------------
+-- "Batch steps" (owner, 2026-12-02: five quest areas on top of each other): everything that can be worked on in the
+-- same spot as the current step, listed under it.  P.together = { { q, text, step, name, yards }, ... }
+-- ---------------------------------------------------------------------------
+P.TOGETHER_YARDS = 350      -- an objective area this close to the current step's point is in reach
+P.HUB_YARDS = 60            -- another accept or turn-in: the same camp
+P.TOGETHER_MAX = 10         -- lines shown
+local OBJECTIVE = { C = true, K = true, l = true }
+local indexes = setmetatable({}, { __mode = "k" })    -- category pool -> { [quest] = unit }
+function P.BatchStepsOn() return not (NS.db and NS.db.profile and NS.db.profile.batchSteps == false) end
+function P.SetBatchSteps(on)
+    NS.db.profile.batchSteps = on and true or false
+    P.Refresh()
+end
+local function world(x, y, map)
+    local wx, wy, wi = NS.HBD:GetWorldCoordinatesFromZone(x, y, map)
+    if wx then return { wx, wy, wi } end
+end
+-- yards from `at` to the closest of a step's points
+local function stepYards(step, at)
+    if not (step.coords and step.zone) then return nil end
+    local best
+    for _, c in ipairs(step.coords) do
+        local w = world(c.x, c.y, step.zone)
+        if w and w[3] == at[3] then
+            local d = math.sqrt((w[1] - at[1]) ^ 2 + (w[2] - at[2]) ^ 2)
+            if not best or d < best then best = d end
+        end
+    end
+    return best
+end
+local function anchorOf(cur)
+    local near = cur and NS.Router and NS.Router.NearestCoord(cur)
+    if near then return { near.wx, near.wy, near.inst } end
+    local _, _, _, inst, wx, wy = U.PlayerPos()
+    if wx then return { wx, wy, inst } end
+end
+-- where the game draws its own quest markers on this map (the circles): { [quest] = yards from `at` }
+local function clientYards(at)
+    local out = {}
+    local map = U.PlayerPos()
+    if not (map and C_QuestLog and C_QuestLog.GetQuestsOnMap) then return out end
+    local ok, list = pcall(C_QuestLog.GetQuestsOnMap, map)
+    for _, e in ipairs(ok and type(list) == "table" and list or {}) do
+        local w = e.questID and e.x and world(e.x, e.y, map)
+        if w and w[3] == at[3] then out[e.questID] = math.sqrt((w[1] - at[1]) ^ 2 + (w[2] - at[2]) ^ 2) end
+    end
+    return out
+end
+-- the quest-route's own steps for every quest, so quests other than the loaded one are listed too
+local function categoryIndex()
+    if not (P.guide and P.guide.auto == "Quests" and NS.Auto) then return nil end
+    local units = NS.Auto.Pool("Quests")
+    local idx = indexes[units]
+    if not idx then
+        idx = {}
+        for _, u in ipairs(units) do if u.q then idx[u.q] = u end end
+        indexes[units] = idx
+    end
+    return idx
+end
+
+-- ---------------------------------------------------------------------------
+-- One line of the "Current Steps" list (and what the arrow says once there): every step in the same shape, with its
+-- live count (owner, 2026-12-02: "Palemane Poacher slain (5)" does not say how many are done).
+-- ---------------------------------------------------------------------------
+local function questName(q, step) return (q and U.QuestTitle(q)) or (step and G.StepTitle(step)) or ("Quest " .. tostring(q)) end
+-- the game's objective line, its own count (first or last, by client) replaced by one "done/needed"
+function P.ObjectiveText(o)
+    local text = tostring(o.text or ""):gsub("^%s*%d+%s*/%s*%d+%s*", ""):gsub("%s*:?%s*%d+%s*/%s*%d+%s*$", "")
+    if text == "" then return nil end
+    local name = text:match("^(.-) slain")
+    local need = tonumber(o.numRequired) or 0
+    if need > 0 then text = ("%s: %d/%d"):format(text, tonumber(o.numFulfilled) or 0, need) end
+    return text, name
+end
+local function plain(s) return (tostring(s or ""):lower():gsub("%b()", ""):gsub("slain", ""):gsub("[%p%d%s]+", "")) end
+P.NOTE_CHARS = 160
+-- the guide's note only where it says more than the line already does
+local function extraNote(step, text)
+    local note = G.CardNote(step) or ""
+    note = note:gsub("No exact spot on the wiki%.?", ""):gsub("No coordinates on the wiki;[^%.]*%.", "")
+    local first, rest = note:match("^%s*(.-%.)%s+(.*)$")
+    if first and plain(text):find(plain(first), 1, true) then note = rest end
+    note = U.trim(note)
+    if note == "" or plain(note) == "" or plain(text):find(plain(note), 1, true) then return nil end
+    if #note > P.NOTE_CHARS then note = note:sub(1, P.NOTE_CHARS):gsub("%s+%S*$", "") .. "..." end
+    return note
+end
+local TURNING_IN, ACCEPTING = { T = true, t = true }, { A = true, a = true, ["!"] = true }
+local COUNTED = { C = true, K = true, l = true }
+function P.StepEntry(step, q, o)
+    q = q or (step.qid and step.qid[1])
+    local a = step.action
+    local e = { q = q, step = step, rank = COUNTED[a] and 1 or TURNING_IN[a] and 2 or ACCEPTING[a] and 3 or 0 }
+    local counted
+    if COUNTED[a] then
+        o = o or (q and P.StepObjective(q, step))
+        if o then e.text, e.name = P.ObjectiveText(o) end
+        counted = e.text ~= nil
+        e.text = e.text or step.target or G.StepTitle(step)
+        if q then e.quest = questName(q, step) end
+        if e.quest == e.text then e.quest = nil end
+    elseif TURNING_IN[a] then e.text = "Turn in " .. questName(q, step)
+    elseif ACCEPTING[a] then e.text = "Accept " .. questName(q, step)
+    else e.text = (G.ACTION_LABEL[a] or a) .. " " .. G.StepTitle(step) end
+    -- an objective with its live count says it all, and every line stays alike (the wiki's remarks are a click away)
+    if not counted then e.note = extraNote(step, e.text) end
+    return e
+end
+-- The current step and everything doable beside it, none of them first among them: grouped by kind, then quest.
+-- nil = show the single-step card (Batch steps off, or a step that belongs to no quest and has no company).
+function P.CurrentSteps()
+    local cur = P.current
+    if not (cur and P.BatchStepsOn()) then return nil end
+    local together = P.together or {}
+    if not cur.qid and #together == 0 then return nil end
+    local list = { P.StepEntry(cur) }
+    for _, e in ipairs(together) do list[#list + 1] = e end
+    table.sort(list, function(a, b)
+        if (a.rank or 0) ~= (b.rank or 0) then return (a.rank or 0) < (b.rank or 0) end
+        if (a.quest or "") ~= (b.quest or "") then return (a.quest or "") < (b.quest or "") end
+        return tostring(a.text) < tostring(b.text)
+    end)
+    return list
+end
+
+function P.FindTogether(cur)
+    local out = {}
+    if not (P.BatchStepsOn() and P.guide and cur) then return out end
+    local at = anchorOf(cur)
+    if not at then return out end
+    local idx = categoryIndex()
+    local loaded, byQ = P.Pending(200), {}
+    for _, s in ipairs(loaded) do
+        local q = s.qid and s.qid[1]
+        if q then byQ[q] = byQ[q] or {} byQ[q][#byQ[q] + 1] = s end
+    end
+    local seen = {}
+    local function add(key, e) if not seen[key] then seen[key] = true out[#out + 1] = e end end
+    -- what the current step already says is not repeated below it
+    local curQ = cur.qid and cur.qid[1]
+    if curQ then
+        local o = OBJECTIVE[cur.action] and P.StepObjective(curQ, cur)
+        -- a stand-in with several objectives: the line on screen takes the first open one, the rest are listed below
+        if cur.standsFor and not o and OBJECTIVE[cur.action] then
+            local ok, objs = pcall(C_QuestLog.GetQuestObjectives, curQ)
+            for _, x in ipairs(ok and type(objs) == "table" and objs or {}) do if not x.finished then o = x break end end
+        end
+        seen[curQ .. ":" .. (o and tostring(o.text) or (OBJECTIVE[cur.action] and tostring(cur.target or cur.qo) or cur.action))] = true
+    end
+    local circles = clientYards(at)
+    for _, q in ipairs(U.LogQuests()) do
+        local u = idx and idx[q]
+        local steps = (u and u.steps) or byQ[q]
+        if not (NS.Skip and NS.Skip.IsRemoved(q)) and (not u or NS.Auto.Offer(u)) then
+            local _, complete = U.QuestLogState(q)
+            local listed, circle = false, circles[q]
+            for _, s in ipairs(steps or {}) do
+                if s ~= cur and not P.IsDone(s) and Cond.StepApplies(s) then
+                    local d = stepYards(s, at)
+                    if OBJECTIVE[s.action] and not complete then
+                        local near = (d and d <= P.TOGETHER_YARDS) or (circle and circle <= P.TOGETHER_YARDS)
+                        if near and not P.CheckStep(s) then
+                            local o = P.StepObjective(q, s)
+                            if not (o and o.finished) then
+                                local e = P.StepEntry(s, q, o)
+                                e.yards = d or circle
+                                add(q .. ":" .. (o and tostring(o.text) or tostring(s.target or s.qo)), e)
+                                listed = true
+                            end
+                        end
+                    elseif s.action == "T" and complete and d and d <= P.HUB_YARDS then
+                        local e = P.StepEntry(s, q)
+                        e.yards = d
+                        add(q .. ":T", e)
+                    end
+                end
+            end
+            -- a quest the guide has no area for: the game's own marker says it is here
+            local standing = q == curQ and cur.standsFor ~= nil
+            if standing or (not listed and not complete and circle and circle <= P.TOGETHER_YARDS and q ~= curQ) then
+                local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+                for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do
+                    local text, name = P.ObjectiveText(o)
+                    if text and not o.finished then
+                        add(q .. ":" .. tostring(o.text), { q = q, text = text, quest = questName(q), name = name, rank = 1, yards = circle })
+                    end
+                end
+            end
+        end
+    end
+    -- quests not taken yet, at the same camp
+    for _, s in ipairs(loaded) do
+        local q = s.qid and s.qid[1]
+        if s ~= cur and q and s.action == "A" and not U.IsOnQuest(q) and not U.IsQuestComplete(q) then
+            local d = stepYards(s, at)
+            if d and d <= P.HUB_YARDS then
+                local e = P.StepEntry(s, q)
+                e.yards = d
+                add(q .. ":A", e)
+            end
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.yards ~= b.yards then return (a.yards or 1e9) < (b.yards or 1e9) end
+        return tostring(a.text) < tostring(b.text)
+    end)
+    return out
+end
 
 function P.Upcoming(n) local out = {} for i = 1, math.min(n or 6, P.order and #P.order or 0) do out[i] = P.order[i] end return out end
 
@@ -1198,12 +1573,12 @@ local function autoload(attempt)
         -- Each character's route is hand-picked (owner, 2026-11-27): no saved route, or a saved route missing from this
         -- version of the data, opens the routes list for THIS character instead of loading a guess.
         if id == nil or not G.registry[id] then
-            if id ~= nil then NS:Print("Your saved route is not in this version of the add-on; pick a route for this character.") NS.db.char.guide = nil end
+            if id ~= nil then NS:Print("Your saved guide is not in this version of the add-on; pick a guide for this character.") NS.db.char.guide = nil end
             if NS.GuideMenu and NS.GuideMenu.Show then
                 NS.GuideMenu.Show()
-                NS:Print("Pick a route to start: the list is open (/cr routes opens it again).")
+                NS:Print("Pick a guide to start: the list is open (/cr guides opens it again).")
             else
-                NS:Print("Pick a route to start: /cr routes")
+                NS:Print("Pick a guide to start: /cr guides")
             end
             return
         end
@@ -1211,7 +1586,7 @@ local function autoload(attempt)
         local s = G.SuggestNext(nil) or G.Suggest()  -- location-aware pick at login too
         if s then P.Load(s.id)
         elseif attempt < 3 then NS:After(6, function() autoload(attempt + 1) end)  -- adapters may still be importing
-        else NS:Print("No route matched your level/faction. /cr routes") end
+        else NS:Print("No guide matched your level/faction. /cr guides") end
     end)
     if not ok then
         P.chainLoading = nil     -- the failed Load never reached the line that clears it

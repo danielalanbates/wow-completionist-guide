@@ -42,11 +42,12 @@ NS.defaults = {
                     -- "faction": every flight master your faction can use, discovered or not (the old default).
                     taxiPolicy = "known",
                     preferTaxi = false,       -- comfort mode: favors flight paths when available
-                    roads = true, roadFactor = 1.0, recordRoads = true },
-        beacon = { enabled = true, scale = 1.0, pins = true, targetButton = true, bounce = true, icon = "action",
+                    roads = true, roadFactor = 1.0, learnRoads = false },
+        beacon = { enabled = true, scale = 1.0, pins = true, markSymbols = true, bounce = true, icon = "action",
                    highlightTaxi = true },   -- mark where to fly on the flight map / taxi frame
         accountWide = false,     -- legacy mirror of scope ~= "char"; kept so old saved variables still read
         scope = "char",          -- "char" | "realm" | "flavor" | "account" (see Core/Account.lua)
+        externalQuests = true,   -- in the wider scopes, also count quests other addons saw (Core/External.lua)
         accountQuests = true,    -- when accountWide is on, also union by quest ID across guides
         farm = { record = true,          -- remember every world-object node you loot (account-wide)
                  recordUnknown = false,  -- also remember loots whose source the client will not name
@@ -55,6 +56,8 @@ NS.defaults = {
                  circuitizeGold = true }, -- fold imported gold guides into a loop instead of a click-through list
         -- guide list (UI/GuideMenu.lua): level is nil while the list follows your own level
         guideList = { onlyLevel = false, groupByLevel = false },
+        batchSteps = true,      -- Core/Progress.lua: list everything doable in the same spot under the current step
+        xpOnly = true,          -- Core/AutoRoute.lua: the Quests route offers only quests that still give experience
         contribute = false,     -- Core/Contribute.lua: note where steps are done (the box on the guide window)
         textSize = 2,           -- points added to the addon's small text (Core/Util.lua U.Font); half of it to the rest
         -- Core/QuestAuto.lua: accept / turn in only the quests of the guide's live window; autoChooseReward takes a turn-in
@@ -109,7 +112,7 @@ end)
 -- ---------------------------------------------------------------------------
 -- Output helpers
 -- ---------------------------------------------------------------------------
-local PREFIX = "|cff7ddf8fCompletion|r|cffffd200Route|r: "
+local PREFIX = "|cff7ddf8fCompletionist's|r |cffffd200Guide|r: "
 function NS:Print(...) print(PREFIX .. strjoin(" ", tostringall(...))) end
 function NS:Debug(...) if self.db and self.db.profile.debug then print(PREFIX .. "|cff888888" .. strjoin(" ", tostringall(...)) .. "|r") end end
 function NS:Error(...) print(PREFIX .. "|cffff4040" .. strjoin(" ", tostringall(...)) .. "|r") end

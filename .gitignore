@@ -17,6 +17,8 @@ CREDENTIALS*
 # (includes Guides/Imported_Dungeons_<flavor>.lua, the dungeon and raid routes of tools/wiki/gen_dungeons.py)
 CompletionRoute/Guides/Imported_*.lua
 CompletionRoute/Data/Imported_*.lua
+# objective locations (community quest database facts; regenerate: tools/gen_obj_spots.py)
+CompletionRoute/Data/ObjSpots_*.lua
 # offline measurement only, never part of the build (tools/measure/README.md)
 tools/measure/questie
 tools/measure/out
@@ -72,6 +74,9 @@ tools/db2/*/*.missing
 CompletionRoute/Data/QuestDeps_*.lua
 # quest index for the quest counts in the routes list (tools/gen_quest_index.lua, built on the generated guides)
 CompletionRoute/Data/QuestIndex_*.lua
+# Items category list (tools/att/fetch_att_items.sh) - generated
+CompletionRoute/Data/ATTItems_*.lua
+CompletionRoute/Data/QuestReq_*.lua
 # tools/check_teleports.py: Blizzard client tables and Warcraft Wiki pages it downloads (regenerate with --fetch / --wiki)
 tools/teleports_db2
 # release builds (tools/package_release.py --write); never committed

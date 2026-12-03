@@ -517,15 +517,22 @@ local function gridAdd(n)
     cell[#cell + 1] = n
 end
 -- road vertices within ~radius of (wx,wy) on instance inst (3x3 cells)
-function TG.RoadNear(inst, wx, wy)
+-- fills `out` from index 1 and returns how many it wrote (entries past that are stale)
+function TG.RoadNearInto(inst, wx, wy, out)
     local g = TG.roadGrid[inst]
-    if not g then return nil end
-    local out = {}
+    if not g then return 0 end
+    local n = 0
     local cx, cy = math.floor(wx / ROAD_CELL), math.floor(wy / ROAD_CELL)
     for dx = -1, 1 do for dy = -1, 1 do
         local cell = g[(cx + dx) .. ":" .. (cy + dy)]
-        if cell then for i = 1, #cell do out[#out + 1] = cell[i] end end
+        if cell then for i = 1, #cell do n = n + 1 out[n] = cell[i] end end
     end end
+    return n
+end
+function TG.RoadNear(inst, wx, wy)
+    if not TG.roadGrid[inst] then return nil end
+    local out = {}
+    TG.RoadNearInto(inst, wx, wy, out)
     return out
 end
 -- Join polyline ends to an existing vertex within `snap` yards (junctions between roads).
@@ -581,8 +588,10 @@ function TG.BuildRoads()
     TG.roadGrid, TG.roadCount = {}, 0
     if cfg().roads == false then return end
     local n = TG.AddRoadEntries(NS.RoadData, nil)
-    -- roads this account has actually walked (Routing/Roads.lua recorder) - exact, so slightly preferred
-    if NS.Roads and NS.Roads.TraceEntries then n = n + TG.AddRoadEntries(NS.Roads.TraceEntries(), 0.97) end
+    -- roads this account has actually walked (Routing/Roads.lua recorder) - exact, so slightly preferred.  Off unless
+    -- switched on: every recorded point is a graph node, and a few thousand of them made each search ~60x slower and
+    -- allocate ~100x more (27 MB per search with 2,830 points, 2026-12-02).
+    if cfg().learnRoads and NS.Roads and NS.Roads.TraceEntries then n = n + TG.AddRoadEntries(NS.Roads.TraceEntries(), 0.97) end
     NS:Debug(("Roads: %d polylines, %d vertices"):format(n, TG.roadCount))
 end
 function TG.RebuildRoads()
@@ -605,29 +614,34 @@ local function walkCost(ax, ay, bx, by, speed, tf)
 end
 
 -- Simple binary heap
+-- costs and items live in two parallel arrays: a table per push was most of what a search allocated
 local Heap = {}
 Heap.__index = Heap
-local function newHeap() return setmetatable({ n = 0, a = {} }, Heap) end
+local function newHeap() return setmetatable({ n = 0, c = {}, it = {} }, Heap) end
 function Heap:push(cost, item)
     self.n = self.n + 1
-    local a, i = self.a, self.n
-    a[i] = { cost, item }
-    while i > 1 do local p = math.floor(i / 2) if a[p][1] <= a[i][1] then break end a[p], a[i] = a[i], a[p] i = p end
+    local c, it, i = self.c, self.it, self.n
+    c[i], it[i] = cost, item
+    while i > 1 do local p = math.floor(i / 2) if c[p] <= c[i] then break end c[p], c[i] = c[i], c[p] it[p], it[i] = it[i], it[p] i = p end
 end
 function Heap:pop()
-    local a = self.a
-    if self.n == 0 then return nil end
-    local top = a[1]
-    a[1] = a[self.n]; a[self.n] = nil; self.n = self.n - 1
-    local i, n = 1, self.n
+    local c, it, n = self.c, self.it, self.n
+    if n == 0 then return nil end
+    local tc, ti = c[1], it[1]
+    c[1], it[1] = c[n], it[n]
+    c[n], it[n] = nil, nil
+    n = n - 1
+    self.n = n
+    local i = 1
     while true do
         local l, r, s = 2 * i, 2 * i + 1, i
-        if l <= n and a[l][1] < a[s][1] then s = l end
-        if r <= n and a[r][1] < a[s][1] then s = r end
+        if l <= n and c[l] < c[s] then s = l end
+        if r <= n and c[r] < c[s] then s = r end
         if s == i then break end
-        a[s], a[i] = a[i], a[s]; i = s
+        c[s], c[i] = c[i], c[s] it[s], it[i] = it[i], it[s]
+        i = s
     end
-    return top[1], top[2]
+    return tc, ti
 end
 
 -- FindPath(sx,sy,sinst, gx,gy,ginst, opts) -> path { cost=seconds, legs = {{mode,from,to,cost,title,data}} } or nil
@@ -761,6 +775,7 @@ function TG.FindPath(sx, sy, sinst, gx, gy, ginst, opts)
     local nodes = TG.nodes
     local INF = math.huge
     local d, prev, prevEdge, closed = {}, {}, {}, {}
+    local walkC, walkD = {}, {}   -- the walk that reached a node (prevEdge[node] is nil then)
     local heap = newHeap()
     d[start] = 0
     heap:push(0, start)
@@ -768,14 +783,13 @@ function TG.FindPath(sx, sy, sinst, gx, gy, ginst, opts)
     local function relaxTo(u, du, v)
         local wc, dd = walkCost(u.wx, u.wy, v.wx, v.wy, speed, tf)
         local nd = du + wc
-        if nd < (d[v] or INF) then d[v] = nd prev[v] = u prevEdge[v] = { mode = "walk", cost = wc, dist = dd } heap:push(nd, v) end
+        if nd < (d[v] or INF) then d[v] = nd prev[v] = u prevEdge[v] = nil walkC[v] = wc walkD[v] = dd heap:push(nd, v) end
     end
+    local near = {}   -- reused for every node of this search
     local function relaxWalk(u, du)
         -- nearby road vertices (grid lookup - the full sweep below skips road nodes)
-        local near = TG.RoadNear(u.inst, u.wx, u.wy)
-        if near then
-            for i = 1, #near do local v = near[i] if v ~= u and not closed[v] then relaxTo(u, du, v) end end
-        end
+        local count = TG.RoadNearInto(u.inst, u.wx, u.wy, near)
+        for i = 1, count do local v = near[i] if v ~= u and not closed[v] then relaxTo(u, du, v) end end
         -- walk to every non-road node in same instance (lazy complete graph; per-instance index)
         local same = (TG.byInst and TG.byInst[u.inst]) or nodes
         TG.stats.relax = TG.stats.relax + #same
@@ -785,18 +799,10 @@ function TG.FindPath(sx, sy, sinst, gx, gy, ginst, opts)
                 -- any flight master may be walked to (that is how a new one is discovered); flying INTO one is the rule
                 local usable = (v.kind ~= "taxi") or useTaxi
                 if v.kind == "transit" and not useTransit then usable = false end
-                if usable then
-                    local wc, dd = walkCost(u.wx, u.wy, v.wx, v.wy, speed, tf)
-                    local nd = du + wc
-                    if nd < (d[v] or INF) then d[v] = nd prev[v] = u prevEdge[v] = { mode = "walk", cost = wc, dist = dd } heap:push(nd, v) end
-                end
+                if usable then relaxTo(u, du, v) end
             end
         end
-        if goal.inst == u.inst and u ~= start then
-            local wc, dd = walkCost(u.wx, u.wy, goal.wx, goal.wy, speed, tf)
-            local nd = du + wc
-            if nd < (d[goal] or INF) then d[goal] = nd prev[goal] = u prevEdge[goal] = { mode = "walk", cost = wc, dist = dd } heap:push(nd, goal) end
-        end
+        if goal.inst == u.inst and u ~= start then relaxTo(u, du, goal) end
     end
     local iterations = 0
     while true do
@@ -835,7 +841,7 @@ function TG.FindPath(sx, sy, sinst, gx, gy, ginst, opts)
     local legs = {}
     local v = goal
     while prev[v] do
-        local e = prevEdge[v]
+        local e = prevEdge[v] or { mode = "walk", cost = walkC[v], dist = walkD[v] }
         local leg = { mode = e.mode, from = prev[v], to = v, cost = e.cost, title = e.title, data = e.data, dist = e.dist }
         if e.mode == "road" then leg.mode = "walk" leg.road = true leg.dist = e.data.dist leg.cost = d[v] - d[prev[v]] end
         if e.mode == "taxi" then

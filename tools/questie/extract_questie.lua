@@ -67,6 +67,12 @@ end
 Enum = lib.Enum
 assert(Enum.zoneIDs, "zone enum missing")
 module("ZoneDB").zoneIDs = Enum.zoneIDs
+-- the correction files take profession, specialization and quest-sort ids from these modules; without them every
+-- requirement they write reads as nothing
+local prof = module("QuestieProfessions")
+prof.professionKeys, prof.specializationKeys, prof.rankNames = Enum.professionKeys, Enum.specializationKeys, Enum.rankNames
+assert(Enum.specializationKeys and Enum.specializationKeys.ENGINEERING_GOBLIN, "profession enum missing")
+module("QuestieDB").sortKeys = Enum.sortKeys
 
 -- data
 local Q = module("QuestieDB")
@@ -214,6 +220,16 @@ for q, r in pairs(data.quest) do
         end
         idx = idx + 1
     end
+    -- who may take it at all: req <quest> <skill line or 0> <skill value> <specialization spell or 0> <quest sort or 0>
+    local rs, sp, so = r[qk.requiredSkill], r[qk.requiredSpecialization], r[qk.zoneOrSort]
+    local skill = type(rs) == "table" and tonumber(rs[1]) or 0
+    local value = type(rs) == "table" and tonumber(rs[2]) or 0
+    sp = tonumber(sp) or 0
+    so = (tonumber(so) or 0) < 0 and tonumber(so) or 0
+    if skill > 0 or sp > 0 or so < 0 then w("req", q, skill, value, sp, so) end
+    -- levels: lvl <quest> <required level> <quest level> <quest sort or 0>
+    local rl, ql = tonumber(r[qk.requiredLevel]) or 0, tonumber(r[qk.questLevel]) or 0
+    if rl > 0 or ql > 0 or so < 0 then w("lvl", q, rl, ql, so) end
     local te = r[qk.triggerEnd]
     if type(te) == "table" and type(te[2]) == "table" then
         w("obj", q, idx, "t", q, 0)

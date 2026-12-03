@@ -206,7 +206,7 @@ for _, f in ipairs({ "Core/Init.lua", "Core/Util.lua", "Core/Conditions.lua", "C
     ("Guides/Imported_Missions_" .. flavor .. ".lua"), ("Guides/Imported_Legacy_" .. flavor .. ".lua") }) do load(f) end
 -- the spine reuses the wiki guides' text under "spine:" ids; only with --spine, so a default run plays each guide once
 if withSpine or categoryMode then load("Guides/Imported_Spine_" .. flavor .. ".lua") end
-if categoryMode then load("Guides/Imported_Professions_" .. flavor .. ".lua") end
+if categoryMode then load("Guides/Imported_Professions_" .. flavor .. ".lua") load("Data/ATTItems_" .. flavor .. ".lua") end
 if orderMode == "baked" then
     if routeOrderPath then
         assert(loadfile(routeOrderPath))(ADDON, NS)

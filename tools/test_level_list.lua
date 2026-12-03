@@ -197,7 +197,7 @@ do
     local names, cats = {}, {}
     for i, s in ipairs(picks) do names[i] = s.cat cats[s.cat] = s end
     t("picks appear in category order", names[1] == "Leveling" and names[#names] == "Reputation", table.concat(names, ","))
-    t("picks include gold circuits", cats.Gold ~= nil and contains(cats.Gold.entries, "gold-req-has") ~= nil)
+    t("picks leave gold out (owner, 2026-11-28: the Gold section was removed)", cats.Gold == nil)
     t("picks are fits only (Reputation holds the named-range guide, not the no-level one)", contains(cats.Reputation.entries, "rep-named") and not contains(cats.Reputation.entries, "rep-none"))
     t("picks have at most the per-category cap", #cats.Leveling.entries <= R.PICKS)
     t("picks never parse guides", PARSES == 0, PARSES)
@@ -299,7 +299,7 @@ do
         M.RecName({ name = "002. Zephras Isle Quests 1-5" }) == "Zephras Isle Quests"
         and M.RecName({ name = "Durotar Quests 1-8 (Horde) - Part 1/2" }) == "Durotar Quests - Part 1/2"
         and M.RecName({ name = "Elwynn Forest Quests 1" }) == "Elwynn Forest Quests", M.RecName({ name = "002. Zephras Isle Quests 1-5" }))
-    -- a character's surname (WoW Forever: UnitNameUnmodified returns it second) is shown, never put in the key
+    -- a character's surname (WoW Forever: UnitNameUnmodified returns it second) is shown; since 2026-11-29 it is also in the key (tools/test_account_keys.lua)
     local A = NS.Account
     if A and A.DisplayName then
         t("display name with a surname", A.DisplayName({ name = "Meln", surname = "Ashford" }) == "Meln Ashford")
@@ -420,7 +420,7 @@ end
 do
     local fh = assert(io.open("CompletionRoute/Core/Slash.lua"))
     local src = fh:read("*a") fh:close()
-    t("help line advertises list/gold/prof", src:find("list [level] [category] | gold [level] | prof", 1, true) ~= nil)
+    t("help line advertises list/batch/prof, no gold", src:find("list [level] [category] | batch [on|off] | prof", 1, true) ~= nil)
 end
 
 -- ---- performance: a retail-sized list

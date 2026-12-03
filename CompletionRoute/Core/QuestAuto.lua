@@ -6,6 +6,8 @@
 -- autoTurnin in the profile; Options > Auto quests; /cr auto).
 --   * A quest is touched only when it belongs to a step of the active guide's LIVE WINDOW: Progress P.order, the next
 --     routing.window + 5 pending steps that the guide frame and the arrow follow.  Never the rest of the guide.
+--     Except the Quests route (it loads one step at a time): any quest the NPC has that passes its own filter (A.Offer)
+--     is accepted, and any finished quest turned in (owner, 2026-12-02).
 --   * Never a quest Core/Skip.lua dropped or locked, never a quest whose accept (or turn-in) step the player skipped,
 --     and never while the pause key is held (autoModifier, Shift by default): holding it pauses the conversation with
 --     that NPC, also for the dialogs that follow while it goes on (QA.PAUSE_GAP).
@@ -159,10 +161,27 @@ function QA.Window()
         if ok and pend then list = pend end
     end
     if not list then return nil end
+    local fresh = list ~= P.order       -- read straight from the pending steps, not Progress's own refresh
     local Sk = NS.Skip
-    local w = { quests = {}, noAccept = {}, noTurnin = {}, guide = g, n = 0, fresh = list ~= P.order }
+    -- the Quests route is every quest worth doing, so any of them an NPC has is automated (owner, 2026-12-02); with
+    -- one step loaded at a time, "the next steps" would leave the other quests of the same NPC waiting for a click
+    local w = { quests = {}, noAccept = {}, noTurnin = {}, guide = g, n = 0, fresh = fresh, any = g.auto == "Quests" }
     local dg = dailyGuide(g)
+    -- follow-ups the NPC may already be offering: their prerequisite is taken but not yet turned in
+    if P.Pending and NS.Cond then
+        local r = prof() and prof().routing
+        NS.Cond.preOnLog = true
+        local ok, more = pcall(P.Pending, math.max(P.order and #P.order or 0, ((r and r.window) or 10) + 5))
+        NS.Cond.preOnLog = nil
+        if ok and more then
+            local have, all = {}, {}
+            for _, s in ipairs(list) do have[s] = true all[#all + 1] = s end
+            for _, s in ipairs(more) do if not have[s] and ACCEPT[s.action] then all[#all + 1] = s end end
+            list = all
+        end
+    end
     for _, s in ipairs(list) do
+        s = s.standsFor or s
         if s.qid then
             for _, q in ipairs(s.qid) do
                 if not (Sk and Sk.IsRemoved and Sk.IsRemoved(q)) then
@@ -233,7 +252,12 @@ function QA.CanAccept(q, offer, w)
     local why = removedWhy(q)
     if why then return false, why end
     local e = w.quests[q]
-    if not e then return false, "not in window" end
+    if not e then
+        if not w.any then return false, "not in window" end
+        -- the same filter the route uses: level, XP only, holiday quests
+        if not (NS.Auto and NS.Auto.Offer({ q = q, cat = "Quests" })) then return false, "filtered out" end
+        e = {}
+    end
     if w.noAccept[q] then return false, "step skipped" end
     offer = offer or {}
     if (tonumber(offer.money) or 0) > 0 then return false, "costs gold" end
@@ -250,7 +274,7 @@ function QA.CanTurnIn(q, w)
     if not q then return false, "unknown quest" end
     local why = removedWhy(q)
     if why then return false, why end
-    if not w.quests[q] then return false, "not in window" end
+    if not (w.quests[q] or w.any) then return false, "not in window" end
     if w.noTurnin[q] then return false, "step skipped" end
     return true
 end
@@ -563,10 +587,31 @@ NS:On("PROGRESS_REFRESHED", function() stale = false end)
 -- ---------------------------------------------------------------------------
 -- /cr auto, options and the bug report
 -- ---------------------------------------------------------------------------
+-- one switch for both (the guides window's tick box)
+function QA.SetDialogue(on)
+    local p = prof()
+    p.autoAccept, p.autoTurnin = on and true or false, on and true or false
+end
+function QA.DialogueOn()
+    local p = prof()
+    return (p and p.autoAccept and p.autoTurnin) and true or false
+end
+-- asked for on 2026-12-02: turned on once for profiles that had it off; unticking it stays unticked
+function QA.FirstRun()
+    local p = prof()
+    if p and not p.dialogueAsked then
+        p.dialogueAsked = true
+        QA.SetDialogue(true)
+        NS:Print("Auto quest dialogue is on: quests are accepted and turned in as you talk. Hold " .. (QA.KEY_LABEL[QA.Key()] or "Shift")
+            .. " to read one yourself, or untick it in the guides window.")
+    end
+end
+NS:On("PLAYER_READY", QA.FirstRun)
+
 local function onoff(v) return v and "|cff00ff00on|r" or "|cff888888off|r" end
 function QA.PrintStatus()
     local p = prof()
-    NS:Print(("Auto accept %s, auto turn in %s, choose reward %s. Only quests in the route's next steps; %s"):format(
+    NS:Print(("Auto accept %s, auto turn in %s, choose reward %s. Only quests in the guide's next steps; %s"):format(
         onoff(p.autoAccept), onoff(p.autoTurnin), onoff(p.autoChooseReward),
         QA.Key() == "NONE" and "no pause key." or ("hold " .. QA.KEY_LABEL[QA.Key()] .. " to do a quest giver yourself.")))
     local e = QA.last

@@ -177,6 +177,11 @@ end
 
 function G.StepTitle(step)
     if not step then return "" end
+    if step.attItem and NS.Auto and NS.Auto.ItemTitle then      -- Items category: name the item once the client knows it
+        local t2, known = NS.Auto.ItemTitle(step.attItem, step.attKind)
+        step.title = t2
+        if known then step.attItem = nil end
+    end
     local t = step.title or ""
     local qid = t:match("^Quest (%d+)")
     if qid and step.qid then

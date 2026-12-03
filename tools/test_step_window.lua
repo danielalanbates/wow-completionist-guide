@@ -120,6 +120,7 @@ for _, f in ipairs({ "Core/Init.lua", "Core/Util.lua", "Core/Conditions.lua", "C
 end
 CompletionRouteDB, CompletionRouteCharDB = nil, nil
 for _, h in ipairs(NS.wowHandlers.ADDON_LOADED) do h("ADDON_LOADED", ADDON) end
+NS.db.profile.batchSteps = false   -- the single-step card; the "Current Steps" list has its own checks at the end
 local called = {}
 NS.Contribute = { Enabled = function() return false end, SetEnabled = function() end, ShowExport = function() called.export = (called.export or 0) + 1 end }
 NS.Options = { Open = function() called.options = (called.options or 0) + 1 end }
@@ -166,7 +167,7 @@ do
     -- the way back after the x: a printed hint, and two buttons on the options page
     check(src:find("Step window hidden%. To show it again"), "closing the window says how to show it again")
     local opt = assert(io.open("CompletionRoute/UI/Options.lua")):read("*a")
-    check(opt:find('O%.showWindow = topButton%("Show step window"') and opt:find('O%.showRoutes = topButton%("Routes"'), "the options page has Show step window and Routes buttons (the click path back)")
+    check(opt:find('O%.showWindow = topButton%("Show step window"') and opt:find('O%.showRoutes = topButton%("Guides"'), "the options page has Show step window and Guides buttons (the click path back)")
 end
 
 -- ---------------------------------------------------------------------------
@@ -195,7 +196,7 @@ end
 -- C. Bands of the mock: title, note, distance line, travel line never share a row
 -- ---------------------------------------------------------------------------
 local LONG_TITLE = ("Defeat the Sire Denathrius encounter in Castle Nathria on Mythic difficulty after "):rep(3)
-local LONG_NOTE = ("About 16 crafts (estimated from the skill colours). 16 Bear Flank, 12 Refreshing Spring Water, 8 Mild Spices; "):rep(7)
+local LONG_NOTE = ("About 16 crafts (estimated from the skill colours). 16 Bear Flank, 12 Refreshing Spring Water, 8 Mild Spices; "):rep(30)
 local LONG_PATH = "Hearth to Shattrath City, then fly to Cosmowrench, Netherstorm, then boat to Menethil Harbor, Wetlands, then fly to Thorium Point, Searing Gorge  (~1h 12m)"
 G.Register({ id = "w:layout", name = "A route with a rather long name that cannot fit the title line (Alliance)", type = "Professions", text = table.concat({
     "N Short|",
@@ -301,7 +302,7 @@ do
 end
 for _, v in ipairs(violations) do check(false, "end of route: " .. v) end
 check(not card:IsShown() and GF.empty:IsShown() and GF.restart:IsShown(), "end of route: the text and the Start over button show, the card does not")
-check(GF.empty.text:find("Route complete") and GF.empty.text:find("Start over"), "end of route text names Start over")
+check(GF.empty.text:find("Guide complete") and GF.empty.text:find("Start over"), "end of guide text names Start over")
 check(f.height >= L.top + 6 + GF.empty:GetStringHeight() + 30 + 14, "end of route: the window holds the text and the button")
 GF.restart.scripts.OnClick(GF.restart)
 check(P.current and P.current.title == "Short" and not GF.confirm:IsShown(), "Start over on a finished route goes straight back to step one")
@@ -468,6 +469,36 @@ do
     FONT_PT.GameFontNormal = 13
     GF.Update()
     check(GF.routes.width == 52 and GF.close.width == 20, "back at the default size the buttons are their own width again")
+end
+
+-- "Current Steps" (Batch steps): the current step and its company, all alike; the window grows to hold them
+do
+    P.Load("w:layout") P.Reset()
+    GF.Update()
+    local bare, bareTitle = f:GetHeight(), GF.card.title.text
+    NS.db.profile.batchSteps = true
+    local cur = P.current
+    local hadQid = cur.qid
+    cur.qid = nil
+    P.together = {}
+    GF.Update()
+    check(not GF.listMode and GF.card.title.text == bareTitle, "a step with no quest and no company keeps the single card")
+    local list = {}
+    for i = 1, 13 do list[i] = { rank = 1, text = ("Boar slain: %02d/20"):format(i), quest = "Quest", step = cur } end
+    P.together = list
+    GF.Update()
+    check(GF.listMode and GF.card.title.text == "Current Steps", "the heading")
+    local rows = GF.card.rows
+    check(GF.rowCount == 11 and rows[1].text.text:find("-", 1, true) == 1, "ten lines and the rest counted: " .. tostring(GF.rowCount))
+    check(rows[11].text.text:find("+4 more", 1, true), "past the cap: " .. tostring(rows[11].text.text))
+    local all, rowsH = {}, 0
+    for i = 1, GF.rowCount do all[#all + 1] = rows[i].text.text rowsH = rowsH + rows[i].text:GetStringHeight() end
+    check(table.concat(all, "|"):find(P.StepEntry(cur).text, 1, true), "the current step is one of the lines, not a headline")
+    check(f:GetHeight() > bare and f:GetHeight() >= GF.L.top + rowsH + 26, "the window holds the list: " .. bare .. " -> " .. f:GetHeight())
+    cur.qid, P.together = hadQid, {}
+    NS.db.profile.batchSteps = false
+    GF.Update()
+    check(not GF.listMode and f:GetHeight() == bare and GF.card.title.text == bareTitle, "back to the single card")
 end
 
 print(("%s: %d checks, %d failed. Pixel overlap cannot be verified offline."):format(fails == 0 and "STEP WINDOW TESTS PASSED" or "STEP WINDOW TESTS FAILED", checks, fails))

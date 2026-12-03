@@ -29,7 +29,7 @@ C_QuestLog.GetQuestObjectives = function(q) return LOG[q] == "complete" and { { 
 local function load(path) assert(loadfile("CompletionRoute/" .. path))(ADDON, NS) end
 for _, f in ipairs({ "Core/Init.lua", "Core/Util.lua", "Core/Conditions.lua", "Core/Guide.lua", "Data/Taxi_tbc.lua", "Data/Transit.lua", "Data/Access.lua",
     "Data/Inns.lua", "Data/ZoneAliases.lua", "Routing/CostModel.lua", "Routing/TravelGraph.lua", "Routing/Roads.lua", "Routing/StepOrder.lua", "Routing/Router.lua",
-    "Core/Account.lua", "Core/Professions.lua", "Core/Progress.lua", "Core/Recommend.lua", "Core/AutoRoute.lua", "Core/Farm.lua" }) do load(f) end
+    "Core/Account.lua", "Core/External.lua", "Core/Professions.lua", "Core/Progress.lua", "Core/Recommend.lua", "Core/AutoRoute.lua", "Core/Farm.lua" }) do load(f) end
 CompletionRouteDB, CompletionRouteCharDB = nil, nil
 for _, h in ipairs(NS.wowHandlers.ADDON_LOADED) do h("ADDON_LOADED", "CompletionRoute") end
 NS.db.profile.routing.assumeAllTaxi = true
@@ -37,7 +37,7 @@ local printed = {}
 NS.Print, NS.Debug = function(_, m) printed[#printed + 1] = tostring(m) end, function() end
 local errs = {}
 NS.Error = function(_, m) errs[#errs + 1] = tostring(m) end
-local G, P, A = NS.Guide, NS.Progress, NS.Auto
+local G, P, A, U = NS.Guide, NS.Progress, NS.Auto, NS.Util
 NS.TravelGraph.Build()
 
 -- Elwynn (1429): quest 101 near the player, 102 far, 103 needs 102, 104 needs level 10
@@ -66,6 +66,12 @@ G.Register({ id = "t:items", name = "Test Items", type = "Pets", zone = 1429, mi
     "$ Far Chest|L|9002 1|M|85.0,85.0|Z|1429; Elwynn Forest|",
     "B Near Bread|ITEM|9001|M|40.1,60.1|Z|1429; Elwynn Forest|",
 }, "\n") })
+-- Items come ONLY from the AllTheThings list (Data/ATTItems_<flavor>.lua); the route items above must NOT appear
+NS.ATTItemsData = table.concat({
+    "9101,i,9101,0,1429,85.0,85.0,g,1",      -- far chest
+    "9102,s,555,0,1429,40.1,60.1,c,2",       -- near: an appearance (transmog source 555)
+    "9103,m,777,1,1429,40.0,60.0,c,3",       -- Horde-only mount: hidden for an Alliance character
+}, "\n")
 BAGS = {}
 C_Item = C_Item or {}
 C_Item.GetItemCount = function(id) return BAGS[id] or 0 end
@@ -154,21 +160,25 @@ NS.db.char = {}
 A.Invalidate()
 t("start Items", A.Start("items"))
 local function curItem() return A.current and A.current.item end
-t("items: closest unowned item first (bread)", curItem() == 9001, curItem())
-BAGS[9001] = 1
+t("items: closest unowned AllTheThings item first (appearance)", curItem() == 9102, curItem())
+t("items: the step names the item", (G.StepTitle(A.current.steps[1]) or ""):find("^Collect ") ~= nil, A.current and A.current.steps[1].title)
+OWNED_SOURCES = { [555] = true }
+C_TransmogCollection = { PlayerHasTransmogItemModifiedAppearance = function(id) return OWNED_SOURCES[id] or false end }
 P.Refresh()
-t("items: owned -> next item (far chest)", curItem() == 9002, curItem())
-local nItems = 0 for _, u in ipairs(A.ItemUnits()) do nItems = nItems + 1 end
-t("items: one unit per item id", nItems == 2, nItems)
+t("items: collected appearance -> next item (far chest)", curItem() == 9101, curItem())
+local ids = {} for _, u in ipairs(A.ItemUnits()) do ids[#ids + 1] = u.item end
+table.sort(ids)
+t("items: only AllTheThings items, faction-filtered", #ids == 2 and ids[1] == 9101 and ids[2] == 9102, table.concat(ids, ","))
 
 -- Batch (fresh quests: 301/302 open in Elwynn, 303 needs 302, 304 in another zone)
 G.Register({ id = "t:batch", name = "Batch Quests", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 10, text = table.concat({
     "A B1|QID|301|M|43.0,60.0|Z|1429; Elwynn Forest|", "T B1|QID|301|M|43.0,60.0|Z|1429; Elwynn Forest|",
-    "A B2|QID|302|M|60.0,40.0|Z|1429; Elwynn Forest|", "T B2|QID|302|M|60.0,41.0|Z|1429; Elwynn Forest|",
+    "A B2|QID|302|M|45.0,60.0|Z|1429; Elwynn Forest|", "T B2|QID|302|M|45.0,61.0|Z|1429; Elwynn Forest|",
     "A B3|QID|303|PRE|302|M|44.0,60.0|Z|1429; Elwynn Forest|", "T B3|QID|303|M|44.0,60.0|Z|1429; Elwynn Forest|",
     "A B4|QID|304|M|50.0,50.0|Z|1436; Westfall|", "T B4|QID|304|M|50.0,50.0|Z|1436; Westfall|",
 }, "\n") })
 DONE[101], DONE[102], DONE[103], DONE[104] = true, true, true, true
+LOG[301] = nil        -- left in the log by the gated dungeon above
 NS.db.char = {}
 A.Invalidate()
 A.SetBatch(true)
@@ -185,6 +195,362 @@ P.Refresh()
 t("batch: done batch moves on (303 now open)", A.current and (A.current.q == 303 or (A.current.batch and A.current.batch[1].q == 303)), A.current and A.current.key)
 A.SetBatch(false)
 t("batch: off", not A.BatchOn())
+
+-- Account scope (owner, 2026-11-29): a quest another character finished - our own record or one another addon saved
+-- (Core/External.lua) - is skipped by the Quests route in the wider scopes, even with a walk step left, and is never
+-- written into this character's done list, so "This character" brings it back.
+for _, q in ipairs({ 101, 102, 103, 104, 301, 302, 303, 304 }) do DONE[q] = true end
+G.Register({ id = "t:acct", name = "Test Account", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 10, text = table.concat({
+    "A Alt Did This|QID|901|M|40.3,60.2|Z|1429; Elwynn Forest|",
+    "R Walk to the camp|QID|901|M|40.1,60.0|Z|1429; Elwynn Forest|",
+    "T Alt Did This|QID|901|M|40.3,60.2|Z|1429; Elwynn Forest|",
+    "A Imported Alt Did This|QID|902|M|50.0,60.0|Z|1429; Elwynn Forest|",
+    "T Imported Alt Did This|QID|902|M|50.0,60.0|Z|1429; Elwynn Forest|",
+    "A Nobody Did This|QID|903|M|70.0,60.0|Z|1429; Elwynn Forest|",
+    "T Nobody Did This|QID|903|M|70.0,60.0|Z|1429; Elwynn Forest|",
+}, "\n") })
+NS.db.global.chars["Alt-Elsewhere"] = { name = "Alt", realm = "Elsewhere", quests = { [901] = true }, done = {}, skipped = {} }
+NS.db.global.external = { att = { ["Player-9"] = { name = "Imported", realm = "Other", source = "att", quests = { [902] = true }, count = 1 } }, datastore = {} }
+NS.External.gen = NS.External.gen + 1
+A.SetBatch(false)
+NS.Account.SetScope("char")
+A.Start("quests")
+qs = quests()
+t("account: 'This character' still offers the alt's quest (901)", qs[901], next(qs))
+NS.Account.SetScope("account") P.Refresh(true)
+qs = quests()
+t("account: the route moves past quests other characters did, own and imported (903 next)", qs[903] and not qs[901] and not qs[902], next(qs))
+local dq = A.Store().done.Quests or {}
+local recorded = false
+for k in pairs(dq) do if k == "q901" or k == "q902" or k == 901 or k == 902 then recorded = true end end
+t("account: nothing an alt did is recorded done for this character", not recorded)
+NS.db.profile.externalQuests = false NS.Account.ClearCompletionCaches()
+A.Start("quests")
+qs = quests()
+t("account: imported data switched off brings the imported alt's quest back (902)", qs[902], next(qs))
+NS.db.profile.externalQuests = nil
+NS.Account.SetScope("char") A.Start("quests")
+qs = quests()
+t("account: back on 'This character' the alt's quest comes back (901)", qs[901], next(qs))
+A.SetBatch(true) NS.Account.SetScope("account") A.Start("quests")
+qs = quests()
+t("account + batch: the batch leaves out quests other characters did", not qs[901] and not qs[902] and qs[903], next(qs))
+A.SetBatch(false) NS.Account.SetScope("char")
+t("no errors in Account scope", #errs == 0, errs[1])
+
+-- One step at a time (owner, 2026-12-02): the nearest step that may be done now, with no travel-graph searches.
+local function steps(lines)
+    local out = {}
+    for i, l in ipairs(lines) do out[i] = G.ParseLine(l, i) out[i].index = i out[i].guide = { id = "t:near" } end
+    return out
+end
+local near = steps({
+    "A Far|QID|801|M|70.0,60.0|Z|1429; Elwynn Forest|",
+    "A Near|QID|802|M|41.0,60.0|Z|1429; Elwynn Forest|",
+    "C Far|QID|801|M|40.0,60.0|Z|1429; Elwynn Forest|",       -- at the player's feet, but its quest is not taken yet
+    "T Near|QID|802|M|41.0,60.0|Z|1429; Elwynn Forest|",
+})
+local fp, searches = NS.TravelGraph.FindPath, 0
+NS.TravelGraph.FindPath = function(...) searches = searches + 1 return fp(...) end
+local o = NS.StepOrder.Nearest(near, NS.Router)
+t("nearest: the closest step that may be done now comes first", o[1] == near[2], o[1].action .. " " .. o[1].title)
+t("nearest: an objective never comes before its accept, however close", o[1] ~= near[3])
+t("nearest: every step stays in the list", #o == #near)
+local two = steps({ "A One|QID|811|M|41.0,60.0|Z|1429; Elwynn Forest|", "A Two|QID|812|M|41.2,60.0|Z|1429; Elwynn Forest|" })
+t("nearest: the step on screen is kept when another is barely closer", NS.StepOrder.Nearest(two, NS.Router, two[2])[1] == two[2])
+t("nearest: a clearly closer step replaces it", NS.StepOrder.Nearest(near, NS.Router, near[1])[1] == near[2])
+t("nearest: no path searches", searches == 0, searches)
+NS.TravelGraph.FindPath = fp
+
+-- a batch takes the nearest quests of the zone, not the first ones in data order
+local lines = {}
+for i = 1, 20 do          -- 821..840: data order runs from the far end towards the player
+    local x = 44 - i * 0.2
+    lines[#lines + 1] = ("A Q%d|QID|%d|M|%.1f,60.0|Z|1429; Elwynn Forest|"):format(i, 820 + i, x)
+    lines[#lines + 1] = ("T Q%d|QID|%d|M|%.1f,60.0|Z|1429; Elwynn Forest|"):format(i, 820 + i, x)
+end
+local pool = {}
+for i = 1, 20 do
+    local u = { key = "q" .. i, cat = "Quests", q = 820 + i, pre = {}, steps = steps({ lines[2 * i - 1], lines[2 * i] }) }
+    pool[#pool + 1] = u
+end
+local batch = A.MakeBatch(pool, pool[20], pool[20].steps[1])
+local got = {}
+for _, u in ipairs(batch.batch or {}) do got[u.q] = true end
+t("batch: capped", #(batch.batch or {}) == A.BATCH_MAX, #(batch.batch or {}))
+t("batch: the nearest quests are in, the farthest out", got[840] and got[839] and not got[821] and not got[822])
+local function unit(q, lines) return { key = "q" .. q, cat = "Quests", q = q, pre = {}, steps = steps(lines) } end
+local hub = unit(861, { "A Hub|QID|861|M|40.0,60.0|Z|1429; Elwynn Forest|", "T Hub|QID|861|M|40.0,60.0|Z|1429; Elwynn Forest|" })
+local beside = unit(862, { "A Beside|QID|862|M|41.0,60.0|Z|1429; Elwynn Forest|", "T Beside|QID|862|M|42.0,60.0|Z|1429; Elwynn Forest|" })
+local farStart = unit(863, { "A Far start|QID|863|M|60.0,60.0|Z|1429; Elwynn Forest|" })
+local farGoal = unit(864, { "A Far goal|QID|864|M|40.5,60.0|Z|1429; Elwynn Forest|", "C Far goal|QID|864|M|90.0,60.0|Z|1429; Elwynn Forest|" })
+local b = A.MakeBatch({ hub, beside, farStart, farGoal }, hub, hub.steps[1])
+got = {}
+for _, u in ipairs(b.batch or {}) do got[u.q] = true end
+t("batch: a quest that starts far away stays out", got[861] and got[862] and not got[863])
+t("batch: a quest whose objective is far away stays out", not got[864])
+local taken = unit(865, { "C Taken|QID|865|M|52.0,60.0|Z|1429; Elwynn Forest|", "T Taken|QID|865|M|40.0,60.0|Z|1429; Elwynn Forest|" })
+LOG[865] = "log"
+b = A.MakeBatch({ hub, taken }, hub, hub.steps[1])
+t("batch: an accepted quest within reach joins, though its objective is past the start range", b.batch and b.batch[2] == taken)
+LOG[865] = nil
+
+-- Trade quests (owner, 2026-12-02): hidden without the profession, the skill or the specialization
+local Prof, SPELLS = NS.Professions, {}
+local rankNow, realSkill, realKnows, realHas = 0, Prof.Skill, Prof.KnowsSpell, Prof.HasRank
+Prof.Skill = function(name) if name == "Engineering" then return rankNow end return 0 end
+Prof.KnowsSpell = function(id) return SPELLS[id] or false end
+Prof.HasRank = function() return false end
+NS.QuestReq = { [951] = "202:200:0", [952] = "202:200:20222" }
+local plain = { action = "A", qid = { 950 } }
+local eng = { action = "A", qid = { 951 } }
+local goblin = { action = "A", qid = { 952 } }
+local C = NS.Cond
+t("trade: a quest with no requirement is offered", C.StepApplies(plain))
+t("trade: hidden without the profession", not C.StepApplies(eng) and not C.StepApplies(goblin))
+rankNow = 150
+t("trade: hidden below the skill needed", not C.StepApplies(eng))
+rankNow = 210
+t("trade: offered at the skill needed", C.StepApplies(eng))
+t("trade: a specialization quest stays hidden without the specialization", not C.StepApplies(goblin))
+SPELLS[20222] = true
+t("trade: offered with the specialization", C.StepApplies(goblin))
+rankNow, SPELLS[20222] = 0, nil
+LOG[951] = "log"
+t("trade: a quest already taken is never hidden", C.StepApplies(eng))
+LOG[951] = nil
+rankNow = nil
+t("trade: skill unreadable and no rank spell: hidden", not C.StepApplies(eng))
+Prof.Skill, Prof.KnowsSpell, Prof.HasRank, NS.QuestReq = realSkill, realKnows, realHas, nil
+
+-- XP quests only, level range, holiday quests (owner, 2026-12-02)
+NS.QuestLevel = { [871] = 1000 + 6, [872] = 1000 + 1, [873] = 1000 + 20, [874] = 12000 + 12, [875] = 1000 + 6 }
+NS.QuestEvent = { [875] = true }
+local function q(id) return { q = id, cat = "Quests" } end
+local was = UnitLevel
+UnitLevel = function() return 12 end
+NS.db.profile.xpOnly = nil
+t("xp: on unless unticked", A.XPOnly())
+t("xp: a grey quest is left out", not A.Offer(q(872)))
+t("xp: a quest far above is left out", not A.Offer(q(873)))
+t("xp: a quest in range is offered", A.Offer(q(874)))
+t("xp: no data, offered", A.Offer(q(999)))
+t("xp: a holiday quest is left out", not A.Offer(q(875)))
+NS.db.profile.xpOnly = false
+t("xp: unticked, grey quests return", A.Offer(q(872)))
+t("xp: unticked, too high and holiday stay out", not A.Offer(q(873)) and not A.Offer(q(875)))
+NS.db.profile.xpOnly = nil
+LOG[872] = "log"
+t("xp: an unfinished grey quest in the log is left out", not A.Offer(q(872)))
+LOG[872] = "complete"
+t("xp: a finished one is still turned in", A.Offer(q(872)))
+LOG[872] = nil
+UnitLevel, NS.QuestLevel, NS.QuestEvent = was, nil, nil
+
+-- objectives are found by name: the guide numbers them 1, 2 but the game lists them the other way round
+local realObj = C_QuestLog.GetQuestObjectives
+C_QuestLog.GetQuestObjectives = function() return {
+    { text = "Palemane Skinner slain: 8/8", finished = true, numFulfilled = 8, numRequired = 8 },
+    { text = "Palemane Tanner slain: 0/10", finished = false, numFulfilled = 0, numRequired = 10 } } end
+LOG[881] = "log"
+local tanner = steps({ "C Sharing|QID|881|QO|1|T|Palemane Tanner|M|36.0,66.0|Z|1429; Elwynn Forest|" })[1]
+local skinner = steps({ "C Sharing|QID|881|QO|2|T|Palemane Skinner|M|32.0,63.0|Z|1429; Elwynn Forest|" })[1]
+t("objective by name: the finished one is done, whatever its number", P.CheckStep(skinner) == true)
+t("objective by name: the unfinished one is not", not P.CheckStep(tanner))
+local unnamed = steps({ "C Sharing|QID|881|QO|1|M|36.0,66.0|Z|1429; Elwynn Forest|" })[1]
+t("objective without a name: the number decides", P.CheckStep(unnamed) == true)
+LOG[881] = nil
+C_QuestLog.GetQuestObjectives = realObj
+
+-- every step one-step mode can choose is checked, not only the first 40
+local many = {}
+for i = 1, 30 do
+    many[#many + 1] = ("A M%d|QID|%d|M|%.1f,70.0|Z|1429; Elwynn Forest|"):format(i, 1000 + i, 30 + i * 0.1)
+    many[#many + 1] = ("T M%d|QID|%d|M|%.1f,70.0|Z|1429; Elwynn Forest|"):format(i, 1000 + i, 30 + i * 0.1)
+end
+local long = steps(many)
+local g = { id = "auto:quests", auto = "Quests", type = "Quests", name = "Quests", steps = long }
+for i, s in ipairs(long) do s.guide, s.key = g.id, "m" .. i end
+local had = G.registry[g.id]
+G.registry[g.id] = g
+P.guide, P.steps, P.baseSteps, P.cursor, P.prefilled, P.current = g, long, long, nil, nil, nil
+LOG[1030] = "log"            -- the 59th step's accept is already in the log
+g.unit = nil
+P.Refresh()
+t("a step past the 40th that is already done is ticked, not offered", P.IsDone(long[59]))
+LOG[1030] = nil
+G.registry[g.id] = had
+
+-- Batch steps (owner, 2026-12-02): everything doable in the same spot is listed
+do
+    local lines = {
+        "C Here|QID|1101|QO|1|T|Gnoll|M|40.0,60.0|Z|1429; Elwynn Forest|",
+        "C Overlap|QID|1102|QO|1|T|Boar|M|40.8,60.5|Z|1429; Elwynn Forest|",
+        "C Far away|QID|1103|QO|1|T|Murloc|M|70.0,60.0|Z|1429; Elwynn Forest|",
+        "C Finished|QID|1104|QO|1|T|Wolf|M|40.2,60.2|Z|1429; Elwynn Forest|",
+        "T Done quest|QID|1105|M|40.1,60.0|Z|1429; Elwynn Forest|",
+        "A New one|QID|1106|M|40.1,60.1|Z|1429; Elwynn Forest|",
+    }
+    local list = steps(lines)
+    local g = { id = "t:together", type = "Quests", name = "Together", steps = list }
+    for i, s in ipairs(list) do s.guide, s.key = g.id, "g" .. i end
+    G.registry[g.id] = g
+    P.guide, P.steps, P.baseSteps, P.cursor = g, list, list, nil
+    local names = { [1101] = "Gnoll", [1102] = "Boar", [1103] = "Murloc", [1104] = "Wolf", [1107] = "Kobold" }
+    local realObj, realLog = C_QuestLog.GetQuestObjectives, U.LogQuests
+    C_QuestLog.GetQuestObjectives = function(q)
+        local done = q == 1104
+        return names[q] and { { text = names[q] .. " slain: " .. (done and "5/5" or "1/5"), finished = done, numFulfilled = done and 5 or 1, numRequired = 5 } } or {}
+    end
+    U.LogQuests = function() return { 1101, 1102, 1103, 1104, 1105, 1107 } end
+    for _, q in ipairs({ 1101, 1102, 1103, 1104, 1107 }) do LOG[q] = "log" end
+    LOG[1105] = "complete"
+    local function texts()
+        local got = {}
+        for _, e in ipairs(P.FindTogether(list[1])) do got[#got + 1] = e.text end
+        return table.concat(got, " | ")
+    end
+    local got = texts()
+    t("batch steps: an overlapping objective is listed with its count", got:find("Boar slain: 1/5", 1, true), got)
+    t("batch steps: the current step is not repeated", not got:find("Gnoll", 1, true), got)
+    t("batch steps: a far area is left out", not got:find("Murloc", 1, true), got)
+    t("batch steps: a finished objective is left out", not got:find("Wolf", 1, true), got)
+    t("batch steps: a turn-in and an accept at the same camp", got:find("Turn in", 1, true) and got:find("Accept", 1, true), got)
+    -- a quest the guide has no area for, shown by the game's own marker
+    t("batch steps: no marker, not listed", not got:find("Kobold", 1, true), got)
+    C_QuestLog.GetQuestsOnMap = function() return { { questID = 1107, x = 0.401, y = 0.601 } } end
+    got = texts()
+    t("batch steps: the game's quest marker brings in a quest without guide points", got:find("Kobold slain", 1, true), got)
+    C_QuestLog.GetQuestsOnMap = nil
+    NS.db.profile.batchSteps = false
+    t("batch steps: unticked, nothing is listed", #P.FindTogether(list[1]) == 0)
+    NS.db.profile.batchSteps = nil
+    t("batch steps: on unless unticked", P.BatchStepsOn())
+    C_QuestLog.GetQuestObjectives, U.LogQuests = realObj, realLog
+    for q = 1101, 1107 do LOG[q] = nil end
+    G.registry[g.id] = nil
+end
+
+-- counts on every line, the arrow's text when there, and quest dialogue (owner, 2026-12-02)
+do
+    local function obj(text, got, need) return { text = text, numFulfilled = got, numRequired = need, finished = got >= need } end
+    local text, name = P.ObjectiveText(obj("Palemane Poacher slain: 2/5", 2, 5))
+    t("count: trailing form", text == "Palemane Poacher slain: 2/5" and name == "Palemane Poacher", text)
+    text, name = P.ObjectiveText(obj("2/5 Palemane Poacher slain", 2, 5))
+    t("count: leading form reads the same", text == "Palemane Poacher slain: 2/5" and name == "Palemane Poacher", text)
+    text, name = P.ObjectiveText(obj("0/8 Windfury Talon", 0, 8))
+    t("count: an item is counted, not named as a target", text == "Windfury Talon: 0/8" and name == nil, text)
+
+    local one = steps({ "C Sharing|QID|1201|QO|1|M|40.0,60.0|Z|1429; Elwynn Forest|N|Poacher slain (5)|" })[1]
+    one.guide, one.key = "t:near", "n1"
+    local realObj = C_QuestLog.GetQuestObjectives
+    C_QuestLog.GetQuestObjectives = function() return { obj("Poacher slain: 2/5", 2, 5) } end
+    local e = P.StepEntry(one)
+    t("entry: the live count, and the note that only repeats it is left out", e.text == "Poacher slain: 2/5" and e.note == nil, tostring(e.text) .. " / " .. tostring(e.note))
+    local long = steps({ "C Dig|QID|1202|M|40.0,60.0|Z|1429; Elwynn Forest|N|Look under the third wagon behind the camp.|" })[1]
+    t("entry: a counted objective stays one line", P.StepEntry(long).note == nil)
+    C_QuestLog.GetQuestObjectives = function() return {} end
+    t("entry: with no count from the game, the guide's note is kept", (P.StepEntry(long).note or ""):find("third wagon", 1, true) ~= nil)
+    C_QuestLog.GetQuestObjectives = function() return { obj("Poacher slain: 2/5", 2, 5) } end
+
+    P.current, P.nowText = one, P.StepEntry(one).text
+    NS.Router.Invalidate()
+    local rec = NS.Router.Recommendation()
+    t("arrow: at the spot it names the objective with its count", rec and rec.text == "Poacher slain: 2/5", rec and rec.text)
+    local far = steps({ "C Sharing|QID|1201|QO|1|M|75.0,60.0|Z|1429; Elwynn Forest|" })[1]
+    far.title = "Sharing"
+    P.current = far
+    NS.Router.Invalidate()
+    rec = NS.Router.Recommendation()
+    t("arrow: farther off it still says where to go", rec and rec.text ~= "Poacher slain: 2/5", rec and rec.text)
+    C_QuestLog.GetQuestObjectives = realObj
+
+    load("Core/QuestAuto.lua")
+    local QA = NS.QuestAuto
+    NS.db.profile.autoAccept, NS.db.profile.autoTurnin, NS.db.profile.dialogueAsked = false, false, nil
+    QA.FirstRun()
+    t("dialogue: switched on once for a profile that had it off", QA.DialogueOn())
+    QA.SetDialogue(false)
+    QA.FirstRun()
+    t("dialogue: unticked stays unticked", not QA.DialogueOn())
+    QA.SetDialogue(true)
+    local w = { quests = {}, noAccept = {}, noTurnin = {}, any = true }
+    NS.QuestLevel, NS.QuestEvent = { [1301] = 1000 + 5, [1302] = 20000 + 22 }, { [1303] = true }
+    t("dialogue: Quests route takes any quest the NPC has that suits you", QA.CanAccept(1301, {}, w))
+    t("dialogue: not one too high, nor a holiday quest", not QA.CanAccept(1302, {}, w) and not QA.CanAccept(1303, {}, w))
+    t("dialogue: not one that costs gold or repeats", not QA.CanAccept(1301, { money = 100 }, w) and not QA.CanAccept(1301, { repeatable = true }, w))
+    t("dialogue: any finished quest is turned in", QA.CanTurnIn(1399, w))
+    w.noTurnin[1399] = true
+    t("dialogue: but not a turn-in you skipped", not QA.CanTurnIn(1399, w))
+    w.any = false
+    t("dialogue: other guides keep to their next steps", not QA.CanAccept(1301, {}, w))
+    NS.QuestLevel, NS.QuestEvent = nil, nil
+end
+
+-- Owner, 2026-12-03 (Solcus Twelve): sent to accept Thunderhorn Totem while Winterhoof Cleansing was still unfinished in
+-- the log, and quests with no objective step in the data were offered for turn-in with their objectives open.
+do
+    for k in pairs(LOG) do LOG[k] = nil end
+    LEVEL = 10
+    NS.db.char = {}
+    NS.db.profile.externalQuests = nil
+    G.Register({ id = "t:chain", name = "Chain", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 20, text = table.concat({
+        "A First|QID|1001|M|40.1,60.0|Z|1429; Elwynn Forest|",
+        "C First|QID|1001|M|60.0,60.0|Z|1429; Elwynn Forest|",
+        "T First|QID|1001|M|40.1,60.0|Z|1429; Elwynn Forest|",
+        "A Second|QID|1002|PRE|1001|M|40.0,60.0|Z|1429; Elwynn Forest|",
+        "T Second|QID|1002|M|40.0,60.0|Z|1429; Elwynn Forest|",
+    }, "\n") })
+    G.Register({ id = "t:noobj", name = "No objective data", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 20, text = table.concat({
+        "A Harpies|QID|1003|M|90.0,90.0|Z|1429; Elwynn Forest|",
+        "T Harpies|QID|1003|M|90.0,90.0|Z|1429; Elwynn Forest|",
+    }, "\n") })
+    local keep = {}
+    for _, id in ipairs(G.list) do keep[#keep + 1] = id end
+    for i = #G.list, 1, -1 do local id = G.list[i] if id ~= "t:chain" and id ~= "t:noobj" then table.remove(G.list, i) end end
+    A.Invalidate()
+    LOG[1001] = "log"
+    A.Start("quests")
+    t("chain: a follow-up is not offered while its prerequisite is only in the log",
+        P.current and P.current.qid[1] == 1001 and P.current.action == "C", P.current and (P.current.action .. " " .. P.current.title))
+    t("chain: PRE needs the turn-in", not NS.Cond.StepApplies(G.Steps("t:chain")[4]))
+    LOG[1001] = "complete" P.Refresh()
+    t("chain: objectives done -> turn in first", P.current and P.current.action == "T" and P.current.qid[1] == 1001, P.current and P.current.title)
+    LOG[1001] = nil DONE[1001] = true P.Refresh()
+    t("chain: then the follow-up is offered", P.current and P.current.action == "A" and P.current.qid[1] == 1002, P.current and P.current.title)
+    DONE[1002] = true LOG[1003] = "log"
+    A.Start("quests")
+    local s = P.current
+    t("no objective data: an unfinished quest is not offered for turn-in", s and s.action == "C" and s.standsFor and s.qid[1] == 1003,
+        s and (s.action .. " " .. s.title))
+    t("no objective data: no made-up point", s and not s.coords)
+    t("no objective data: nothing saved as done", s and not NS.db.char.stepDone or not (NS.Account.me.stepDone["auto:quests"] or {})[s.key])
+    C_QuestLog.GetQuestsOnMap = function() return { { questID = 1003, x = 0.55, y = 0.61 } } end
+    P.Refresh()
+    s = P.current
+    t("no objective data: the game's own marker is used", s and s.coords and s.coords[1].x == 0.55 and s.zone == 1429)
+    C_QuestLog.GetQuestsOnMap = nil
+    NS.ObjSpots = { [1003] = "1:1429:62.5:44.0" }
+    P.Refresh()
+    s = P.current
+    t("no objective data: else the shipped spawn point", s and s.coords and math.abs(s.coords[1].x - 0.625) < 1e-9 and s.zone == 1429,
+        s and s.coords and s.coords[1].x)
+    NS.ObjSpots = nil
+    LOG[1003] = "complete" P.Refresh()
+    t("no objective data: complete -> the turn-in itself", P.current and P.current.action == "T" and not P.current.standsFor, P.current and P.current.title)
+    -- another character finished it: it still counts for this one while it sits in this one's log
+    NS.db.global.chars["Alt-Elsewhere"] = { name = "Alt", realm = "Elsewhere", quests = { [1003] = true }, done = {}, skipped = {} }
+    NS.External.gen = NS.External.gen + 1 NS.Account.ClearCompletionCaches()
+    LOG[1003] = "log"
+    NS.Account.SetScope("account") A.Start("quests")
+    t("account: a quest in this character's log is never passed over because an alt did it",
+        P.current and P.current.qid[1] == 1003, P.current and P.current.title)
+    NS.Account.SetScope("char") LOG[1003] = nil
+    NS.db.global.chars["Alt-Elsewhere"] = nil
+    for i = #G.list, 1, -1 do table.remove(G.list, i) end
+    for i, id in ipairs(keep) do G.list[i] = id end
+    t("no errors in today's cases", #errs == 0, errs[1])
+end
 
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
