@@ -574,5 +574,21 @@ do
     t("dungeon: the chain is taken from its start", u and u.q == 2001, u and u.q)
 end
 
+-- a quest in the log is never "done": not by clicking past its turn-in, not by an old wrong record
+do
+    for k in pairs(LOG) do LOG[k] = nil end
+    LOG[3001] = "log"
+    NS.Progress.MarkDone({ action = "T", title = "Still open", qid = { 3001 }, key = "k3001" }, true)
+    t("a quest in the log is not recorded done by passing its turn-in", not NS.Account.me.quests[3001])
+    NS.Account.me.quests[3001] = true
+    t("a quest in the log does not read as complete", not U.IsQuestComplete(3001))
+    local logq = U.LogQuests
+    U.LogQuests = function() return { 3001 } end
+    NS.Account.HarvestCompleted(true)
+    U.LogQuests = logq
+    t("the wrong record is healed at harvest", not NS.Account.me.quests[3001])
+    LOG[3001] = nil
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

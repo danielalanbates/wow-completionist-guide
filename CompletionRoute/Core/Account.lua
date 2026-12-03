@@ -752,6 +752,17 @@ function A.HarvestCompleted(quiet)
             for q in pairs(r) do got = got + 1 if not quests[q] then quests[q] = true added = added + 1 end end
         end
     end
+    -- heal records made for quests that are still in the log (an earlier release recorded one when its turn-in step
+    -- was clicked past)
+    local flagged = C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted
+    local logQuests = NS.Util and NS.Util.LogQuests
+    if flagged and logQuests then
+        local healed = 0
+        for _, q in ipairs(logQuests()) do
+            if quests[q] and not flagged(q) then quests[q] = nil healed = healed + 1 end
+        end
+        if healed > 0 then added = added + healed A.countedFor = nil end
+    end
     -- the client had a list to give: from here on QUEST_TURNED_IN keeps this character's quests current, so the
     -- routes list need not ask again each time it opens (A.clientListSeen; a Retail-sized list is 44,000 ids)
     if got > 0 then A.clientListSeen = true end
