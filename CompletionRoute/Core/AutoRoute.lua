@@ -811,17 +811,37 @@ local function logUnit(q)
     local om, ox, oy, em, ex, ey = row:match("^(%d+),([%d%.]+),([%d%.]+),(%d+),([%d%.]+),([%d%.]+)$")
     if not om then return nil end
     local steps = {}
-    local function add(action, map, x, y)
-        local line = ("%s Quest %d|QID|%d|ACTIVE|%d|"):format(action, q, q, q)      -- only while in the log
+    local function add(action, map, x, y, suffix, tags, part)
+        local line = ("%s Quest %d%s|QID|%d|ACTIVE|%d|%s"):format(action, q, suffix or "", q, q, tags or "")  -- only while in the log
         if tonumber(map) > 0 then line = line .. ("M|%s,%s|Z|%s|"):format(x, y, map) end
         local s = G.ParseLine(line, #steps + 1)
         if s then
             if tonumber(map) == 0 then s.coords, s.zone = nil, nil end
-            s.key, s.index, s.guide = "log" .. q .. ":" .. action, #steps + 1, LOG_GUIDE.id
+            s.key, s.index, s.guide = "log" .. q .. ":" .. action .. (part and (":" .. part) or ""), #steps + 1, LOG_GUIDE.id
             steps[#steps + 1] = s
         end
     end
-    add("C", om, ox, oy)
+    -- several objectives (owner, 2026-12-03: "didn't seem to find my quest objectives" for Fizsprocket's Notes): one
+    -- step each.  An item objective ticks when the item is in the bags; others by the client's objective number.
+    local several = NS.ExtraObjectives and NS.ExtraObjectives[q]
+    if several then
+        local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+        local count = ok and type(objs) == "table" and #objs or 0
+        for idx, map, x, y, item in several:gmatch("(%d+),(%d+),([%d%.]+),([%d%.]+),(%d+)") do
+            idx, item = tonumber(idx), tonumber(item)
+            if item > 0 then
+                local name = U.ItemName(item)
+                if name:match("^item:") then
+                    if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, item) end
+                    name = nil
+                end
+                add("C", map, x, y, name and (" - " .. name), ("L|%d 1|"):format(item), idx)
+            elseif count == 0 or idx <= count then
+                add("C", map, x, y, nil, ("QO|%d|"):format(idx), idx)
+            end
+        end
+    end
+    if #steps == 0 then add("C", om, ox, oy) end
     add("T", em, ex, ey)
     if NS.Community then NS.Community.Apply(steps) end
     return { key = "q" .. q, cat = "Quests", q = q, steps = steps, guide = LOG_GUIDE, pre = {}, logOnly = true }
