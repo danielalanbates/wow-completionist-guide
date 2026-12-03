@@ -781,6 +781,42 @@ do
     print("road recorder OK: traces feed the graph only when switched on; a failed search is not repeated")
 end
 
+-- dragging the arrow around combat: only a started drag is stopped (a stray StopMovingOrSizing is blocked in combat),
+-- and a drag still running ends as combat begins
+do
+    local function widget()
+        return setmetatable({}, { __index = function(_, k)
+            if k == "SetScript" then return function(self, n, fn) rawset(self, "s_" .. n, fn) end end
+            if tostring(k):match("^Create") then return function() return widget() end end
+            return function() end
+        end })
+    end
+    local realFrame, realLock = CreateFrame, InCombatLockdown
+    local frames, events, combat, started, stopped = {}, {}, false, 0, 0
+    CreateFrame = function() local w = widget() frames[#frames + 1] = w return w end
+    InCombatLockdown = function() return combat end
+    local fake = { Util = NS.Util, db = { profile = { arrow = { lock = false } } }, On = function() end,
+                   RegisterEvent = function(_, e, fn) events[e] = fn end }
+    assert(loadfile("CompletionRoute/UI/Arrow.lua"))("CompletionRoute", fake)
+    CreateFrame = realFrame
+    local f = frames[1]
+    f.StartMoving = function() started = started + 1 end
+    f.StopMovingOrSizing = function() stopped = stopped + 1 end
+    f.GetPoint = function() return "TOP", nil, nil, 3, 4 end
+    combat = true
+    f.s_OnDragStart(f) f.s_OnDragStop(f)
+    assert(started == 0 and stopped == 0, "arrow: a drag refused in combat must not call StopMovingOrSizing")
+    combat = false
+    f.s_OnDragStart(f)
+    events.PLAYER_REGEN_DISABLED()
+    combat = true
+    f.s_OnDragStop(f)
+    assert(started == 1 and stopped == 1, "arrow: combat must end the drag once, before the lockdown: " .. stopped)
+    assert(fake.db.profile.arrow.x == 3 and fake.db.profile.arrow.y == 4, "arrow: position saved")
+    InCombatLockdown = realLock
+    print("arrow drag OK: nothing protected is called in combat")
+end
+
 -- picking a guide must SHOW the guide window (it read as "the guide was deleted" when hidden)
 do
     local f = assert(io.open("CompletionRoute/UI/GuideFrame.lua"))
