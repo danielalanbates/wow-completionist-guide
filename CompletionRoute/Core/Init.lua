@@ -88,7 +88,7 @@ local function fill(dst, src) for k, v in pairs(src) do
     if type(v) == "table" then if type(dst[k]) ~= "table" then dst[k] = {} end fill(dst[k], v)
     elseif dst[k] == nil then dst[k] = v end end end
 NS.deepcopy, NS.filldefaults = deepcopy, fill
--- the saved-variable layout (2: marks by step key, questSkip); tools/sync_progress.lua FORMAT must know it
+-- the saved-variable layout (2: marks by step key, questSkip)
 NS.DATA_FORMAT = 2
 -- saved-variable keys only a developer run may act on (see ADDON_LOADED below)
 NS.DEV_KEYS = { "autoVerifyAll", "autoSweep", "autoQuitAfter", "autoVerifyQuit", "autoDemo", "autoFarmTest", "devRun", "verifyRunDone" }
@@ -143,8 +143,7 @@ NS:RegisterEvent("ADDON_LOADED", function(_, name)
     CompletionRouteDB = CompletionRouteDB or {}
     CompletionRouteCharDB = CompletionRouteCharDB or {}
     fill(CompletionRouteDB, { profile = deepcopy(NS.defaults.profile) })
-    -- the layout of this file, for tools that rewrite it from outside the game (tools/sync_progress.lua refuses a file
-    -- of a later layout than it knows)
+    -- the layout of this file
     CompletionRouteDB.dataFormat = NS.DATA_FORMAT
     -- autoAdvance: a setting of the first builds that nothing reads any more (steps complete themselves); dropped
     -- from the saved profile so it does not look like it does something

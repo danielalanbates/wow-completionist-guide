@@ -291,7 +291,7 @@ end
 -- stepMeta[guide] records that it ran, so it never runs again:
 -- marks a downgraded client later writes into the old tables, maybe on different data, are never mapped.
 -- Characters other than the one logged in are migrated too (their marks count for account-wide progress), but only
--- those of this client's game type: a record copied in from another client by tools/sync_progress.lua was written
+-- those of this client's game type: a record copied in from another client (by the sync script removed on 2026-12-03) was written
 -- against that client's guide data, and its own client migrates it.  Access-chain steps (negative indices) are not
 -- carried over: their numbers depended on which chains were locked at each load; their quests re-tick from the log.
 -- Stepped-back marks (CompletionRouteCharDB.reopened) live in the character's own file, so only that character can import

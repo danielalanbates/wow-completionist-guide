@@ -62,4 +62,9 @@ INSERT INTO issues VALUES
  ('2026-12-03','Auto equip did nothing when item levels were equal','fixed','UI/ItemScore.lua; not confirmed in game'),
  ('2026-12-03','CurseForge: Forever game version not confirmed; project and token not created','open','docs/DISTRIBUTION.md'),
  ('2026-12-03','Companion app is macOS only','fixed','companion app removed');
+INSERT INTO issues VALUES
+ ('2026-12-03','Routed back to town with quests still open','fixed','town trips off by default; not confirmed in game'),
+ ('2026-12-03','Rare-drop starter quest routed without the item (Demon Scarred Cloak)','fixed','NS.QuestRare; not confirmed in game'),
+ ('2026-12-03','Contribution server running unused','fixed','deleted'),
+ ('2026-12-03','Outside script rewrote saved variables between game versions','fixed','removed');
 COMMIT;

@@ -50,9 +50,8 @@ The EULA also says the platform may scan memory for unauthorized programs and ac
 **Do not**
 - Drive the client with synthetic keys or clicks, even for testing. (The old driver scripts were removed 2026-12-03.)
 - Automate movement, targeting, combat, casting, buying, selling or chat.
-- Add a companion program: this is an add-on only. (The companion app was removed 2026-12-03.  One older optional
-  script is still in the repository, never shipped: `tools/sync_progress.lua` merges saved variables between game
-  versions from outside.  The owner has not decided about it; do not extend it.)
+- Add a companion program: this is an add-on only. (The companion app and the cross-version sync script were removed
+  2026-12-03.)
 - Call `SetRaidTarget` on WoW Forever or Retail 12.0+ (blocked there).
 - Put ads, donation requests or paid features anywhere in game.
 

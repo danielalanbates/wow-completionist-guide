@@ -1,7 +1,7 @@
 -- Fixture for tools/test_progress_keys.lua: an account SavedVariables file (WTF/Account/<account>/SavedVariables/
 -- CompletionRoute.lua) in the layout written by releases BEFORE stable step keys: progress keyed by author step index.
 -- Built from the structure of the real files (2026-11-10; field names, nesting, empty per-guide tables, records copied
--- in from other clients by tools/sync_progress.lua, records without `gametype`).  No real character or realm names:
+-- in from other clients by an earlier sync script, records without `gametype`).  No real character or realm names:
 -- "Tester-Test" is the offline stubs' own character (tools/stubs.lua), the others are placeholders.
 -- Guide "t:keys:a" is the test's synthetic guide (v1, 19 steps); "wiki:era:1429:Alliance" is a real generated guide,
 -- used only when that file is present.  A done mark on a quest step is carried over only when the record's completed
