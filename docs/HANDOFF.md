@@ -1,5 +1,8 @@
 # Handoff for the next AI (written 2026-11-10, 16:30 Pacific)
 
+**2026-12-03 night (2):** home-location suggestion (`AutoRoute.HomeStep`); the route follows the player
+(`Progress.FollowPlayer`, `AutoRoute.WithAccepts` / `Follow`; distances are constants at the top of each block).
+
 **2026-12-03 night:** auto equip (`UI/ItemScore.lua` AutoEquip) and auto quest reward (`IS.PickReward`: upgrade, else
 vendor value), both tick boxes in the guides window; also: quests in the log that no guide has are routed from
 `NS.ExtraQuests`. Tests: `tools/test_gear.lua`. Keep test runs one at a time while the owner plays (RAM).
