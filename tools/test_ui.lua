@@ -446,6 +446,14 @@ do
     check(f:GetHeight() == fit + 150, "a refit keeps the dragged height", f:GetHeight())
     check(GF.SetMinHeight(5000) == GF.HEIGHT_MAX, "the height keeps to its limit")
     check(GF.SetMinHeight(10) == nil and prof.frame.minHeight == nil and f:GetHeight() == fit, "dragged back up: the height follows the text again", f:GetHeight())
+    -- owner 2026-12-02: the window fits each step; a dragged height does not outlive its step or the session
+    GF.SetMinHeight(fit + 150)
+    NS:Fire("STEP_CHANGED")
+    GF.FitHeight()
+    check(prof.frame.minHeight == nil and f:GetHeight() < fit + 150, "a new step: the height follows its text", f:GetHeight())
+    prof.frame.minHeight = 292
+    GF.ApplySettings()
+    check(prof.frame.minHeight == nil, "a height saved by an earlier session no longer pins the window")
 end
 
 -- an old profile with a scale outside the limits is brought inside them at login
