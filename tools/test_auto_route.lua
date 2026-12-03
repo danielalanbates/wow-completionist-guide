@@ -1013,6 +1013,80 @@ do
     U.IsOnQuest, U.IsQuestComplete, NS.QuestGone = on, done, gone
 end
 
+-- dangerous zones (owner, 2026-12-03): too high a zone, or a walk through one -> "No quests available"
+do
+    for k in pairs(LOG) do LOG[k] = nil end
+    LEVEL = 5
+    NS.db.char = {}
+    NS.Account.me.stepDone, NS.Account.me.stepSkipped, NS.Account.me.stepMeta = {}, {}, {}
+    NS.db.char.done, NS.db.char.skipped = NS.Account.me.done, NS.Account.me.skipped
+    local keep = {}
+    for _, id in ipairs(G.list) do keep[#keep + 1] = id end
+    local home = { PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy }
+    PLAYER.x, PLAYER.y = 0.30, 0.50
+    PLAYER.wx, PLAYER.wy = z2w(0.30, 0.50, 1429)
+    local function register(id, lines)
+        for i = #G.list, 1, -1 do table.remove(G.list, i) end
+        G.Register({ id = id, name = "Danger", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 20, text = table.concat(lines, "\n") })
+        for i = #G.list, 1, -1 do if G.list[i] ~= id then table.remove(G.list, i) end end
+        A.Invalidate()
+        NS.db.char.auto = nil
+        NS.Router.Invalidate()
+    end
+    local function accept(q, name, x, zone) return ("A %s|QID|%d|M|%s,50.0|Z|%d; Zone|"):format(name, q, x, zone or 1429) end
+    local zl, at = NS.ZoneLevel, C_Map.GetMapInfoAtPosition
+    -- these fake maps have no continent: give Elwynn one (name, instance, top, left, width, height, parent, map type)
+    local elwynn, continent = MAPS[1429], MAPS[1415]
+    MAPS[1429] = { elwynn[1], elwynn[2], elwynn[3], elwynn[4], elwynn[5], elwynn[6], 1415, 3 }
+    MAPS[1415] = { "Eastern Kingdoms", 0, 0, 10000, 30000, 30000, 947, 2 }
+    NS.ZoneLevel = { [1436] = 15, [1433] = 18 }
+    -- the strip between x = 50% and 60% of Elwynn belongs to a dangerous zone
+    C_Map.GetMapInfoAtPosition = function(continent, x, y)
+        local wx = z2w(x, y, continent)
+        local a, b = z2w(0.50, 0.50, 1429), z2w(0.60, 0.50, 1429)
+        local px = z2w(PLAYER.x, PLAYER.y, 1429)
+        local _, wy = z2w(x, y, continent)
+        local _, ay = z2w(0.50, 0.50, 1429)
+        local _, by = z2w(0.60, 0.50, 1429)
+        return { mapID = (wy <= math.max(ay, by) and wy >= math.min(ay, by)) and 1433 or 1429 }
+    end
+    t("danger: a zone far above the level is dangerous, the one you stand in never", A.DangerZone(1436) and not A.DangerZone(1429))
+    t("danger: the walk to the near side is safe", A.SafeWay({ coords = { { x = 0.40, y = 0.50 } }, zone = 1429 }))
+    t("danger: a walk through the dangerous strip is not", not A.SafeWay({ coords = { { x = 0.75, y = 0.50 } }, zone = 1429 }))
+    LEVEL = 20
+    t("danger: the same walk is fine for a higher level", A.SafeWay({ coords = { { x = 0.75, y = 0.50 } }, zone = 1429 }))
+    LEVEL = 5
+
+    register("t:danger1", { accept(9101, "Behind The Strip", "75.0"), accept(9102, "In Westfall", "50.0", 1436), accept(9103, "Near Side", "40.0") })
+    A.Start("quests")
+    t("danger: the reachable quest is picked", P.current and P.current.qid[1] == 9103, P.current and P.current.title)
+
+    local said, rp = {}, NS.Print
+    NS.Print = function(_, m) said[#said + 1] = tostring(m) end
+    register("t:danger2", { accept(9101, "Behind The Strip", "75.0"), accept(9102, "In Westfall", "50.0", 1436) })
+    A.Start("quests")
+    local told = false
+    for _, m in ipairs(said) do if m:find("No quests available", 1, true) then told = true end end
+    t("danger: nothing reachable -> no step, and it says no quests available", P.current == nil and told, P.current and P.current.title or table.concat(said, " | "))
+    NS.Print = rp
+
+    -- a quest in the log far above the level is not routed either; a finished one still is
+    local ql = NS.QuestLevel
+    NS.QuestLevel = { [9104] = 1000 + 12 }
+    LOG[9104] = "log"
+    t("danger: a log quest far above the level is left", not A.Offer({ q = 9104, cat = "Quests" }))
+    LOG[9104] = "complete"
+    t("danger: ...unless it only needs handing in", A.Offer({ q = 9104, cat = "Quests" }))
+    NS.QuestLevel, LOG[9104] = ql, nil
+
+    NS.ZoneLevel, C_Map.GetMapInfoAtPosition = zl, at
+    MAPS[1429], MAPS[1415] = elwynn, continent
+    PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy = home[1], home[2], home[3], home[4]
+    for i = #G.list, 1, -1 do table.remove(G.list, i) end
+    for i, id in ipairs(keep) do G.list[i] = id end
+    A.Invalidate()
+end
+
 -- quests an item starts: a rare's drop waits until held; otherwise "get it", then "use it" where you stand
 do
     local C, U = NS.Cond, NS.Util
