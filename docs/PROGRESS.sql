@@ -67,4 +67,6 @@ INSERT INTO issues VALUES
  ('2026-12-03','Rare-drop starter quest routed without the item (Demon Scarred Cloak)','fixed','NS.QuestRare; not confirmed in game'),
  ('2026-12-03','Contribution server running unused','fixed','deleted'),
  ('2026-12-03','Outside script rewrote saved variables between game versions','fixed','removed');
+INSERT INTO runs VALUES
+ ('2026-12-03','test_auto_route (dangerous zones, no quests available)','all','pass','194 checks; walk check not confirmed in game');
 COMMIT;
