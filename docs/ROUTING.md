@@ -791,3 +791,14 @@ finishing first, far turn-ins wait behind the field work and a new pick is made 
 Town also means a capital city or within 200 yd of the home spot: work there waits like a turn-in, and while field work
 is open the arrow does not suggest the hearthstone.  Not modelled: hearthstone, bag space, quest log room, XP and level unlocks, terrain.
 
+## Dangerous zones (owner, 2026-12-03)
+
+| Rule | Value |
+|---|---|
+| Zone level | lower quarter of the levels of quests with objectives there (`tools/gen_zone_levels.py`, NS.ZoneLevel) |
+| Dangerous | zone level more than 5 above the character; the zone the character stands in never counts |
+| Quest skipped | a step still to do lies in one, or the walk to it crosses one (two samples, 150 yd apart); flights and boats pass over |
+| Log quests | 4 or more levels above the character wait, unless only the turn-in is left |
+| Nothing left | the window and chat say "No quests available" |
+| Not covered | Retail (zones scale), chosen zone guides, Dungeons and other categories; walk check needs `C_Map.GetMapInfoAtPosition` |
+
