@@ -825,22 +825,36 @@ function A.TurnInsFirst(upcoming)
             end
         end
     end
-    if #ready == 0 then return upcoming end
+    if #ready == 0 then A.plan = nil return upcoming end
     table.sort(ready, function(a, b) if a.d ~= b.d then return a.d < b.d end return a.q < b.q end)
-    local first = upcoming[1]
-    local nextYards = (first and not (TURNIN[first.action] and first.qid and U.IsOnQuest(first.qid[1])) and yards(first)) or math.huge
+    -- far turn-ins wait while there is work out here, unless going back saves travel (A.Plan)
+    local plan = ready[#ready].d > A.TURNIN_YARDS and A.Plan(g) or { goBack = true, field = {} }
+    A.plan = plan
+    if plan.goBack and plan.saves then
+        local key = math.floor(plan.saves / 100)
+        if A.saidSaves ~= key then
+            A.saidSaves = key
+            NS:Print(("Heading back to town: the new quests there save about %d yards of walking."):format(math.floor(plan.saves)))
+        end
+    end
     local out, taken = {}, {}
     for _, r in ipairs(ready) do
-        if r.d <= A.TURNIN_YARDS or r.d <= nextYards then
+        if r.d <= A.TURNIN_YARDS or plan.goBack then
             -- the step on screen stays itself when it is this very turn-in
             local keep = P.current and TURNIN[P.current.action] and P.current.qid and P.current.qid[1] == r.q and P.current
             out[#out + 1], taken[r.q] = keep or r.s, true
         end
     end
-    if #out == 0 then return upcoming end
+    local rest, waiting = {}, {}
     for _, s in ipairs(upcoming) do
-        if not (TURNIN[s.action] and s.qid and taken[s.qid[1]]) then out[#out + 1] = s end
+        local q = s.qid and s.qid[1]
+        if TURNIN[s.action] and q and taken[q] then
+        elseif not plan.goBack and TURNIN[s.action] and q and U.IsOnQuest(q) and (yards(s) or 0) > A.TURNIN_YARDS then
+            waiting[#waiting + 1] = s             -- after the work out here
+        else rest[#rest + 1] = s end
     end
+    for _, s in ipairs(rest) do out[#out + 1] = s end
+    for _, s in ipairs(waiting) do out[#out + 1] = s end
     return out
 end
 
@@ -969,14 +983,152 @@ function A.Follow(now)
     local cur = yardsTo(P.current)
     if cur and cur <= A.REPICK_KEEP then return false end
     A.lastRepick = now
-    local pool = A.AddLogQuests(A.Pool("Quests"))
-    local u, s = A.PickClosest(pool)
+    local all = A.AddLogQuests(A.Pool("Quests"))
+    local pool = A.PickPool(all)
+    local u, s = A.PickClosest(pool, pool ~= all and { keep = true } or nil)
     local d = u and yardsTo(s)
     if not d or (cur and d > cur * 0.6) then A.NotePick() return false end
     if A.BatchOn() then u = A.MakeBatch(pool, u, s) end
     A.Load(u)
     A.NotePick()
     return true
+end
+
+-- ---------------------------------------------------------------------------
+-- Go back to town now, or finish everything first?
+-- ---------------------------------------------------------------------------
+-- Owner, 2026-12-03: "mathematically advantageous to go back to town for quests vs finish all of them; most of the time
+-- it is better to finish every single quest first".  Walking yards of the two plans (nearest-neighbour tour + 2-opt):
+--   finish first:  here -> every open objective -> town,  plus a later round trip for the quests town has to give
+--   go back now:   here -> town,  then every open objective AND the new ones in one round from town
+-- Going back wins only when it saves clearly (RETURN_SAVES yards and RETURN_SHARE of the way).  With nothing new to
+-- pick up it can never win (the extra leg to town is pure loss), so everything is finished first.
+A.RETURN_SAVES, A.RETURN_SHARE, A.TOWN_YARDS, A.NEW_MAX = 300, 0.10, 250, 15
+local function gap(a, b) return math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2) end
+-- length of a short round: start -> every point -> finish
+function A.Tour(start, points, finish)
+    if #points == 0 then return gap(start, finish) end
+    local rest, path, cur = {}, { start }, start
+    for i, p in ipairs(points) do rest[i] = p end
+    while #rest > 0 do
+        local bi, bd
+        for i, p in ipairs(rest) do local d = gap(cur, p) if not bd or d < bd then bi, bd = i, d end end
+        cur = table.remove(rest, bi)
+        path[#path + 1] = cur
+    end
+    path[#path + 1] = finish
+    local improved, passes = true, 0
+    while improved and passes < 3 do
+        improved, passes = false, passes + 1
+        for i = 2, #path - 2 do
+            for j = i + 1, #path - 1 do
+                if gap(path[i - 1], path[j]) + gap(path[i], path[j + 1]) + 0.01 < gap(path[i - 1], path[i]) + gap(path[j], path[j + 1]) then
+                    local a, b = i, j
+                    while a < b do path[a], path[b] = path[b], path[a] a, b = a + 1, b - 1 end
+                    improved = true
+                end
+            end
+        end
+    end
+    local total = 0
+    for i = 2, #path do total = total + gap(path[i - 1], path[i]) end
+    return total
+end
+
+local followUps = setmetatable({}, { __mode = "k" })      -- pool -> { [prerequisite] = { unit, ... } }
+local function pointOf(s, inst)
+    if not s or not (s.coords or s.zone) then return nil end
+    local ok, wx, wy, wi = pcall(NS.Router.StepWorld, s)
+    if ok and wx and wi == inst and s._locSource ~= "zone" then return { wx, wy } end
+end
+
+-- { field = { unit... } (log quests with objectives open here), goBack, hub = {x,y}, saves = yards }
+function A.Plan(g)
+    P = P or NS.Progress
+    local _, _, _, inst, px, py = U.PlayerPos()
+    local plan = { field = {}, goBack = true }
+    if not px then return plan end
+    local me = { px, py }
+    local pool = A.AddLogQuests(A.Pool("Quests"))
+    turnInStep(g, 0)                       -- builds the quest index
+    local idx = unitIndex[pool]
+    local fieldPts, ready = {}, {}
+    for _, q in ipairs(U.LogQuests()) do
+        local _, complete = U.QuestLogState(q)
+        if not (NS.Skip and NS.Skip.IsRemoved(q)) then
+            if complete then
+                local at = pointOf(turnInStep(g, q), inst)
+                if at then ready[#ready + 1] = { q = q, at = at } end
+            else
+                local u = idx and idx[q]
+                if u and A.Offer(u) then
+                    local st = A.UnitState(u)
+                    local at = type(st) == "table" and not TURNIN[st.action] and pointOf(st, inst)
+                    if at then plan.field[#plan.field + 1] = u fieldPts[#fieldPts + 1] = at end
+                end
+            end
+        end
+    end
+    if #fieldPts == 0 then return plan end          -- nothing left out here: go
+    if #ready == 0 then plan.goBack = false return plan end
+    -- town: where the nearest ready turn-in is, with the turn-ins around it
+    local hub, hd
+    for _, r in ipairs(ready) do local d = gap(me, r.at) if not hd or d < hd then hub, hd = r.at, d end end
+    plan.hub = hub
+    if hd <= A.TOWN_YARDS then return plan end      -- already there
+    -- what town has to give: quests offered around it, and the follow-ups of what is handed in there
+    local after = followUps[pool]
+    if not after then
+        after = {}
+        for _, u in ipairs(pool) do
+            for _, p in ipairs(u.pre or {}) do
+                local list = after[p]
+                if not list then list = {} after[p] = list end
+                list[#list + 1] = u
+            end
+        end
+        followUps[pool] = after
+    end
+    local fresh, seen = {}, {}
+    local function add(u)
+        if #fresh >= A.NEW_MAX or seen[u] or not u.q or u.dead or U.IsOnQuest(u.q) or U.IsQuestComplete(u.q) then return end
+        seen[u] = true
+        if not A.Offer(u) then return end
+        local giver = pointOf(u.steps[1], inst)
+        if not giver or gap(giver, hub) > A.TOWN_YARDS then return end
+        for _, s in ipairs(u.steps) do
+            if not (ACCEPT[s.action] or TURNIN[s.action]) then
+                local at = pointOf(s, inst)
+                if at then fresh[#fresh + 1] = at end
+                return
+            end
+        end
+    end
+    for _, r in ipairs(ready) do
+        if gap(r.at, hub) <= A.TOWN_YARDS then for _, u in ipairs(after[r.q] or {}) do add(u) end end
+    end
+    local index = grid(pool)
+    local cx, cy = math.floor(hub[1] / CELL_YARDS), math.floor(hub[2] / CELL_YARDS)
+    for i = cx - 1, cx + 1 do
+        for j = cy - 1, cy + 1 do
+            for _, e in ipairs(index[inst .. ":" .. i .. ":" .. j] or {}) do
+                local u = e[1]
+                if not u.dead and not U.IsOnQuest(u.q) and not U.IsQuestComplete(u.q) then
+                    local st = A.UnitState(u)
+                    if type(st) == "table" and ACCEPT[st.action] then add(u) end
+                end
+            end
+        end
+    end
+    if #fresh == 0 then plan.goBack = false return plan end
+    local both = {}
+    for _, p in ipairs(fieldPts) do both[#both + 1] = p end
+    for _, p in ipairs(fresh) do both[#both + 1] = p end
+    local later = A.Tour(me, fieldPts, hub) + A.Tour(hub, fresh, hub)
+    local now = gap(me, hub) + A.Tour(hub, both, hub)
+    plan.saves = later - now
+    plan.goBack = plan.saves >= A.RETURN_SAVES and plan.saves >= A.RETURN_SHARE * later
+    return plan
 end
 
 -- ---------------------------------------------------------------------------
@@ -1137,6 +1289,17 @@ function A.Load(u)
     if P.guide and P.guide.auto then setUnit(P.guide, u) end
 end
 
+-- The units a new pick chooses from: while work is open out here and going back does not pay, only the quests in the
+-- log with objectives (nearby givers are still offered, A.WithAccepts)
+function A.PickPool(pool)
+    P = P or NS.Progress
+    if not (P.guide and P.guide.auto == "Quests") then return pool end
+    local plan = A.Plan(P.guide)
+    A.plan = plan
+    if not plan.goBack and #plan.field > 0 then return plan.field, true end
+    return pool
+end
+
 -- Pick and load the next unit of the loaded category.  Called by Progress.Refresh when the loaded unit has no step.
 -- Returns true when a unit with a step is loaded.
 function A.Advance()
@@ -1158,7 +1321,12 @@ function A.Advance()
             local pool = A.Pool(cat)
             if cat == "Quests" then pool = A.AddLogQuests(pool) end
             if cat == "Items" then u, s, secs, counts = A.PickClosestItems(pool)
-            else u, s, secs, counts = A.PickClosest(pool) end
+            else
+                local from = A.PickPool(pool)
+                u, s, secs, counts = A.PickClosest(from, from ~= pool and { keep = true } or nil)
+                if not u and from ~= pool then u, s, secs, counts = A.PickClosest(pool) end
+                if u then pool = from end
+            end
             if u and cat ~= "Items" and A.BatchOn() then u = A.MakeBatch(pool, u, s) end
         end
         A.lastCounts = counts
