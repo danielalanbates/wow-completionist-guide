@@ -1,5 +1,25 @@
 # Handoff for the next AI (written 2026-11-10, 16:30 Pacific)
 
+**2026-12-03 (owner playing Forever, Solcus Twelve):** reported "Accept Thunderhorn Totem" with its prerequisite still
+in the log, and objectives not checked first. Fixed on master (PRs #49-#52 merged locally): PRE needs the turn-in
+(QuestAuto sets `Cond.preOnLog` to still see what an open NPC window offers); `Progress.StandIn` replaces a turn-in with
+an objectives step until the client says complete (client text and marker, else `Data/ObjSpots_<fl>.lua` from
+`tools/gen_obj_spots.py`); a quest in your own log is never "done by an alt"; `SetRaidTarget` is never called on
+Retail 12.0+ / Forever. Dungeons collect lead-up quests their guide misses. New TOC files: restart the client once.
+
+| Tool | Use |
+|---|---|
+| `tools/replay_char.lua --sv <copy> --charsv <copy> --name N --surname S --log 754,761:complete --done ...` | what a character sees at login, offline; reproduce a report before fixing it |
+| `tools/rebake_stale.py` | re-bake only stale RouteOrder entries (venv with OR-Tools, `CR_TMP` outside the repo) |
+| `docs/PROGRESS.sql` | chart of checks run and open issues |
+
+**Working setup today:** clone `/Users/Shared/cg`, venv `/Users/Shared/cg-venv`, job dir `/Users/Shared/cg-tmp`
+(local disk: Drive refused reads). Generated data was copied from the installed Forever add-on; the previous build is
+in `World of Warcraft/AddOns-archive/`. **Next / possible paths:** (1) when Drive serves reads again, regenerate wiki
+guides + dungeons and clear the open issues in PROGRESS.sql; (2) give quests without objective data real C steps in the
+generators (needs a rebake); (3) in-game confirmation of client quest markers on Forever; (4) owner decision on the
+arrow distance (road bend vs target).
+
 **2026-12-02 (beta session, owner playing Forever):** branch `lag-ui-trade-gating` (PR #51, stacked on #50), installed in
 all five clients. (1) Lag root cause: `routing.recordRoads` points became graph nodes (2,830 points: 55 ms / 27 MB per
 search, 2 GB to start the Quests route); learned paths are now off (`routing.learnRoads`). (2) Category routes except
