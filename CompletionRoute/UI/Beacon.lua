@@ -1,6 +1,6 @@
 -- CompletionRoute :: UI/Beacon.lua
 -- "Where is it?" overlay.  Puts a bouncing marker over the head of the NPC / mob / object the
--- current step wants (via nameplates), highlights it on the target + mouseover frames, puts the game's raid symbols on
+-- current step wants (via nameplates), puts the game's raid symbols on
 -- the wanted NPCs and creatures (a tick box in the guides window), and pins the step location on the minimap and
 -- world map.
 local ADDON, NS = ...
@@ -131,7 +131,6 @@ function B.RefreshIcons()
         if m.glow then m.glow:SetShown(rotate) end
     end
     for _, m in pairs(plateMarks) do apply(m) end
-    for _, m in pairs(B.frameMarks or {}) do apply(m) end
 end
 
 local function newMarker(parent)
@@ -350,34 +349,10 @@ end)
 NS:On("STEP_CHANGED", function() B.RescanPlates() B.RefreshIcons() B.UpdatePins() B.MarkUnit("target") end)
 NS:On("PROGRESS_REFRESHED", function() NS:Throttle("beacon", 0.5, function() B.RescanPlates() B.UpdatePins() end) end)
 
--- ---------------------------------------------------------------------------
--- Target / mouseover frame highlight (the unit frame, so you can confirm the click landed)
--- ---------------------------------------------------------------------------
-local function frameMark(anchor, key)
-    B.frameMarks = B.frameMarks or {}
-    local m = B.frameMarks[key]
-    if not m and anchor then m = newMarker(UIParent) B.frameMarks[key] = m end
-    return m
-end
-local function updateUnitFrame(unit, anchorName, key)
-    local anchor = _G[anchorName]
-    local m = frameMark(anchor, key)
-    if not m then return end
-    local name = UnitExists(unit) and UnitName(unit)
-    if U.IsSecret(name) then return end
-    if anchor and name and wanted[name:lower()] and NS.db.profile.beacon.enabled then
-        if m.__parked ~= anchor then
-            m:ClearAllPoints(); m:SetPoint("RIGHT", anchor, "LEFT", -2, 0); m:SetScale(0.7)
-            m.__parked, m.__scale = anchor, 0.7
-        end
-        if not m:IsShown() then m:Show() end
-        local bob = NS.db.profile.beacon.bounce
-        if bob == nil then bob = true end
-        if bob and not m.anim:IsPlaying() then m.anim:Play() elseif not bob and m.anim:IsPlaying() then m.anim:Stop() end
-    elseif m then m:Hide() m.anim:Stop() m.__parked = nil end
-end
-NS:RegisterEvent("PLAYER_TARGET_CHANGED", function() updateUnitFrame("target", "TargetFrame", "target") B.MarkUnit("target") end)
-NS:RegisterEvent("UPDATE_MOUSEOVER_UNIT", function() updateUnitFrame("mouseover", "MouseoverFrame", "mouseover") B.MarkUnit("mouseover") end)
+-- Targeting or mousing over a wanted unit gives it its raid symbol.  The add-on draws nothing on the unit frames: the
+-- icon that used to sit beside the target frame landed over the player's own frame (owner, 2026-12-02).
+NS:RegisterEvent("PLAYER_TARGET_CHANGED", function() B.MarkUnit("target") end)
+NS:RegisterEvent("UPDATE_MOUSEOVER_UNIT", function() B.MarkUnit("mouseover") end)
 
 -- ---------------------------------------------------------------------------
 -- Location beacon: minimap + world map pins on the step's coordinates
@@ -646,12 +621,10 @@ function B.Demo()
     for _, m in pairs(plateMarks) do if m:IsShown() then marked = marked + 1 end end
     B.RescanPlates()
     local plates = (C_NamePlate and C_NamePlate.GetNamePlates and #(C_NamePlate.GetNamePlates() or {})) or 0
-    updateUnitFrame("target", "TargetFrame", "target")
-    local tf = B.frameMarks and B.frameMarks.target
     marked = 0
     for _, m in pairs(plateMarks) do if m:IsShown() then marked = marked + 1 end end
-    local msg = ("demo: unit=%q tracked=%d modernPlates=%d legacyPlates=%d overHeadMarkers=%d targetFrameMarker=%s marking=%s pins=%s")
-        :format(name, tracked, plates, B.legacyPlateCount or 0, marked, tostring(tf and tf:IsShown()),
+    local msg = ("demo: unit=%q tracked=%d modernPlates=%d legacyPlates=%d overHeadMarkers=%d marking=%s pins=%s")
+        :format(name, tracked, plates, B.legacyPlateCount or 0, marked,
                 tostring(B.MarkingOn()), tostring(NS.db.profile.beacon.pins))
     NS:Print(msg)
     NS.db.char.lastDemo = msg
