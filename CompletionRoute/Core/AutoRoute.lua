@@ -836,10 +836,11 @@ function A.TurnInsFirst(upcoming)
     -- far turn-ins and town work wait while there is work out here, unless going back saves travel (A.Plan)
     local plan = A.Plan(g)
     A.plan = plan
+    -- said once, not on every change of the estimate (owner, 2026-12-03: "it's spamming me 'heading back to town...'")
     if plan.goBack and plan.saves then
-        local key = math.floor(plan.saves / 100)
-        if A.saidSaves ~= key then
-            A.saidSaves = key
+        local now = (GetTime and GetTime()) or 0
+        if not A.saidAt or now - A.saidAt >= A.SAY_EVERY then
+            A.saidAt = now
             NS:Print(("Heading back to town: the new quests there save about %d yards of walking."):format(math.floor(plan.saves)))
         end
     end
@@ -1013,6 +1014,9 @@ end
 -- Going back wins only when it saves clearly (RETURN_SAVES yards and RETURN_SHARE of the way).  With nothing new to
 -- pick up it can never win (the extra leg to town is pure loss), so everything is finished first.
 A.RETURN_SAVES, A.RETURN_SHARE, A.TOWN_YARDS, A.NEW_MAX = 300, 0.10, 250, 15
+-- A choice to go back is kept until the saving falls below KEEP_GOING of what it took to make it, so walking does not
+-- flip the arrow back and forth; and it is announced at most every SAY_EVERY seconds.
+A.KEEP_GOING, A.SAY_EVERY = 0.5, 600
 local function gap(a, b) return math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2) end
 -- length of a short round: start -> every point -> finish
 function A.Tour(start, points, finish)
@@ -1069,9 +1073,9 @@ function A.Plan(g)
     P = P or NS.Progress
     local _, _, _, inst, px, py = U.PlayerPos()
     local plan = { field = {}, goBack = true }
-    if not px then return plan end
+    if not px then A.going = nil return plan end
     local me = { px, py }
-    if A.CITY_MAPS[(U.PlayerPos())] then return plan end      -- in town: do what is here
+    if A.CITY_MAPS[(U.PlayerPos())] then A.going = nil return plan end      -- in town: do what is here
     local pool = A.AddLogQuests(A.Pool("Quests"))
     turnInStep(g, 0)                       -- builds the quest index
     local idx = unitIndex[pool]
@@ -1093,14 +1097,14 @@ function A.Plan(g)
             end
         end
     end
-    if #fieldPts == 0 then return plan end          -- nothing left out here: go
-    if #ready == 0 and #town == 0 then plan.goBack = false return plan end
+    if #fieldPts == 0 then A.going = nil return plan end          -- nothing left out here: go
+    if #ready == 0 and #town == 0 then A.going, plan.goBack = nil, false return plan end
     -- town: where the nearest ready turn-in is, with the turn-ins around it
     local hub, hd
     for _, r in ipairs(ready) do local d = gap(me, r.at) if not hd or d < hd then hub, hd = r.at, d end end
     for _, at in ipairs(town) do local d = gap(me, at) if not hd or d < hd then hub, hd = at, d end end
     plan.hub = hub
-    if hd <= A.TOWN_YARDS then return plan end      -- already there
+    if hd <= A.TOWN_YARDS then A.going = nil return plan end      -- already there
     -- what town has to give: quests offered around it, and the follow-ups of what is handed in there
     local after = followUps[pool]
     if not after then
@@ -1145,14 +1149,16 @@ function A.Plan(g)
             end
         end
     end
-    if #fresh == 0 then plan.goBack = false return plan end
+    if #fresh == 0 then A.going, plan.goBack = nil, false return plan end
     local both = {}
     for _, p in ipairs(fieldPts) do both[#both + 1] = p end
     for _, p in ipairs(fresh) do both[#both + 1] = p end
     local later = A.Tour(me, fieldPts, hub) + A.Tour(hub, fresh, hub)
     local now = gap(me, hub) + A.Tour(hub, both, hub)
     plan.saves = later - now
-    plan.goBack = plan.saves >= A.RETURN_SAVES and plan.saves >= A.RETURN_SHARE * later
+    local need = A.going and A.KEEP_GOING or 1
+    plan.goBack = plan.saves >= A.RETURN_SAVES * need and plan.saves >= A.RETURN_SHARE * need * later
+    A.going = plan.goBack
     return plan
 end
 

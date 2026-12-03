@@ -945,6 +945,20 @@ do
     setup(true)
     t("plan: much new work in town, out beyond the field -> go back now", A.plan and A.plan.goBack and P.current and P.current.qid[1] == 9001,
         P.current and (P.current.action .. " " .. P.current.title) .. " saves " .. tostring(A.plan and A.plan.saves))
+    -- walking changes the estimate: the choice holds and is not announced again (owner: it spammed the message)
+    local said, realPrint, gt, clock = 0, NS.Print, GetTime, 1000
+    NS.Print = function(_, m) if tostring(m):find("Heading back", 1, true) then said = said + 1 end end
+    GetTime = function() return clock end
+    A.saidAt, A.going = nil, nil
+    for i = 0, 12 do stand(0.60 + i * 0.005, 0.50) A.TurnInsFirst({}) clock = clock + 5 end
+    t("plan: heading back is said once while walking", said == 1, said)
+    local saves = A.RETURN_SAVES
+    A.RETURN_SAVES = A.plan.saves * 1.5                  -- the saving is now under the bar that started the trip
+    t("plan: a choice to go back is held", A.going and A.Plan(P.guide).goBack, tostring(A.plan.saves))
+    A.going = nil
+    t("plan: the same saving would not start a trip", not A.Plan(P.guide).goBack)
+    A.RETURN_SAVES, NS.Print, GetTime = saves, realPrint, gt
+    stand(0.60, 0.50)
     t("plan: the tour is a round trip", math.abs(A.Tour({ 0, 0 }, { { 10, 0 }, { 5, 0 } }, { 0, 0 }) - 20) < 1e-9)
     PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy = home[1], home[2], home[3], home[4]
     U.LogQuests = logq
