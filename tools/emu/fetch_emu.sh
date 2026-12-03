@@ -1,7 +1,7 @@
 #!/bin/sh
 # CompletionRoute :: tools/emu/fetch_emu.sh
-# Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE).
+# Copyright (c) 2026 Daniel Bates / Bates LLC.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 # https://batesai.org  help@batesai.org
 # Download the open emulator world databases (docs/EMU_DATA.md) into $CR_TMP/emu/dl, extract the compact
 # tools/db2/emu/<source>.sqlite files, then delete the downloads.  Needs gh and 7zz.

@@ -1,7 +1,7 @@
 -- CompletionRoute :: Core/Archaeology.lua
 -- Archaeology dig-site guide (mop, retail): the sites this character can dig right now, rebuilt when one is finished.
--- Copyright (c) 2026 Daniel Bates / Bates LLC.  All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- Where the active sites come from, best first (API names from warcraft.wiki.gg API pages):
 --   1. C_ResearchInfo.GetDigSitesForMap(uiMapID): { researchSiteID, position (0..1 on that map), name, ... }

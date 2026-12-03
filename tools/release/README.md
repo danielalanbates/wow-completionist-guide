@@ -40,8 +40,8 @@ no Questie data are in this package. See `ATTRIBUTION.md` for sources and licenc
 
 ## Licence
 
-(c) 2026 Daniel Bates / Bates LLC. All rights reserved. Free for players: PolyForm Noncommercial 1.0.0 with a 10%
-commercial rider, see `LICENSE.txt`. The Warcraft Wiki data files are CC BY-SA 4.0, see `ATTRIBUTION.md`.
+(c) 2026 Daniel Bates / Bates LLC. Free software: GNU General Public License v3.0 or later, see `LICENSE.txt`.
+Source code: https://github.com/danielalanbates/wow-completionist-guide. The Warcraft Wiki data files are CC BY-SA 4.0, see `ATTRIBUTION.md`.
 
 Contact: help@batesai.org · https://batesai.org
 

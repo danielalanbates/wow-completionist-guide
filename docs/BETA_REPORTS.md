@@ -176,7 +176,7 @@ report; only Daniel's first real reports can show that.
 ## Not done
 
 * The reason menu on right-click skip (wrong place / can't do / already done) proposed in `docs/IDEAS.md`.
-* An opt-in to keep the character name, and the companion app view of reports.
+* An opt-in to keep the character name.
 * The fallback to an error-display addon's own list is written against BugGrabber's `GetDB()` and is not tested
   against the real addon.
 * Recipe knowledge (`RECIPE` steps) is not in a report; the replay treats every recipe as not known, which matches

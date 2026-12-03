@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Generate AppIcon.icns for Completionist's Guide."""
-import os
-import subprocess
+# Completionist's Guide :: tools/make_logo.py
+# Copyright (c) 2026 Daniel Bates / Bates LLC.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org  help@batesai.org
+"""The project logo (own drawing, no game art) -> docs/curseforge/logo.png, 400x400 as CurseForge asks. Needs Pillow."""
+import math
+from pathlib import Path
+
 from PIL import Image, ImageDraw
 
-def create_icon_set(output_icns_path):
-    iconset_dir = "/tmp/CompletionistGuide.iconset"
-    os.makedirs(iconset_dir, exist_ok=True)
-    
+
+def main():
     # Base canvas 1024x1024
     S = 1024
     im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
@@ -24,7 +26,6 @@ def create_icon_set(output_icns_path):
     
     # Subtle compass ticks
     for angle_deg in range(0, 360, 45):
-        import math
         rad = math.radians(angle_deg)
         r1 = ring_radius - 24
         r2 = ring_radius + 24
@@ -62,21 +63,11 @@ def create_icon_set(output_icns_path):
     # Center node dot
     d.ellipse([(cx - 20, cy - 20), (cx + 20, cy + 20)], fill=(255, 255, 255, 255), outline=(0, 0, 0, 255), width=4)
 
-    sizes = [16, 32, 64, 128, 256, 512, 1024]
-    for sz in sizes:
-        resized = im.resize((sz, sz), Image.LANCZOS)
-        resized.save(os.path.join(iconset_dir, f"icon_{sz}x{sz}.png"))
-        if sz <= 512:
-            resized_2x = im.resize((sz * 2, sz * 2), Image.LANCZOS)
-            resized_2x.save(os.path.join(iconset_dir, f"icon_{sz}x{sz}@2x.png"))
-            
-    subprocess.run(["iconutil", "-c", "icns", iconset_dir, "-o", output_icns_path], check=True)
-    # clean up iconset dir in /tmp
-    import shutil
-    shutil.rmtree(iconset_dir, ignore_errors=True)
-    print(f"Generated icon: {output_icns_path}")
+    out = Path(__file__).resolve().parents[1] / "docs" / "curseforge" / "logo.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    im.resize((400, 400), Image.LANCZOS).save(out)
+    print(out)
+
 
 if __name__ == "__main__":
-    import sys
-    out = sys.argv[1] if len(sys.argv) > 1 else "AppIcon.icns"
-    create_icon_set(out)
+    main()

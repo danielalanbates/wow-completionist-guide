@@ -1,6 +1,6 @@
 -- CompletionRoute :: UI/Minimap.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- The minimap button: a small round button on the minimap's edge.  Left click shows or hides the step window, right
 -- click opens the Routes window, dragging moves it around the edge.  Where it sits is profile.minimapAngle (degrees,

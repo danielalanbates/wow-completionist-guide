@@ -1,6 +1,6 @@
 -- CompletionRoute :: tools/test_route_order.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org
 --
 -- Offline test of the baked route orders (tools/optimize_routes.py -> Data/RouteOrder_<flavor>.lua):
 --   * mechanics (always runs, synthetic guide): Core/Guide.lua G.Steps applies a matching order, keeps every

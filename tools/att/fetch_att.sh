@@ -1,7 +1,7 @@
 #!/bin/sh
 # CompletionRoute :: tools/att/fetch_att.sh
-# Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE).
+# Copyright (c) 2026 Daniel Bates / Bates LLC.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 # https://batesai.org  help@batesai.org
 # Shallow, blobless, sparse clone of only db/<Version> of the MIT community collection database (docs/EMU_DATA.md;
 # the whole repo is ~7 GB, these folders ~40 MB) into $CR_TMP/att, write tools/db2/att/<source>.sqlite, delete the clone.

@@ -1,6 +1,6 @@
 -- Offline test of Core/External.lua (other addons' quest history as a separate database), 2026-11-29.
 -- Run from the repo root: luajit -joff tools/test_external.lua [path to a WTF/Account/<acct>/SavedVariables dir]
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved. help@batesai.org · https://batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC. help@batesai.org · https://batesai.org
 local fails, checks = 0, 0
 local function check(ok, what, d) checks = checks + 1 if not ok then fails = fails + 1 print("FAIL " .. what .. (d and ("  :: " .. tostring(d)) or "")) end end
 local handlers = {}

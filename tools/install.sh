@@ -116,10 +116,6 @@ for fl in "${@:-_anniversary_}"; do
   MINE="$(flavor_of "$fl")"
   mkdir -p "$DST"
   # the whole folder, as the release zip has it (no per-client subset: the owner's client holds what a player's does).
-  # Data/Community.lua is the one file the companion app writes into a client: keep what it wrote.
-  KEEP=""
-  if [ -f "$DST/Data/Community.lua" ]; then KEEP="$(mktemp)"; cp "$DST/Data/Community.lua" "$KEEP"; fi
   rsync -a --delete --delete-excluded --exclude ".DS_Store" "$SRC/" "$DST/"
-  if [ -n "$KEEP" ]; then cp "$KEEP" "$DST/Data/Community.lua"; rm -f "$KEEP"; fi
   echo "installed -> $DST ($MINE: $(du -sh "$DST" | cut -f1))"
 done

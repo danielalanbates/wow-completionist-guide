@@ -1,6 +1,6 @@
 -- CompletionRoute :: tools/test_mark_import.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- Offline tests of the import of old index-keyed marks for EVERY guide once after login (Core/Account.lua
 -- A.StartImport / A.ImportStep, "Every guide's old marks at once"), and its cost on the real guides:

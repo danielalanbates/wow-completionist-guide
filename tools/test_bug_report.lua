@@ -1,6 +1,6 @@
 -- CompletionRoute :: tools/test_bug_report.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- Offline tests of the beta bug report (Core/BugReport.lua, /cr bug), against stubs (no client):
 --   * a report holds the client, character, guide, step (with its raw line), upcoming steps, progress, quest log,

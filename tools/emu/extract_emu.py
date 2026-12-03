@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # CompletionRoute :: tools/emu/extract_emu.py
-# Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE).
+# Copyright (c) 2026 Daniel Bates / Bates LLC.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 # https://batesai.org  help@batesai.org
 """Extract the facts the guides need from an open emulator world-database dump into a compact sqlite.
 

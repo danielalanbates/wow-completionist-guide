@@ -8,7 +8,7 @@ Rewritten 2026-11-07 from Daniel's decisions. Status of each milestone is in [ST
 |---|---|---|
 | Sources | Community data only; no commercial guide content, ever | Third-party guide adapters, bakes and every file derived from them were removed and purged from all git history. `tools/install.sh` installs only allowlisted guides and adapters. |
 | Source of truth | **Warcraft Wiki** (warcraft.wiki.gg) | `tools/wiki/` fetches `{{Questbox}}`, `{{Npcbox}}`, `{{Itembox}}`, object and achievement pages via the MediaWiki API (polite, cached, gitignored). Wiki wins on conflicts; Blizzard client data (wago DB2) decides flavor membership and fills coordinates the wiki lacks. Disagreements are logged in SQL. |
-| Licence | Wiki = CC BY-SA 4.0 | Wiki-derived data files ship under CC BY-SA 4.0 with attribution; code stays PolyForm NC + rider. |
+| Licence | Wiki = CC BY-SA 4.0 | Wiki-derived data files ship under CC BY-SA 4.0 with attribution; code is GPL-3.0-or-later since 2026-12-03. |
 | Verification | Daniel beta-tests himself | No AI in-game passes, no Battle.net login, no GUI takeover. Verification = offline tests, vplayer, route_sweep, plus Daniel's beta reports. |
 | Repo | Public, history rewritten | `danielalanbates/wow-completionist-guide`. v1.0.0 withdrawn; next public release = v2.0 (wiki-based). |
 | Classic fallback | **None (owner, 2026-11-11).** There is one build, the public one | Nothing Questie-derived is generated, installed or shipped; a step the wiki cannot place names its zone or has no location. The earlier plan (the .app generating Questie-based guides at install time) is dropped. |

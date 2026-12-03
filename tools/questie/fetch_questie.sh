@@ -1,7 +1,7 @@
 #!/bin/sh
 # CompletionRoute :: tools/questie/fetch_questie.sh
-# Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE).
+# Copyright (c) 2026 Daniel Bates / Bates LLC.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 # https://batesai.org  help@batesai.org
 # Shallow, sparse clone of the GPLv3 community quest database (docs/EMU_DATA.md) into $CR_TMP/questie, write the
 # compact tools/db2/questie/<source>.sqlite files, then delete the clone.  Needs git and Lua 5.4+ (`lua`).

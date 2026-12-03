@@ -1,6 +1,6 @@
 -- CompletionRoute :: tools/test_parked.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- Offline test of the guide-finished logic in Core/Progress.lua: a guide that runs dry while a level gate still holds
 -- steps back is parked, and comes back when the character reaches the level, without loops or bouncing.

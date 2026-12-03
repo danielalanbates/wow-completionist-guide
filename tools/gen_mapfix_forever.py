@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # CompletionRoute :: tools/gen_mapfix_forever.py
-# Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE).
+# Copyright (c) 2026 Daniel Bates / Bates LLC.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 # https://batesai.org  help@batesai.org
 """Write CompletionRoute/Data/MapFix_forever.lua: the zone maps whose world rectangle changed between Classic Era
 and WoW Forever (wago.tools UiMapAssignment, via tools/maps_era.lua and tools/maps_forever.lua from tools/gen_maps.py).

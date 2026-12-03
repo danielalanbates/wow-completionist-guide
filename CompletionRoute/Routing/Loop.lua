@@ -3,8 +3,8 @@
 -- repeatable loop around a zone.  Nearest-neighbour seed + 2-opt + Or-opt improvement, all in
 -- world yards so the distances mean something (zone coords are not square).
 --
--- Copyright (c) 2026 Daniel Bates / Bates LLC.  All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 (see LICENSE); 10% revenue share for commercial use.
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 local ADDON, NS = ...
 local U = NS.Util
 local L = {}

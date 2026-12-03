@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # CompletionRoute :: tools/gen_doors.py
-# Copyright (c) 2026 Daniel Bates / BatesAI. All rights reserved.
-# Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE).
+# Copyright (c) 2026 Daniel Bates / BatesAI.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE).
 # https://batesai.org  help@batesai.org
 """Generate CompletionRoute/Data/Doors_retail.lua: the outdoor door of every Retail instance uiMap.
 

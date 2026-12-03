@@ -1,6 +1,6 @@
 -- CompletionRoute :: tools/test_completion.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org
 --
 -- Offline test of the completionist place rules (tools/gen_completion_guides.py) and of the generated achievement,
 -- quest-line and item-quest steps they produce.  Each check is a defect the 2026-11-11 review of branch coverage-ach

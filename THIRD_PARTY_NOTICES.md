@@ -1,7 +1,7 @@
 # Third-party notices
 
 Completionist's Guide (the CompletionRoute add-on and its tools) is © 2026 Daniel Bates / Bates LLC.
-All rights reserved. It is licensed under PolyForm Noncommercial 1.0.0 with the 10% commercial rider (see
+It is licensed under the GNU General Public License v3.0 or later (see
 [LICENSE](LICENSE)). Contact: help@batesai.org, <https://batesai.org>.
 
 The following third-party material is used. Nothing from any commercial guide and nothing from any other add-on

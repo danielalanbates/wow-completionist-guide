@@ -1,12 +1,12 @@
 -- Completionist's Guide :: tools/replay_char.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- Offline replay of ONE character's login on the Quests category route, with the real WoW Forever data: what the
 -- add-on shows first, given a quest log and completed quests.  No client is started.
 --   luajit tools/replay_char.lua --log 754,761:complete --done 748,750 [--level 7.3] [--at 1412,47.5,62.7]
 --        [--race Tauren] [--class HUNTER] [--faction Horde] [--batch] [--spec file.lua]
---        [--sv CompletionRoute.lua] [--charsv char/CompletionRoute.lua] [--name Solcus --surname Twelve]
+--        [--sv CompletionRoute.lua] [--charsv char/CompletionRoute.lua] [--name Mira --surname Stone]
 -- --sv / --charsv: copies of the account and character SavedVariables (never commit them: they hold names).
 -- --spec: a Lua file returning { log = { [qid] = "log"|"complete" }, done = { qid, ... }, level =, map =, x =, y = }
 -- Run from the repo root; the generated data (Guides/Imported_*, Data/*) must be present.

@@ -73,8 +73,8 @@ licence and written by `tools/gen_completion_guides.py`.
 ## What this licence does not cover
 
 The rest of the add-on is *not* under CC BY-SA. That includes all Lua code, the routing engine and the tools. It is
-© 2026 Daniel Bates / Bates LLC, all rights reserved, and is licensed under PolyForm
-Noncommercial 1.0.0 with the 10% commercial rider (see `LICENSE` at the repository root, help@batesai.org,
+© 2026 Daniel Bates / Bates LLC and is licensed under the GNU General Public License
+v3.0 or later (see `LICENSE` at the repository root, help@batesai.org,
 <https://batesai.org>). The wiki data files are kept separate from that code. The hand-written guides in `Leveling/`
 are CC BY-SA 4.0 by the CompletionRoute contributors, as each file's header says.
 

@@ -1,6 +1,6 @@
 -- CompletionRoute :: tools/cm_offline.lua
--- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
--- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- The offline character of the cost model (CompletionRoute/Routing/CostModel.lua), shared by tools/cost_matrix.lua,
 -- tools/vplayer.lua, tools/test_cost_parity.lua and tools/cost_holdout.lua so the bake and the virtual player price a
