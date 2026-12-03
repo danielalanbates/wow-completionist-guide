@@ -27,7 +27,9 @@ f:Hide()
 tinsert(UISpecialFrames, "CompletionRouteGuideMenu")
 
 local title = f:CreateFontString(nil, "OVERLAY", U.Font("Large"))
-title:SetPoint("TOP", 0, -10); title:SetText("Routes")
+title:SetPoint("TOPLEFT", 14, -10); title:SetText("Guides")
+-- left aligned and cut short of the tick boxes (owner, 2026-12-02: centred, it covered "Batch quests")
+title:SetWidth(180); title:SetJustifyH("LEFT"); title:SetWordWrap(false)
 local close = CreateFrame("Button", nil, f, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT", -2, -2)
 
 -- Scope selector: whose progress the numbers below are about.  Four settings, narrow to wide (this character, this
@@ -67,9 +69,9 @@ local function scopeTip(self)
         local cur = sc == NS.Account.Scope()
         GameTooltip:AddLine(("%s%s|r - %s"):format(cur and "|cff00ff00" or "|cffaaaaaa", NS.Account.ScopeLabel(sc), NS.Account.ScopeDetail(sc)), 1, 1, 1, true)
     end
-    GameTooltip:AddLine("Widens or narrows the quest counts (the total, the folders, the routes) and which steps are skipped as already done.", 0.6, 0.6, 0.6, true)
+    GameTooltip:AddLine("Widens or narrows the quest counts (the total, the folders, the guides) and which steps are skipped as already done.", 0.6, 0.6, 0.6, true)
     if not QC.OthersCount() then
-        GameTooltip:AddLine("The option \"also match by quest ID across different routes\" is off: other characters' quests do not tick steps, so they are not counted here either.", 1, 0.6, 0, true)
+        GameTooltip:AddLine("The option \"also match by quest ID across different guides\" is off: other characters' quests do not tick steps, so they are not counted here either.", 1, 0.6, 0, true)
     end
     GameTooltip:Show()
 end
@@ -206,11 +208,11 @@ local function viewCheck(name, x, label, tip, getKey)
     cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
     return cb
 end
-local onlyLevel = viewCheck("CompletionRouteGuideMenuOnlyLevel", 14, "Only routes for this level",
-    "Hide every route that does not fit the level in the box: its bracket contains that level, or (professions) its skill band contains your skill. Routes with no level data are hidden too.", "onlyLevel")
+local onlyLevel = viewCheck("CompletionRouteGuideMenuOnlyLevel", 14, "Only guides for this level",
+    "Hide every guide that does not fit the level in the box: its bracket contains that level, or (professions) its skill band contains your skill. Guides with no level data are hidden too.", "onlyLevel")
 local GROUP_X = 262
 local groupLevel = viewCheck("CompletionRouteGuideMenuGroupLevel", GROUP_X, "Sort into level brackets",
-    "Split the route list into level brackets, each holding its routes. Routes with no level go under Any level. Only used in the Advanced list.", "groupByLevel")
+    "Split the guide list into level brackets, each holding its guides. Guides with no level go under Any level. Only used in the Advanced list.", "groupByLevel")
 
 -- Owner spec 2026-11-27: the list shows only the route CATEGORIES (Core/AutoRoute.lua); "Advanced" brings back the
 -- full list of single routes (for testing).
@@ -809,7 +811,7 @@ local function nodeRight(node, cfg)
         return ("|cff%s%s / %s quests|r"):format(color, QC.Fmt(t.done), QC.Fmt(t.total))
     end
     if t.finished > 0 then
-        return ("|cff%s%d route%s done|r"):format(t.finished >= t.all and "00ff00" or "ffd200", t.finished, t.finished == 1 and "" or "s")
+        return ("|cff%s%d guide%s done|r"):format(t.finished >= t.all and "00ff00" or "ffd200", t.finished, t.finished == 1 and "" or "s")
     end
     return ""
 end
@@ -818,7 +820,7 @@ local function totalText()
     local list = G.Available()
     local t = wantTally("\\ALL|" .. #list, function() return list end)
     if not t then return "Quests done: |cff888888counting...|r" end
-    if t.total == 0 then return "|cff888888No quest routes for this character.|r" end
+    if t.total == 0 then return "|cff888888No quest guides for this character.|r" end
     return ("Quests done: |cffffd200%s|r of %s"):format(QC.Fmt(t.done), QC.Fmt(t.total))
 end
 
@@ -1045,7 +1047,7 @@ function M.Refresh()
     for i = n + 1, #buttons do buttons[i]:Hide() end
     content:SetHeight(math.max(y, 10))
     local total = #G.Available()
-    title:SetText(total == 0 and "Routes (none registered)" or ("Routes (%d)"):format(total))
+    title:SetText(total == 0 and "Guides (none registered)" or ("Guides (%d)"):format(total))
 end
 local lastHarvest = -1e9
 local function openMenu()

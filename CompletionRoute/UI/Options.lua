@@ -20,12 +20,12 @@ local function fitButton(b) local GF = NS.GuideFrame if GF and GF.FitButton then
 local LABEL_W = 540     -- check box labels wrap at this width (the page is about 600 px wide)
 
 local panel = CreateFrame("Frame", "CompletionRouteOptionsPanel")
-panel.name = "CompletionRoute"
+panel.name = "Completionist's Guide"
 local t = panel:CreateFontString(nil, "ARTWORK", U.Font("Large"))
-t:SetPoint("TOPLEFT", 16, -16); t:SetText("CompletionRoute")
+t:SetPoint("TOPLEFT", 16, -16); t:SetText("Completionist's Guide")
 local d = panel:CreateFontString(nil, "ARTWORK", U.Font("Small"))
 d:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -6); d:SetWidth(560); d:SetJustifyH("LEFT")
-d:SetText("Completionist's Guide: community-driven routes for every quest, with open travel routing.\nSlash: /cr   Routes: /cr routes   What can I do now: /cr routes -> Recommended   Debug route: /cr route")
+d:SetText("Completionist's Guide: community-driven guides for every quest, with open travel routing.\nSlash: /cr   Guides: /cr guides   What can I do now: /cr guides -> Recommended   Debug path: /cr route")
 
 -- The step window can be closed with its x, and then nothing on screen brings it back but the minimap button (which
 -- can be turned off); the owner does not type slash commands.  These two buttons are the click path: Esc > Options >
@@ -45,7 +45,7 @@ O.showWindow = topButton("Show step window", 140, function()
     if GF and GF.frame then GF.frame:Show() GF.SafeUpdate() end
 end)
 O.showWindow:SetPoint("LEFT", t, "RIGHT", 16, 0)
-O.showRoutes = topButton("Routes", 80, function() if NS.GuideMenu and NS.GuideMenu.Show then NS.GuideMenu.Show() end end)
+O.showRoutes = topButton("Guides", 80, function() if NS.GuideMenu and NS.GuideMenu.Show then NS.GuideMenu.Show() end end)
 O.showRoutes:SetPoint("LEFT", O.showWindow, "RIGHT", 6, 0)
 
 -- The main page is taller than the Settings canvas (about 600 px; 23 check boxes and 6 sliders need about 900), so its
@@ -127,9 +127,9 @@ check("Lock step window", function() return P().frame.lock end, function(v) P().
 O.minimap = check("Minimap button", function() return P().minimapButton ~= false end, function(v)
     P().minimapButton = v
     if NS.MinimapButton then NS.MinimapButton.Apply() end
-end, "A round button on the edge of the minimap: left click shows or hides the step window, right click opens Routes. Drag it to move it around the edge.")
-check("Route optimizer: reorder upcoming steps by travel time", function() return P().routing.reorder end, function(v) P().routing.reorder = v NS.Progress.Refresh() end)
-check("Route optimizer: use the pre-computed fastest order for quest routes", function() return P().routing.baked ~= false end, function(v)
+end, "A round button on the edge of the minimap: left click shows or hides the step window, right click opens Guides. Drag it to move it around the edge.")
+check("Step order: reorder upcoming steps by travel time", function() return P().routing.reorder end, function(v) P().routing.reorder = v NS.Progress.Refresh() end)
+check("Step order: use the pre-computed fastest order for quest guides", function() return P().routing.baked ~= false end, function(v)
     P().routing.baked = v
     -- the order is applied when a guide is parsed: drop the parses it changes and reload the open guide
     for _, id in ipairs(NS.Guide.list) do
@@ -137,23 +137,23 @@ check("Route optimizer: use the pre-computed fastest order for quest routes", fu
         if g and g.steps and (g.baked or (NS.RouteOrder and (NS.RouteOrder[id] or (g.part and NS.RouteOrder[g.part])))) then g.steps = nil end
     end
     if NS.Progress.guide then NS.Progress.Load(NS.Progress.guide.id) end
-end, "Data/RouteOrder: each quest route's steps solved offline for the least travel time (A before C before T, prerequisites, quest log size and level kept). Off = the route's own order.")
-check("Routing: use flight paths", function() return P().routing.taxi end, function(v) P().routing.taxi = v NS.TravelGraph.PathCacheWipe() NS.Router.Invalidate() end)
-check("Routing: prefer flight paths (comfort mode)", function() return P().routing.preferTaxi end, function(v) P().routing.preferTaxi = v NS.TravelGraph.PathCacheWipe() NS.Router.Invalidate() end, "Favors comfortable automated flight paths over manual flying.")
-check("Routing: fly to every flight master your faction can use, discovered or not (off = only flight paths this character has discovered)", function() return NS.TravelGraph.TaxiPolicy() == "faction" end, function(v) P().routing.taxiPolicy = v and "faction" or "known" P().routing.assumeAllTaxi = nil NS.TravelGraph.TaxiChanged() end, "Off (default): a flight only lands at a flight master you have discovered - on Retail and WoW Forever any character of the account counts, on Classic only this one. The route may walk you to a new flight master to pick it up. On: the old rule; an undiscovered landing is labelled (new flight path).")
+end, "Data/RouteOrder: each quest guide's steps solved offline for the least travel time (A before C before T, prerequisites, quest log size and level kept). Off = the guide's own order.")
+check("Travel: use flight paths", function() return P().routing.taxi end, function(v) P().routing.taxi = v NS.TravelGraph.PathCacheWipe() NS.Router.Invalidate() end)
+check("Travel: prefer flight paths (comfort mode)", function() return P().routing.preferTaxi end, function(v) P().routing.preferTaxi = v NS.TravelGraph.PathCacheWipe() NS.Router.Invalidate() end, "Favors comfortable automated flight paths over manual flying.")
+check("Travel: fly to every flight master your faction can use, discovered or not (off = only flight paths this character has discovered)", function() return NS.TravelGraph.TaxiPolicy() == "faction" end, function(v) P().routing.taxiPolicy = v and "faction" or "known" P().routing.assumeAllTaxi = nil NS.TravelGraph.TaxiChanged() end, "Off (default): a flight only lands at a flight master you have discovered - on Retail and WoW Forever any character of the account counts, on Classic only this one. The guide may walk you to a new flight master to pick it up. On: the old rule; an undiscovered landing is labelled (new flight path).")
 check("Flight map: highlight destination when talking to a flight master", function() return P().beacon.highlightTaxi ~= false end, function(v) P().beacon.highlightTaxi = v end, "Shows a pulsing beacon and name over the exact destination pin/button on the flight master map.")
-check("Routing: follow roads through zones (built-in roads)", function() return P().routing.roads ~= false end, function(v) P().routing.roads = v NS.TravelGraph.RebuildRoads() NS.Router.Invalidate() end)
+check("Travel: follow roads through zones (built-in roads)", function() return P().routing.roads ~= false end, function(v) P().routing.roads = v NS.TravelGraph.RebuildRoads() NS.Router.Invalidate() end)
 check("Learn paths from where I walk (off by default: uses a lot of memory and can lag the game)", function() return P().routing.learnRoads == true end, function(v) P().routing.learnRoads = v NS.TravelGraph.RebuildRoads() NS.Router.Invalidate() end)
-check("Routing: use boats / zeppelins / portals / tram", function() return P().routing.transit end, function(v) P().routing.transit = v NS.TravelGraph.PathCacheWipe() NS.Router.Invalidate() end)
-check("Routing: suggest Hearthstone when it is faster", function() return P().routing.hearth end, function(v) P().routing.hearth = v NS.TravelGraph.OneShotChanged() end)
-check("Routing: suggest class teleports, transporters and hub hearthstones when faster", function() return P().routing.teleports ~= false end, function(v) P().routing.teleports = v NS.TravelGraph.OneShotChanged() end, "Mage teleports, Teleport: Moonglade, Death Gate (MoP Classic), engineering transporters, the Dalaran and Garrison hearthstones (Data/Teleports.lua). Only what this character knows or owns, with at most 15 minutes of cooldown left. /cr teleports lists them.")
+check("Travel: use boats / zeppelins / portals / tram", function() return P().routing.transit end, function(v) P().routing.transit = v NS.TravelGraph.PathCacheWipe() NS.Router.Invalidate() end)
+check("Travel: suggest Hearthstone when it is faster", function() return P().routing.hearth end, function(v) P().routing.hearth = v NS.TravelGraph.OneShotChanged() end)
+check("Travel: suggest class teleports, transporters and hub hearthstones when faster", function() return P().routing.teleports ~= false end, function(v) P().routing.teleports = v NS.TravelGraph.OneShotChanged() end, "Mage teleports, Teleport: Moonglade, Death Gate (MoP Classic), engineering transporters, the Dalaran and Garrison hearthstones (Data/Teleports.lua). Only what this character knows or owns, with at most 15 minutes of cooldown left. /cr teleports lists them.")
 check("Target beacon: marker over the head of the step's NPC / mob", function() return P().beacon.enabled end, function(v) P().beacon.enabled = v NS.Beacon.ApplySettings() end)
 check("Target beacon: bob the marker up and down", function() return P().beacon.bounce end, function(v) P().beacon.bounce = v NS.Beacon.RescanPlates() end, "Turn this off for a completely still marker.")
 check("Target beacon: minimap + world map pins for the step location", function() return P().beacon.pins end, function(v) P().beacon.pins = v NS.Beacon.UpdatePins() end)
 check("Target beacon: one-click target button on the arrow", function() return P().beacon.targetButton end, function(v) P().beacon.targetButton = v NS.Beacon.UpdateTargetButton() end)
-check("Account-wide progress: count steps ANY of my characters finished (finer control: the Character / Server / Game type / Account buttons at the top of the Routes window)", function() return P().accountWide end, function(v) NS.Account.SetScope(v and "account" or "char") NS.Progress.Refresh() NS.GuideMenu.UpdateScopeLabel() NS.GuideMenu.RescanCompletion() NS.GuideMenu.Refresh() end, "Completionists: leave this OFF to do every route on every character. Turn it ON to skip content the account has already cleared.")
+check("Account-wide progress: count steps ANY of my characters finished (finer control: the Character / Server / Game type / Account buttons at the top of the Guides window)", function() return P().accountWide end, function(v) NS.Account.SetScope(v and "account" or "char") NS.Progress.Refresh() NS.GuideMenu.UpdateScopeLabel() NS.GuideMenu.RescanCompletion() NS.GuideMenu.Refresh() end, "Completionists: leave this OFF to do every guide on every character. Turn it ON to skip content the account has already cleared.")
 check("Account-wide: also count quests from AllTheThings / DataStore (Altoholic), kept as a separate database", function() return P().externalQuests ~= false end, function(v) P().externalQuests = v NS.External.gen = NS.External.gen + 1 NS.Account.ClearCompletionCaches() NS.Progress.Refresh(true) end, "Characters those addons have seen count like your own other characters in the Server / Game type / Account scopes. /cr quests shows the totals; /cr import clear forgets the imported copy.")
-check("Account-wide: also match by quest ID across different routes", function() return P().accountQuests end, function(v) P().accountQuests = v NS.Account.ClearCompletionCaches() NS.Progress.Refresh() end, "A quest an alt turned in clears the matching step in any route that covers it, not just the same route.")
+check("Account-wide: also match by quest ID across different guides", function() return P().accountQuests end, function(v) P().accountQuests = v NS.Account.ClearCompletionCaches() NS.Progress.Refresh() end, "A quest an alt turned in clears the matching step in any guide that covers it, not just the same guide.")
 check("Debug messages", function() return P().debug end, function(v) P().debug = v end)
 slider("Reorder window (steps)", 3, 24, 1, function() return P().routing.window end, function(v) P().routing.window = v NS.Progress.Refresh() end)
 slider("Terrain detour factor x100", 100, 200, 5, function() return math.floor((P().routing.terrainFactor or NS.CostModel.TERRAIN) * 100 + 0.5) end, function(v)
@@ -185,7 +185,7 @@ end
 
 local category
 if Settings and Settings.RegisterCanvasLayoutCategory then
-    category = Settings.RegisterCanvasLayoutCategory(panel, "CompletionRoute")
+    category = Settings.RegisterCanvasLayoutCategory(panel, "Completionist's Guide")
     Settings.RegisterAddOnCategory(category)
 elseif InterfaceOptions_AddCategory then
     InterfaceOptions_AddCategory(panel)
@@ -204,16 +204,16 @@ local at = auto:CreateFontString(nil, "ARTWORK", U.Font("Large"))
 at:SetPoint("TOPLEFT", 16, -16); at:SetText("Auto quests")
 local ad = auto:CreateFontString(nil, "ARTWORK", U.Font("Small"))
 ad:SetPoint("TOPLEFT", at, "BOTTOMLEFT", 0, -6); ad:SetWidth(560); ad:SetJustifyH("LEFT")
-ad:SetText("Accepts and turns in only the quests of the route's next steps: never a quest you skipped, never the rest of the route.\n"
-    .. "Quests that cost gold, repeatable quests the route does not ask for, and turn-ins with a reward choice are left to you.\n"
+ad:SetText("Accepts and turns in only the quests of the guide's next steps: never a quest you skipped, never the rest of the guide.\n"
+    .. "Quests that cost gold, repeatable quests the guide does not ask for, and turn-ins with a reward choice are left to you.\n"
     .. "Slash: /cr auto [accept|turnin|reward|on|off|key shift|ctrl|alt|none]")
 -- the page's controls hang under the description, which grows with the text size
 local autoBody = CreateFrame("Frame", nil, auto)
 autoBody:SetPoint("TOPLEFT", ad, "BOTTOMLEFT", -16, -10); autoBody:SetSize(600, 200)
 newPage(autoBody, function(y) autoBody:SetHeight(math.max(10, -y)) end)
-check("Auto accept the route's quests", function() return P().autoAccept end, function(v) P().autoAccept = v end,
-    "Only a quest that belongs to one of the route's next steps, from a quest giver you are talking to.")
-check("Auto turn in the route's quests", function() return P().autoTurnin end, function(v) P().autoTurnin = v end,
+check("Auto accept the guide's quests", function() return P().autoAccept end, function(v) P().autoAccept = v end,
+    "Only a quest that belongs to one of the guide's next steps, from a quest giver you are talking to.")
+check("Auto turn in the guide's quests", function() return P().autoTurnin end, function(v) P().autoTurnin = v end,
     "Completes the quest when the game says it can be completed. A turn-in with a reward choice stays open for you.")
 check("Auto choose the reward (only a clear upgrade by the gear score)", function() return P().autoChooseReward end, function(v) P().autoChooseReward = v end,
     "Off: every reward choice is yours. On: only when one usable item beats what you wear by 10% or more and clearly beats the others.")

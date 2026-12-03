@@ -166,7 +166,7 @@ do
     -- the way back after the x: a printed hint, and two buttons on the options page
     check(src:find("Step window hidden%. To show it again"), "closing the window says how to show it again")
     local opt = assert(io.open("CompletionRoute/UI/Options.lua")):read("*a")
-    check(opt:find('O%.showWindow = topButton%("Show step window"') and opt:find('O%.showRoutes = topButton%("Routes"'), "the options page has Show step window and Routes buttons (the click path back)")
+    check(opt:find('O%.showWindow = topButton%("Show step window"') and opt:find('O%.showRoutes = topButton%("Guides"'), "the options page has Show step window and Guides buttons (the click path back)")
 end
 
 -- ---------------------------------------------------------------------------
@@ -301,7 +301,7 @@ do
 end
 for _, v in ipairs(violations) do check(false, "end of route: " .. v) end
 check(not card:IsShown() and GF.empty:IsShown() and GF.restart:IsShown(), "end of route: the text and the Start over button show, the card does not")
-check(GF.empty.text:find("Route complete") and GF.empty.text:find("Start over"), "end of route text names Start over")
+check(GF.empty.text:find("Guide complete") and GF.empty.text:find("Start over"), "end of guide text names Start over")
 check(f.height >= L.top + 6 + GF.empty:GetStringHeight() + 30 + 14, "end of route: the window holds the text and the button")
 GF.restart.scripts.OnClick(GF.restart)
 check(P.current and P.current.title == "Short" and not GF.confirm:IsShown(), "Start over on a finished route goes straight back to step one")

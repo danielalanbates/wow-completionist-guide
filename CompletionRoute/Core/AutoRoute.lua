@@ -697,7 +697,7 @@ function A.Advance()
         P.inAuto = true
         local ok, err = pcall(P.Refresh)
         P.inAuto = nil
-        if not ok then NS:Error("category route: " .. tostring(err)) return false end
+        if not ok then NS:Error("category guide: " .. tostring(err)) return false end
         if P.current then
             NS:Fire("AUTO_UNIT", u, secs)
             return true

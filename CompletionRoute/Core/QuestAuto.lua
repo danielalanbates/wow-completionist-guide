@@ -566,7 +566,7 @@ NS:On("PROGRESS_REFRESHED", function() stale = false end)
 local function onoff(v) return v and "|cff00ff00on|r" or "|cff888888off|r" end
 function QA.PrintStatus()
     local p = prof()
-    NS:Print(("Auto accept %s, auto turn in %s, choose reward %s. Only quests in the route's next steps; %s"):format(
+    NS:Print(("Auto accept %s, auto turn in %s, choose reward %s. Only quests in the guide's next steps; %s"):format(
         onoff(p.autoAccept), onoff(p.autoTurnin), onoff(p.autoChooseReward),
         QA.Key() == "NONE" and "no pause key." or ("hold " .. QA.KEY_LABEL[QA.Key()] .. " to do a quest giver yourself.")))
     local e = QA.last
