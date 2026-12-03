@@ -36,6 +36,10 @@ NS.Auto = A
 
 A.ORDER = { "Quests", "Dungeons", "Items", "Professions", "Achievements", "Legacy Points" }
 A.BATCH_MAX = 15
+-- a batch is what lies together (owner, 2026-12-02: it pulled quests thousands of yards off): a quest joins when it
+-- starts this close to the picked one (or to the player) and none of its points reaches farther than this from it
+A.BATCH_START_YARDS, A.BATCH_REACH_YARDS = 300, 1200
+A.LEVEL_ABOVE = 3        -- quests this many levels above the character, or more, are left for later
 -- guide types that feed each category (Core/Guide.lua G.NormalizeType names)
 A.SOURCES = {
     Quests = { Quests = true, Storylines = true, Missions = true, Leveling = true, Dailies = true, Reputation = true },
@@ -264,6 +268,51 @@ local function lineYards(s, pinst, pwx, pwy)
     return math.sqrt((w[1] - pwx) ^ 2 + (w[2] - pwy) ^ 2), true
 end
 
+-- Which quests the Quests route offers (owner, 2026-12-02): ones this level can take and is not far below, no holiday
+-- or world-event quests, and with "XP quests only" (on unless unticked) none that are grey.  Levels and event marks are
+-- Data/QuestReq_<flavor>.lua; a quest with no data is offered.
+function A.XPOnly() return not (NS.db and NS.db.profile and NS.db.profile.xpOnly == false) end
+function A.GreenRange(level)
+    for _, fn in ipairs({ UnitQuestTrivialLevelRange or false, GetQuestGreenRange or false }) do
+        if fn then
+            local ok, v = pcall(fn, "player")
+            if ok and type(v) == "number" and v > 0 then return v end
+        end
+    end
+    -- the Classic rule when the client does not say
+    if level <= 5 then return level end
+    if level <= 39 then return math.floor(level / 10) + 4 end
+    if level <= 59 then return math.floor(level / 5) end
+    return 8
+end
+local function levelCap()
+    local ok, v = pcall(function() return NS.Recommend.LevelCap() end)
+    return ok and v or math.huge
+end
+function A.Offer(u)
+    local q = u and u.q
+    if not q or u.cat ~= "Quests" then return true end
+    local level = U.PlayerLevel()
+    local data = NS.QuestLevel and NS.QuestLevel[q]
+    local required, quest = 0, 0
+    if data then required, quest = math.floor(data / 1000), data % 1000 end
+    -- grey: no worthwhile experience.  At the level cap nothing gives any, so the box does not empty the list there.
+    local grey = quest > 0 and level < levelCap() and level - quest > A.GreenRange(level)
+    if U.IsOnQuest(q) then
+        local _, complete = U.QuestLogState(q)
+        return complete or not (grey and A.XPOnly())
+    end
+    if NS.QuestEvent and NS.QuestEvent[q] then return false end
+    if required > level or quest > level + A.LEVEL_ABOVE then return false end
+    return not (grey and A.XPOnly())
+end
+
+function A.SetXPOnly(on)
+    NS.db.profile.xpOnly = on and true or false
+    NS:Print("XP quests only: " .. (on and "on." or "off: low level quests are offered too."))
+    A.Reconsider()
+end
+
 -- Pick the closest available unit of a list.  Returns unit, first pending step, travel seconds, counts.
 function A.PickClosest(units, opts)
     opts = opts or {}
@@ -281,7 +330,7 @@ function A.PickClosest(units, opts)
             -- only this character's own completions leave the list for good (a scope change can bring the rest back)
             if not u.dead and not other and not opts.keep then u.dead = true end
             if u.dead then dead = dead + 1 end
-        elseif st == "blocked" then nBlocked = nBlocked + 1
+        elseif st == "blocked" or not A.Offer(u) then nBlocked = nBlocked + 1
         else
             nAvail = nAvail + 1
             local d, located = lineYards(st, pinst, pwx, pwy)
@@ -557,8 +606,7 @@ function A.BatchOn() return NS.db and NS.db.profile and NS.db.profile.autoBatch 
 function A.SetBatch(on)
     NS.db.profile.autoBatch = on and true or false
     NS:Print("Batch mode " .. (on and "on: nearby quests in your zone are taken together." or "off: one at a time."))
-    local g = NS.Progress and NS.Progress.guide
-    if g and g.auto and g.unit then A.current, g.unit = nil, nil A.Advance() end
+    A.Reconsider()
 end
 local PHASE = { A = 1, a = 1, ["!"] = 1, T = 3, t = 3 }
 -- the picked unit plus the other open units of the same zone (the player's, or the picked step's destination)
@@ -566,13 +614,34 @@ function A.MakeBatch(units, first, firstStep)
     local pzone = U.PlayerPos()
     local zones = { [firstStep.zone or -1] = true }
     if pzone then zones[pzone] = true end
-    -- the nearest ones to the player, not the first ones in data order
+    -- the nearest ones to the player, not the first ones in data order, and only what lies together
     local _, _, _, pinst, pwx, pwy = U.PlayerPos()
+    local function spot(s)
+        if not s.coords then return nil end
+        lineYards(s, pinst, pwx, pwy)
+        return s._aw or nil
+    end
+    local anchor = spot(firstStep)
+    local function apart(w, x, y, i) if not w or w[3] ~= i then return math.huge end return math.sqrt((w[1] - x) ^ 2 + (w[2] - y) ^ 2) end
+    local function together(u, st)
+        local w = spot(st)
+        if not (anchor and w) then return false end
+        -- a quest already accepted has no start to walk to: only its reach counts
+        if not (u.q and U.IsOnQuest(u.q))
+            and apart(w, anchor[1], anchor[2], anchor[3]) > A.BATCH_START_YARDS and apart(w, pwx or 0, pwy or 0, pinst) > A.BATCH_START_YARDS then
+            return false
+        end
+        for _, s in ipairs(u.steps) do
+            local p = spot(s)
+            if p and apart(p, anchor[1], anchor[2], anchor[3]) > A.BATCH_REACH_YARDS then return false end
+        end
+        return true
+    end
     local open = {}
     for n, u in ipairs(units) do
         if u ~= first and not u.dead and not u.batch then
             local st = A.UnitState(u)
-            if type(st) == "table" and st.zone and zones[st.zone] then
+            if type(st) == "table" and st.zone and zones[st.zone] and A.Offer(u) and together(u, st) then
                 open[#open + 1] = { u = u, d = lineYards(st, pinst, pwx, pwy) or 1e9, n = n }
             end
         end
@@ -691,6 +760,9 @@ function A.Advance()
             local wait = counts and counts.blocked or 0
             NS:Print(("%s: nothing left you can do right now%s."):format(cat,
                 wait > 0 and (" (%d more open up with level or prerequisites)"):format(wait) or ""))
+            if cat == "Quests" and A.XPOnly() and wait > 0 then
+                NS:Print("Untick \"XP quests only\" in the guides window to include low level quests.")
+            end
             return false
         end
         setUnit(g, u)
@@ -709,6 +781,17 @@ function A.Advance()
         else doneSet(cat)[u.key] = "blocked" A.gen = A.gen + 1 end
     end
     return false
+end
+
+-- a setting that changes what is offered: drop the loaded pick and choose again
+function A.Reconsider()
+    P = P or NS.Progress
+    local g = P and P.guide
+    if not (g and g.auto) then return end
+    for k in pairs(exhausted) do exhausted[k] = nil end
+    for k, v in pairs(doneSet(g.auto)) do if v == "blocked" then doneSet(g.auto)[k] = nil end end
+    A.current, g.unit = nil, nil
+    A.Advance()
 end
 
 -- Start a category for this character (the routes list, /cr category, the login).

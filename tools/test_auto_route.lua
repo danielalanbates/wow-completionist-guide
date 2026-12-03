@@ -173,7 +173,7 @@ t("items: only AllTheThings items, faction-filtered", #ids == 2 and ids[1] == 91
 -- Batch (fresh quests: 301/302 open in Elwynn, 303 needs 302, 304 in another zone)
 G.Register({ id = "t:batch", name = "Batch Quests", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 10, text = table.concat({
     "A B1|QID|301|M|43.0,60.0|Z|1429; Elwynn Forest|", "T B1|QID|301|M|43.0,60.0|Z|1429; Elwynn Forest|",
-    "A B2|QID|302|M|60.0,40.0|Z|1429; Elwynn Forest|", "T B2|QID|302|M|60.0,41.0|Z|1429; Elwynn Forest|",
+    "A B2|QID|302|M|45.0,60.0|Z|1429; Elwynn Forest|", "T B2|QID|302|M|45.0,61.0|Z|1429; Elwynn Forest|",
     "A B3|QID|303|PRE|302|M|44.0,60.0|Z|1429; Elwynn Forest|", "T B3|QID|303|M|44.0,60.0|Z|1429; Elwynn Forest|",
     "A B4|QID|304|M|50.0,50.0|Z|1436; Westfall|", "T B4|QID|304|M|50.0,50.0|Z|1436; Westfall|",
 }, "\n") })
@@ -264,7 +264,7 @@ NS.TravelGraph.FindPath = fp
 -- a batch takes the nearest quests of the zone, not the first ones in data order
 local lines = {}
 for i = 1, 20 do          -- 821..840: data order runs from the far end towards the player
-    local x = 80 - i * 2
+    local x = 44 - i * 0.2
     lines[#lines + 1] = ("A Q%d|QID|%d|M|%.1f,60.0|Z|1429; Elwynn Forest|"):format(i, 820 + i, x)
     lines[#lines + 1] = ("T Q%d|QID|%d|M|%.1f,60.0|Z|1429; Elwynn Forest|"):format(i, 820 + i, x)
 end
@@ -278,6 +278,107 @@ local got = {}
 for _, u in ipairs(batch.batch or {}) do got[u.q] = true end
 t("batch: capped", #(batch.batch or {}) == A.BATCH_MAX, #(batch.batch or {}))
 t("batch: the nearest quests are in, the farthest out", got[840] and got[839] and not got[821] and not got[822])
+local function unit(q, lines) return { key = "q" .. q, cat = "Quests", q = q, pre = {}, steps = steps(lines) } end
+local hub = unit(861, { "A Hub|QID|861|M|40.0,60.0|Z|1429; Elwynn Forest|", "T Hub|QID|861|M|40.0,60.0|Z|1429; Elwynn Forest|" })
+local beside = unit(862, { "A Beside|QID|862|M|41.0,60.0|Z|1429; Elwynn Forest|", "T Beside|QID|862|M|42.0,60.0|Z|1429; Elwynn Forest|" })
+local farStart = unit(863, { "A Far start|QID|863|M|60.0,60.0|Z|1429; Elwynn Forest|" })
+local farGoal = unit(864, { "A Far goal|QID|864|M|40.5,60.0|Z|1429; Elwynn Forest|", "C Far goal|QID|864|M|90.0,60.0|Z|1429; Elwynn Forest|" })
+local b = A.MakeBatch({ hub, beside, farStart, farGoal }, hub, hub.steps[1])
+got = {}
+for _, u in ipairs(b.batch or {}) do got[u.q] = true end
+t("batch: a quest that starts far away stays out", got[861] and got[862] and not got[863])
+t("batch: a quest whose objective is far away stays out", not got[864])
+local taken = unit(865, { "C Taken|QID|865|M|52.0,60.0|Z|1429; Elwynn Forest|", "T Taken|QID|865|M|40.0,60.0|Z|1429; Elwynn Forest|" })
+LOG[865] = "log"
+b = A.MakeBatch({ hub, taken }, hub, hub.steps[1])
+t("batch: an accepted quest within reach joins, though its objective is past the start range", b.batch and b.batch[2] == taken)
+LOG[865] = nil
+
+-- Trade quests (owner, 2026-12-02): hidden without the profession, the skill or the specialization
+local Prof, SPELLS = NS.Professions, {}
+local rankNow, realSkill, realKnows, realHas = 0, Prof.Skill, Prof.KnowsSpell, Prof.HasRank
+Prof.Skill = function(name) if name == "Engineering" then return rankNow end return 0 end
+Prof.KnowsSpell = function(id) return SPELLS[id] or false end
+Prof.HasRank = function() return false end
+NS.QuestReq = { [951] = "202:200:0", [952] = "202:200:20222" }
+local plain = { action = "A", qid = { 950 } }
+local eng = { action = "A", qid = { 951 } }
+local goblin = { action = "A", qid = { 952 } }
+local C = NS.Cond
+t("trade: a quest with no requirement is offered", C.StepApplies(plain))
+t("trade: hidden without the profession", not C.StepApplies(eng) and not C.StepApplies(goblin))
+rankNow = 150
+t("trade: hidden below the skill needed", not C.StepApplies(eng))
+rankNow = 210
+t("trade: offered at the skill needed", C.StepApplies(eng))
+t("trade: a specialization quest stays hidden without the specialization", not C.StepApplies(goblin))
+SPELLS[20222] = true
+t("trade: offered with the specialization", C.StepApplies(goblin))
+rankNow, SPELLS[20222] = 0, nil
+LOG[951] = "log"
+t("trade: a quest already taken is never hidden", C.StepApplies(eng))
+LOG[951] = nil
+rankNow = nil
+t("trade: skill unreadable and no rank spell: hidden", not C.StepApplies(eng))
+Prof.Skill, Prof.KnowsSpell, Prof.HasRank, NS.QuestReq = realSkill, realKnows, realHas, nil
+
+-- XP quests only, level range, holiday quests (owner, 2026-12-02)
+NS.QuestLevel = { [871] = 1000 + 6, [872] = 1000 + 1, [873] = 1000 + 20, [874] = 12000 + 12, [875] = 1000 + 6 }
+NS.QuestEvent = { [875] = true }
+local function q(id) return { q = id, cat = "Quests" } end
+local was = UnitLevel
+UnitLevel = function() return 12 end
+NS.db.profile.xpOnly = nil
+t("xp: on unless unticked", A.XPOnly())
+t("xp: a grey quest is left out", not A.Offer(q(872)))
+t("xp: a quest far above is left out", not A.Offer(q(873)))
+t("xp: a quest in range is offered", A.Offer(q(874)))
+t("xp: no data, offered", A.Offer(q(999)))
+t("xp: a holiday quest is left out", not A.Offer(q(875)))
+NS.db.profile.xpOnly = false
+t("xp: unticked, grey quests return", A.Offer(q(872)))
+t("xp: unticked, too high and holiday stay out", not A.Offer(q(873)) and not A.Offer(q(875)))
+NS.db.profile.xpOnly = nil
+LOG[872] = "log"
+t("xp: an unfinished grey quest in the log is left out", not A.Offer(q(872)))
+LOG[872] = "complete"
+t("xp: a finished one is still turned in", A.Offer(q(872)))
+LOG[872] = nil
+UnitLevel, NS.QuestLevel, NS.QuestEvent = was, nil, nil
+
+-- objectives are found by name: the guide numbers them 1, 2 but the game lists them the other way round
+local realObj = C_QuestLog.GetQuestObjectives
+C_QuestLog.GetQuestObjectives = function() return {
+    { text = "Palemane Skinner slain: 8/8", finished = true, numFulfilled = 8, numRequired = 8 },
+    { text = "Palemane Tanner slain: 0/10", finished = false, numFulfilled = 0, numRequired = 10 } } end
+LOG[881] = "log"
+local tanner = steps({ "C Sharing|QID|881|QO|1|T|Palemane Tanner|M|36.0,66.0|Z|1429; Elwynn Forest|" })[1]
+local skinner = steps({ "C Sharing|QID|881|QO|2|T|Palemane Skinner|M|32.0,63.0|Z|1429; Elwynn Forest|" })[1]
+t("objective by name: the finished one is done, whatever its number", P.CheckStep(skinner) == true)
+t("objective by name: the unfinished one is not", not P.CheckStep(tanner))
+local unnamed = steps({ "C Sharing|QID|881|QO|1|M|36.0,66.0|Z|1429; Elwynn Forest|" })[1]
+t("objective without a name: the number decides", P.CheckStep(unnamed) == true)
+LOG[881] = nil
+C_QuestLog.GetQuestObjectives = realObj
+
+-- every step one-step mode can choose is checked, not only the first 40
+local many = {}
+for i = 1, 30 do
+    many[#many + 1] = ("A M%d|QID|%d|M|%.1f,70.0|Z|1429; Elwynn Forest|"):format(i, 1000 + i, 30 + i * 0.1)
+    many[#many + 1] = ("T M%d|QID|%d|M|%.1f,70.0|Z|1429; Elwynn Forest|"):format(i, 1000 + i, 30 + i * 0.1)
+end
+local long = steps(many)
+local g = { id = "auto:quests", auto = "Quests", type = "Quests", name = "Quests", steps = long }
+for i, s in ipairs(long) do s.guide, s.key = g.id, "m" .. i end
+local had = G.registry[g.id]
+G.registry[g.id] = g
+P.guide, P.steps, P.baseSteps, P.cursor, P.prefilled, P.current = g, long, long, nil, nil, nil
+LOG[1030] = "log"            -- the 59th step's accept is already in the log
+g.unit = nil
+P.Refresh()
+t("a step past the 40th that is already done is ticked, not offered", P.IsDone(long[59]))
+LOG[1030] = nil
+G.registry[g.id] = had
 
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

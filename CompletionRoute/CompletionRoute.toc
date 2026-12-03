@@ -40,6 +40,7 @@ Data\Taxi_retail.lua
 Data\Doors_retail.lua
 Data\RouteOrder_retail.lua
 Data\QuestDeps_retail.lua
+Data\QuestReq_retail.lua
 Data\QuestIndex_retail.lua
 Data\ATTItems_retail.lua
 Data\Transit.lua
