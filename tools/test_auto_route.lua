@@ -430,5 +430,61 @@ do
     G.registry[g.id] = nil
 end
 
+-- counts on every line, the arrow's text when there, and quest dialogue (owner, 2026-12-02)
+do
+    local function obj(text, got, need) return { text = text, numFulfilled = got, numRequired = need, finished = got >= need } end
+    local text, name = P.ObjectiveText(obj("Palemane Poacher slain: 2/5", 2, 5))
+    t("count: trailing form", text == "Palemane Poacher slain: 2/5" and name == "Palemane Poacher", text)
+    text, name = P.ObjectiveText(obj("2/5 Palemane Poacher slain", 2, 5))
+    t("count: leading form reads the same", text == "Palemane Poacher slain: 2/5" and name == "Palemane Poacher", text)
+    text, name = P.ObjectiveText(obj("0/8 Windfury Talon", 0, 8))
+    t("count: an item is counted, not named as a target", text == "Windfury Talon: 0/8" and name == nil, text)
+
+    local one = steps({ "C Sharing|QID|1201|QO|1|M|40.0,60.0|Z|1429; Elwynn Forest|N|Poacher slain (5)|" })[1]
+    one.guide, one.key = "t:near", "n1"
+    local realObj = C_QuestLog.GetQuestObjectives
+    C_QuestLog.GetQuestObjectives = function() return { obj("Poacher slain: 2/5", 2, 5) } end
+    local e = P.StepEntry(one)
+    t("entry: the live count, and the note that only repeats it is left out", e.text == "Poacher slain: 2/5" and e.note == nil, tostring(e.text) .. " / " .. tostring(e.note))
+    local long = steps({ "C Dig|QID|1202|M|40.0,60.0|Z|1429; Elwynn Forest|N|Look under the third wagon behind the camp.|" })[1]
+    t("entry: a counted objective stays one line", P.StepEntry(long).note == nil)
+    C_QuestLog.GetQuestObjectives = function() return {} end
+    t("entry: with no count from the game, the guide's note is kept", (P.StepEntry(long).note or ""):find("third wagon", 1, true) ~= nil)
+    C_QuestLog.GetQuestObjectives = function() return { obj("Poacher slain: 2/5", 2, 5) } end
+
+    P.current, P.nowText = one, P.StepEntry(one).text
+    NS.Router.Invalidate()
+    local rec = NS.Router.Recommendation()
+    t("arrow: at the spot it names the objective with its count", rec and rec.text == "Poacher slain: 2/5", rec and rec.text)
+    local far = steps({ "C Sharing|QID|1201|QO|1|M|75.0,60.0|Z|1429; Elwynn Forest|" })[1]
+    far.title = "Sharing"
+    P.current = far
+    NS.Router.Invalidate()
+    rec = NS.Router.Recommendation()
+    t("arrow: farther off it still says where to go", rec and rec.text ~= "Poacher slain: 2/5", rec and rec.text)
+    C_QuestLog.GetQuestObjectives = realObj
+
+    load("Core/QuestAuto.lua")
+    local QA = NS.QuestAuto
+    NS.db.profile.autoAccept, NS.db.profile.autoTurnin, NS.db.profile.dialogueAsked = false, false, nil
+    QA.FirstRun()
+    t("dialogue: switched on once for a profile that had it off", QA.DialogueOn())
+    QA.SetDialogue(false)
+    QA.FirstRun()
+    t("dialogue: unticked stays unticked", not QA.DialogueOn())
+    QA.SetDialogue(true)
+    local w = { quests = {}, noAccept = {}, noTurnin = {}, any = true }
+    NS.QuestLevel, NS.QuestEvent = { [1301] = 1000 + 5, [1302] = 20000 + 22 }, { [1303] = true }
+    t("dialogue: Quests route takes any quest the NPC has that suits you", QA.CanAccept(1301, {}, w))
+    t("dialogue: not one too high, nor a holiday quest", not QA.CanAccept(1302, {}, w) and not QA.CanAccept(1303, {}, w))
+    t("dialogue: not one that costs gold or repeats", not QA.CanAccept(1301, { money = 100 }, w) and not QA.CanAccept(1301, { repeatable = true }, w))
+    t("dialogue: any finished quest is turned in", QA.CanTurnIn(1399, w))
+    w.noTurnin[1399] = true
+    t("dialogue: but not a turn-in you skipped", not QA.CanTurnIn(1399, w))
+    w.any = false
+    t("dialogue: other guides keep to their next steps", not QA.CanAccept(1301, {}, w))
+    NS.QuestLevel, NS.QuestEvent = nil, nil
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

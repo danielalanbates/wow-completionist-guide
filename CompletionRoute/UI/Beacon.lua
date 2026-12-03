@@ -374,10 +374,8 @@ local function pin(i, n)
         p:SetPoint("CENTER")
         local t = p:CreateTexture(nil, "ARTWORK")
         t:SetAllPoints()
-        t:SetTexture(TEX .. "circle")
-        local r = p:CreateTexture(nil, "OVERLAY")
-        r:SetAllPoints()
-        r:SetTexture(TEX .. "ring")
+        -- a plain light disc (owner, 2026-12-02: no dark circles; Textures/ring.tga has a dark middle)
+        t:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
         local fs = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         fs:SetPoint("CENTER", 0, 0)
         p.tex, p.label = t, fs
@@ -387,7 +385,7 @@ local function pin(i, n)
     local p = pins[i]
     local big = (n == 1)
     p:SetSize(big and 22 or 16, big and 22 or 16)
-    if big then p.tex:SetVertexColor(1, 0.82, 0) else p.tex:SetVertexColor(0.25, 0.6, 1) end
+    if big then p.tex:SetVertexColor(1, 0.93, 0.55, 0.92) else p.tex:SetVertexColor(0.72, 0.88, 1, 0.85) end
     p.label:SetText(tostring(n))
     p.label:SetTextColor(0, 0, 0)
     return p

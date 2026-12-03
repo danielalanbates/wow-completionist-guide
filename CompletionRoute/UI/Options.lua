@@ -205,7 +205,7 @@ local at = auto:CreateFontString(nil, "ARTWORK", U.Font("Large"))
 at:SetPoint("TOPLEFT", 16, -16); at:SetText("Auto quests")
 local ad = auto:CreateFontString(nil, "ARTWORK", U.Font("Small"))
 ad:SetPoint("TOPLEFT", at, "BOTTOMLEFT", 0, -6); ad:SetWidth(560); ad:SetJustifyH("LEFT")
-ad:SetText("Accepts and turns in only the quests of the guide's next steps: never a quest you skipped, never the rest of the guide.\n"
+ad:SetText("With the Quests guide, any quest the NPC has that suits your level; with other guides, the quests of the next steps. Never a quest you skipped.\n"
     .. "Quests that cost gold, repeatable quests the guide does not ask for, and turn-ins with a reward choice are left to you.\n"
     .. "Slash: /cr auto [accept|turnin|reward|on|off|key shift|ctrl|alt|none]")
 -- the page's controls hang under the description, which grows with the text size
@@ -213,7 +213,7 @@ local autoBody = CreateFrame("Frame", nil, auto)
 autoBody:SetPoint("TOPLEFT", ad, "BOTTOMLEFT", -16, -10); autoBody:SetSize(600, 200)
 newPage(autoBody, function(y) autoBody:SetHeight(math.max(10, -y)) end)
 check("Auto accept the guide's quests", function() return P().autoAccept end, function(v) P().autoAccept = v end,
-    "Only a quest that belongs to one of the guide's next steps, from a quest giver you are talking to.")
+    "Only from a quest giver you are talking to.")
 check("Auto turn in the guide's quests", function() return P().autoTurnin end, function(v) P().autoTurnin = v end,
     "Completes the quest when the game says it can be completed. A turn-in with a reward choice stays open for you.")
 check("Auto choose the reward (only a clear upgrade by the gear score)", function() return P().autoChooseReward end, function(v) P().autoChooseReward = v end,

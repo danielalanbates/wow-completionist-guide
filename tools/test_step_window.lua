@@ -120,6 +120,7 @@ for _, f in ipairs({ "Core/Init.lua", "Core/Util.lua", "Core/Conditions.lua", "C
 end
 CompletionRouteDB, CompletionRouteCharDB = nil, nil
 for _, h in ipairs(NS.wowHandlers.ADDON_LOADED) do h("ADDON_LOADED", ADDON) end
+NS.db.profile.batchSteps = false   -- the single-step card; the "Current Steps" list has its own checks at the end
 local called = {}
 NS.Contribute = { Enabled = function() return false end, SetEnabled = function() end, ShowExport = function() called.export = (called.export or 0) + 1 end }
 NS.Options = { Open = function() called.options = (called.options or 0) + 1 end }
@@ -470,25 +471,34 @@ do
     check(GF.routes.width == 52 and GF.close.width == 20, "back at the default size the buttons are their own width again")
 end
 
--- "Batch steps": the other things to do here are listed on the card, and the window grows to hold them
+-- "Current Steps" (Batch steps): the current step and its company, all alike; the window grows to hold them
 do
     P.Load("w:layout") P.Reset()
-    P.together = nil
     GF.Update()
-    local bare = f:GetHeight()
-    check(GF.card.also.text == "", "nothing else here: no list")
+    local bare, bareTitle = f:GetHeight(), GF.card.title.text
+    NS.db.profile.batchSteps = true
+    local cur = P.current
+    local hadQid = cur.qid
+    cur.qid = nil
+    P.together = {}
+    GF.Update()
+    check(not GF.listMode and GF.card.title.text == bareTitle, "a step with no quest and no company keeps the single card")
     local list = {}
-    for i = 1, 13 do list[i] = { text = "Boar slain: " .. i .. "/20", quest = "Quest " .. i } end
+    for i = 1, 13 do list[i] = { rank = 1, text = ("Boar slain: %02d/20"):format(i), quest = "Quest", step = cur } end
     P.together = list
     GF.Update()
-    check(GF.card.also.text:find("Also here", 1, true) and GF.card.also.text:find("Boar slain: 1/20", 1, true), "the list is on the card")
-    check(GF.card.also.text:find("+3 more", 1, true), "past the cap the rest is counted")
-    -- title bar, the card's icon row, the whole list and the travel line all fit
-    check(f:GetHeight() > bare and f:GetHeight() >= GF.L.top + GF.L.pad + GF.L.icon + GF.L.gap + GF.card.also:GetStringHeight() + 26,
-        "the window grows to hold the list: " .. bare .. " -> " .. f:GetHeight())
-    P.together = nil
+    check(GF.listMode and GF.card.title.text == "Current Steps", "the heading")
+    local rows = GF.card.rows
+    check(GF.rowCount == 11 and rows[1].text.text:find("-", 1, true) == 1, "ten lines and the rest counted: " .. tostring(GF.rowCount))
+    check(rows[11].text.text:find("+4 more", 1, true), "past the cap: " .. tostring(rows[11].text.text))
+    local all, rowsH = {}, 0
+    for i = 1, GF.rowCount do all[#all + 1] = rows[i].text.text rowsH = rowsH + rows[i].text:GetStringHeight() end
+    check(table.concat(all, "|"):find(P.StepEntry(cur).text, 1, true), "the current step is one of the lines, not a headline")
+    check(f:GetHeight() > bare and f:GetHeight() >= GF.L.top + rowsH + 26, "the window holds the list: " .. bare .. " -> " .. f:GetHeight())
+    cur.qid, P.together = hadQid, {}
+    NS.db.profile.batchSteps = false
     GF.Update()
-    check(f:GetHeight() == bare, "and shrinks again")
+    check(not GF.listMode and f:GetHeight() == bare and GF.card.title.text == bareTitle, "back to the single card")
 end
 
 print(("%s: %d checks, %d failed. Pixel overlap cannot be verified offline."):format(fails == 0 and "STEP WINDOW TESTS PASSED" or "STEP WINDOW TESTS FAILED", checks, fails))

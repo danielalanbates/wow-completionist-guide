@@ -325,6 +325,7 @@ end
 
 -- What should the arrow show?
 -- returns rec = { mode, wx, wy, inst, text, item, spell, eta, dist, step }
+R.NEAR_YARDS = 100
 function R.Recommendation()
     -- dead first: this overrides the guide entirely, and works even with no guide loaded
     if R.IsDead() then return R.CorpseRecommendation() end
@@ -374,6 +375,12 @@ function R.Recommendation()
     if not target then rec.mode = "none" rec.why = "no coordinates, no quest objective and no zone on this step" return rec end
     rec.locSource = step._locSource
     rec.wx, rec.wy, rec.inst = target.wx, target.wy, target.inst
+    -- close enough to see it (owner, 2026-12-02): say what to do there, not "Go to <quest>", and aim straight at it
+    if dist and dist <= R.NEAR_YARDS and rec.locSource ~= "zone" then
+        rec.mode = "walk"
+        rec.text = NS.Progress.nowText or step.title
+        return rec
+    end
     if rec.locSource == "zone" then rec.text = "Travel to " .. tostring(U.MapName and U.MapName(step.zone) or "the zone") .. " (no exact spot)" end
     if not path or not path.legs[1] then
         rec.mode = "walk"

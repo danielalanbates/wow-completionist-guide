@@ -944,6 +944,8 @@ function P.Refresh(force)
     local ok, list = pcall(P.FindTogether, newcur)
     if not ok and NS.Debug then NS:Debug("batch steps: " .. tostring(list)) end
     P.together = ok and list or {}
+    local ok2, now = pcall(function() return newcur and P.StepEntry(newcur).text end)
+    P.nowText = ok2 and now or nil
     if moved then NS:Fire("STEP_CHANGED", newcur) end
     -- a route with a step to show is being played: when it runs out from here on, the chain moves on (P.Load: held routes)
     if newcur then
@@ -1153,6 +1155,71 @@ local function categoryIndex()
     return idx
 end
 
+-- ---------------------------------------------------------------------------
+-- One line of the "Current Steps" list (and what the arrow says once there): every step in the same shape, with its
+-- live count (owner, 2026-12-02: "Palemane Poacher slain (5)" does not say how many are done).
+-- ---------------------------------------------------------------------------
+local function questName(q, step) return (q and U.QuestTitle(q)) or (step and G.StepTitle(step)) or ("Quest " .. tostring(q)) end
+-- the game's objective line, its own count (first or last, by client) replaced by one "done/needed"
+function P.ObjectiveText(o)
+    local text = tostring(o.text or ""):gsub("^%s*%d+%s*/%s*%d+%s*", ""):gsub("%s*:?%s*%d+%s*/%s*%d+%s*$", "")
+    if text == "" then return nil end
+    local name = text:match("^(.-) slain")
+    local need = tonumber(o.numRequired) or 0
+    if need > 0 then text = ("%s: %d/%d"):format(text, tonumber(o.numFulfilled) or 0, need) end
+    return text, name
+end
+local function plain(s) return (tostring(s or ""):lower():gsub("%b()", ""):gsub("slain", ""):gsub("[%p%d%s]+", "")) end
+P.NOTE_CHARS = 160
+-- the guide's note only where it says more than the line already does
+local function extraNote(step, text)
+    local note = G.CardNote(step) or ""
+    note = note:gsub("No exact spot on the wiki%.?", ""):gsub("No coordinates on the wiki;[^%.]*%.", "")
+    local first, rest = note:match("^%s*(.-%.)%s+(.*)$")
+    if first and plain(text):find(plain(first), 1, true) then note = rest end
+    note = U.trim(note)
+    if note == "" or plain(note) == "" or plain(text):find(plain(note), 1, true) then return nil end
+    if #note > P.NOTE_CHARS then note = note:sub(1, P.NOTE_CHARS):gsub("%s+%S*$", "") .. "..." end
+    return note
+end
+local TURNING_IN, ACCEPTING = { T = true, t = true }, { A = true, a = true, ["!"] = true }
+local COUNTED = { C = true, K = true, l = true }
+function P.StepEntry(step, q, o)
+    q = q or (step.qid and step.qid[1])
+    local a = step.action
+    local e = { q = q, step = step, rank = COUNTED[a] and 1 or TURNING_IN[a] and 2 or ACCEPTING[a] and 3 or 0 }
+    local counted
+    if COUNTED[a] then
+        o = o or (q and P.StepObjective(q, step))
+        if o then e.text, e.name = P.ObjectiveText(o) end
+        counted = e.text ~= nil
+        e.text = e.text or step.target or G.StepTitle(step)
+        if q then e.quest = questName(q, step) end
+        if e.quest == e.text then e.quest = nil end
+    elseif TURNING_IN[a] then e.text = "Turn in " .. questName(q, step)
+    elseif ACCEPTING[a] then e.text = "Accept " .. questName(q, step)
+    else e.text = (G.ACTION_LABEL[a] or a) .. " " .. G.StepTitle(step) end
+    -- an objective with its live count says it all, and every line stays alike (the wiki's remarks are a click away)
+    if not counted then e.note = extraNote(step, e.text) end
+    return e
+end
+-- The current step and everything doable beside it, none of them first among them: grouped by kind, then quest.
+-- nil = show the single-step card (Batch steps off, or a step that belongs to no quest and has no company).
+function P.CurrentSteps()
+    local cur = P.current
+    if not (cur and P.BatchStepsOn()) then return nil end
+    local together = P.together or {}
+    if not cur.qid and #together == 0 then return nil end
+    local list = { P.StepEntry(cur) }
+    for _, e in ipairs(together) do list[#list + 1] = e end
+    table.sort(list, function(a, b)
+        if (a.rank or 0) ~= (b.rank or 0) then return (a.rank or 0) < (b.rank or 0) end
+        if (a.quest or "") ~= (b.quest or "") then return (a.quest or "") < (b.quest or "") end
+        return tostring(a.text) < tostring(b.text)
+    end)
+    return list
+end
+
 function P.FindTogether(cur)
     local out = {}
     if not (P.BatchStepsOn() and P.guide and cur) then return out end
@@ -1165,7 +1232,6 @@ function P.FindTogether(cur)
         if q then byQ[q] = byQ[q] or {} byQ[q][#byQ[q] + 1] = s end
     end
     local seen = {}
-    local function title(q, step) return U.QuestTitle(q) or (step and G.StepTitle(step)) or ("Quest " .. q) end
     local function add(key, e) if not seen[key] then seen[key] = true out[#out + 1] = e end end
     -- what the current step already says is not repeated below it
     local curQ = cur.qid and cur.qid[1]
@@ -1188,14 +1254,16 @@ function P.FindTogether(cur)
                         if near and not P.CheckStep(s) then
                             local o = P.StepObjective(q, s)
                             if not (o and o.finished) then
-                                local what = o and o.text or s.target or G.StepTitle(s)
-                                add(q .. ":" .. (o and tostring(o.text) or tostring(s.target or s.qo)),
-                                    { q = q, step = s, text = what, quest = title(q, s), name = what:match("^(.-) slain"), yards = d or circle })
+                                local e = P.StepEntry(s, q, o)
+                                e.yards = d or circle
+                                add(q .. ":" .. (o and tostring(o.text) or tostring(s.target or s.qo)), e)
                                 listed = true
                             end
                         end
                     elseif s.action == "T" and complete and d and d <= P.HUB_YARDS then
-                        add(q .. ":T", { q = q, step = s, text = "Turn in " .. title(q, s), yards = d })
+                        local e = P.StepEntry(s, q)
+                        e.yards = d
+                        add(q .. ":T", e)
                     end
                 end
             end
@@ -1203,8 +1271,9 @@ function P.FindTogether(cur)
             if not listed and not complete and circle and circle <= P.TOGETHER_YARDS and q ~= curQ then
                 local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
                 for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do
-                    if not o.finished then
-                        add(q .. ":" .. tostring(o.text), { q = q, text = o.text, quest = title(q), name = tostring(o.text):match("^(.-) slain"), yards = circle })
+                    local text, name = P.ObjectiveText(o)
+                    if text and not o.finished then
+                        add(q .. ":" .. tostring(o.text), { q = q, text = text, quest = questName(q), name = name, rank = 1, yards = circle })
                     end
                 end
             end
@@ -1215,7 +1284,11 @@ function P.FindTogether(cur)
         local q = s.qid and s.qid[1]
         if s ~= cur and q and s.action == "A" and not U.IsOnQuest(q) and not U.IsQuestComplete(q) then
             local d = stepYards(s, at)
-            if d and d <= P.HUB_YARDS then add(q .. ":A", { q = q, step = s, text = "Accept " .. title(q, s), yards = d }) end
+            if d and d <= P.HUB_YARDS then
+                local e = P.StepEntry(s, q)
+                e.yards = d
+                add(q .. ":A", e)
+            end
         end
     end
     table.sort(out, function(a, b)
