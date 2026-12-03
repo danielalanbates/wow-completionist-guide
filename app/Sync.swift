@@ -388,7 +388,8 @@ final class SyncEngine {
                                                accept: "application/vnd.github.sha")
         let sha = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         guard status == 200, sha.count == 40, sha.allSatisfy({ $0.isHexDigit }) else { throw SyncError("GitHub answered \(status)") }
-        return Source(id: "beta " + sha, zip: "https://github.com/\(REPO_SLUG)/archive/\(sha).zip")
+        // codeload directly: the github.com/<repo>/archive/ link answered 504 on 2026-12-03 while this host served the zip
+        return Source(id: "beta " + sha, zip: "https://codeload.github.com/\(REPO_SLUG)/zip/\(sha)")
     }
 
     private func marker(_ c: Client) -> URL { c.addon.appendingPathComponent(".completionist-source") }
@@ -400,7 +401,11 @@ final class SyncEngine {
         let tmp = fm.temporaryDirectory.appendingPathComponent("cg-update-" + UUID().uuidString)
         try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: tmp) }
-        let (status, data) = try await request(source.zip, timeout: 300)
+        var (status, data) = try await request(source.zip, timeout: 300)
+        if status >= 500 {                              // a passing server error: one more try
+            try await Task.sleep(nanoseconds: 3_000_000_000)
+            (status, data) = try await request(source.zip, timeout: 300)
+        }
         if status != 200 || data.count < 10_000 { throw SyncError("download failed (\(status))") }
         let zip = tmp.appendingPathComponent("source.zip")
         try data.write(to: zip)
