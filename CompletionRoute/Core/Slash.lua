@@ -462,10 +462,8 @@ function NS.RunFeatureVerify(quiet)
         if B.pinError then return false, B.pinError end
         return true, tostring(B.pinState)
     end)
-    chk("beacon", "target button secure macro", function()
-        B.UpdateTargetButton()
-        if not B.targetButton.targetName then return true, "no named target on this step" end
-        return B.targetButton:GetAttribute("macrotext") ~= nil, B.targetButton.targetName
+    chk("beacon", "raid symbol marking", function()
+        return true, B.MarkingOn() and (SetRaidTarget and "on" or "on, but this client has no SetRaidTarget") or "off"
     end)
 
     chk("account", "store initialised", function() return A and A.me ~= nil, A and A.key end)

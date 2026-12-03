@@ -251,6 +251,21 @@ xpOnly:SetScript("OnEnter", function(self)
 end)
 xpOnly:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
+-- Owner, 2026-12-02: raid symbols on the step's NPCs (UI/Beacon.lua), beside the XP box
+local mark = CreateFrame("CheckButton", "CompletionRouteGuideMenuMark", f, "UICheckButtonTemplate")
+mark:SetSize(24, 24); mark:SetPoint("TOPLEFT", GROUP_X, -133 - TOTAL_H)
+local markLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+markLabel:SetPoint("LEFT", mark, "RIGHT", 2, 0); markLabel:SetText("Mark target NPCs")
+mark:SetScript("OnClick", function(self) if NS.Beacon then NS.Beacon.SetMarking(self:GetChecked() and true or false) end end)
+mark:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Mark target NPCs")
+    GameTooltip:AddLine("Puts a raid symbol on the NPCs and creatures your step names, when their nameplate shows or you mouse over or target them.", 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+mark:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
 function M.UpdateLevelControls()
     if not NS.db then return end
     local v = M.ViewLevel()
@@ -260,7 +275,11 @@ function M.UpdateLevelControls()
     advanced:SetChecked(prefs.advanced and true or false)
     batch:SetChecked(NS.Auto and NS.Auto.BatchOn() or false)
     xpOnly:SetChecked((NS.Auto and NS.Auto.XPOnly()) and true or false)
-    if xpOnly.SetShown then xpOnly:SetShown(not prefs.advanced); xpLabel:SetShown(not prefs.advanced) end
+    mark:SetChecked((NS.Beacon and NS.Beacon.MarkingOn()) and true or false)
+    if xpOnly.SetShown then
+        xpOnly:SetShown(not prefs.advanced); xpLabel:SetShown(not prefs.advanced)
+        mark:SetShown(not prefs.advanced); markLabel:SetShown(not prefs.advanced)
+    end
     onlyLevel:SetChecked(prefs.onlyLevel and true or false)
     groupLevel:SetChecked(prefs.groupByLevel and true or false)
     -- the level tick boxes only shape the Advanced route list; the default category list ignores them, so hide them

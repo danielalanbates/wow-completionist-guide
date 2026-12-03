@@ -1,9 +1,8 @@
 -- CompletionRoute :: UI/Beacon.lua
 -- "Where is it?" overlay.  Puts a bouncing marker over the head of the NPC / mob / object the
--- current step wants (via nameplates), highlights it on the target + mouseover frames, offers a
--- secure /target button so one click selects it, and pins the step location on the minimap and
--- world map.  Works on every flavor: nameplates, HereBeDragons pins and secure macro buttons all
--- exist in Era/TBC/Wrath/Cata/MoP/retail.
+-- current step wants (via nameplates), highlights it on the target + mouseover frames, puts the game's raid symbols on
+-- the wanted NPCs and creatures (a tick box in the guides window), and pins the step location on the minimap and
+-- world map.
 local ADDON, NS = ...
 local U = NS.Util
 local B = {}
@@ -161,6 +160,60 @@ local function newMarker(parent)
     return m
 end
 
+-- ---------------------------------------------------------------------------
+-- Raid symbols on the step's NPCs and creatures (owner, 2026-12-02: a tick box instead of the old target button)
+-- ---------------------------------------------------------------------------
+-- A symbol can sit on one unit at a time, so each is held by the unit it was put on until that unit's nameplate goes,
+-- it dies, or B.MARK_HOLD passes.  Never over a symbol someone else set, and never in a raid.
+B.MARK_HOLD = 60
+local KILL_ORDER = { 8, 7, 6, 5, 4, 3, 2, 1 }     -- skull first
+local TALK_ORDER = { 1, 2, 3, 4, 5, 6, 7, 8 }     -- star first
+local KILL = { C = true, K = true, l = true }
+local holders = {}                                -- [symbol] = { guid, at }
+local refused                                     -- the client would not let an add-on set symbols
+function B.MarkingOn()
+    local p = NS.db and NS.db.profile.beacon
+    return (p and p.enabled and p.markSymbols ~= false) and true or false
+end
+function B.SetMarking(on)
+    NS.db.profile.beacon.markSymbols = on and true or false
+    if on then refused = nil B.RescanPlates() B.MarkUnit("target") end
+end
+function B.MarkUnit(unit)
+    if refused or not B.MarkingOn() or not SetRaidTarget then return nil end
+    if not UnitExists(unit) or (UnitIsPlayer and UnitIsPlayer(unit)) or (UnitIsDead and UnitIsDead(unit)) then return nil end
+    if IsInRaid and IsInRaid() then return nil end
+    local name = UnitName(unit)
+    if U.IsSecret(name) or not name or not wanted[name:lower()] then return nil end
+    if GetRaidTargetIndex and GetRaidTargetIndex(unit) then return nil end
+    local guid = UnitGUID and UnitGUID(unit)
+    if not guid or U.IsSecret(guid) then return nil end
+    local step = NS.Progress.current
+    local now = (GetTime and GetTime()) or 0
+    for _, symbol in ipairs((step and KILL[step.action]) and KILL_ORDER or TALK_ORDER) do
+        local h = holders[symbol]
+        if not h or h.guid == guid or now - h.at > B.MARK_HOLD then
+            holders[symbol] = { guid = guid, at = now }
+            pcall(SetRaidTarget, unit, symbol)
+            return symbol
+        end
+    end
+    return nil
+end
+function B.ReleaseMark(unit)
+    local guid = UnitGUID and unit and UnitGUID(unit)
+    if not guid or U.IsSecret(guid) then return end
+    for symbol, h in pairs(holders) do if h.guid == guid then holders[symbol] = nil end end
+end
+local function onRefused(_, addon, fn)
+    if addon == ADDON and tostring(fn):find("SetRaidTarget") and not refused then
+        refused = true
+        NS:Print("This game version does not let add-ons place raid symbols; marking is off for this session.")
+    end
+end
+NS:RegisterEvent("ADDON_ACTION_FORBIDDEN", onRefused)
+NS:RegisterEvent("ADDON_ACTION_BLOCKED", onRefused)
+
 local function markPlate(plate, unit)
     local name = UnitName(unit)
     if U.IsSecret(name) then return end   -- Retail hides NPC names in combat: leave the mark as it is
@@ -172,6 +225,7 @@ local function markPlate(plate, unit)
     local m = plateMarks[plate]
     if not m then m = newMarker(plate) plateMarks[plate] = m end
     B.Park(m, plate)
+    B.MarkUnit(unit)
 end
 
 -- Anchor once and leave it alone. Re-applying SetPoint every rescan while the bob animation is
@@ -283,12 +337,13 @@ NS:RegisterEvent("NAME_PLATE_UNIT_ADDED", function(_, unit)
     if plate then wanted = next(wanted) and wanted or B.WantedNames() markPlate(plate, unit) end
 end)
 NS:RegisterEvent("NAME_PLATE_UNIT_REMOVED", function(_, unit)
+    B.ReleaseMark(unit)
     local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit(unit)
     local m = plate and plateMarks[plate]
     if m then m:Hide() m.anim:Stop() end
 end)
-NS:On("STEP_CHANGED", function() B.RescanPlates() B.RefreshIcons() B.UpdatePins() B.UpdateTargetButton() end)
-NS:On("PROGRESS_REFRESHED", function() NS:Throttle("beacon", 0.5, function() B.RescanPlates() B.UpdatePins() B.UpdateTargetButton() end) end)
+NS:On("STEP_CHANGED", function() B.RescanPlates() B.RefreshIcons() B.UpdatePins() B.MarkUnit("target") end)
+NS:On("PROGRESS_REFRESHED", function() NS:Throttle("beacon", 0.5, function() B.RescanPlates() B.UpdatePins() end) end)
 
 -- ---------------------------------------------------------------------------
 -- Target / mouseover frame highlight (the unit frame, so you can confirm the click landed)
@@ -316,58 +371,8 @@ local function updateUnitFrame(unit, anchorName, key)
         if bob and not m.anim:IsPlaying() then m.anim:Play() elseif not bob and m.anim:IsPlaying() then m.anim:Stop() end
     elseif m then m:Hide() m.anim:Stop() m.__parked = nil end
 end
-NS:RegisterEvent("PLAYER_TARGET_CHANGED", function() updateUnitFrame("target", "TargetFrame", "target") end)
-NS:RegisterEvent("UPDATE_MOUSEOVER_UNIT", function() updateUnitFrame("mouseover", "MouseoverFrame", "mouseover") end)
-
--- ---------------------------------------------------------------------------
--- One-click "select it" button (secure /target macro; only editable out of combat)
--- ---------------------------------------------------------------------------
-local tbtn = CreateFrame("Button", "CompletionRouteTargetButton", NS.Arrow and NS.Arrow.frame or UIParent, "SecureActionButtonTemplate")
-tbtn:SetSize(26, 26)
-tbtn:SetPoint("TOPRIGHT", (NS.Arrow and NS.Arrow.frame) or UIParent, "TOPRIGHT", -2, -2)
-tbtn:SetAttribute("type", "macro")
-tbtn:RegisterForClicks("AnyUp", "AnyDown")
-local ttex = tbtn:CreateTexture(nil, "ARTWORK")
-ttex:SetAllPoints(); ttex:SetTexture("Interface\\Minimap\\Tracking\\Target")
-tbtn:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-tbtn:Hide()
-B.targetButton = tbtn
-tbtn:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:AddLine("|cff3ec6ffCompletionist's Guide|r")
-    GameTooltip:AddLine("Target: " .. (self.targetName or "?"), 1, 1, 1)
-    GameTooltip:AddLine("Click to select it; a marker sits over its head when it is nearby.", 0.7, 0.7, 0.7, true)
-    GameTooltip:Show()
-end)
-tbtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-
-local pendingMacro
-local function applyMacro(name)
-    if InCombatLockdown() then pendingMacro = name return end
-    pendingMacro = nil
-    if not name then tbtn:Hide() tbtn.targetName = nil return end
-    tbtn:SetAttribute("macrotext", "/cleartarget\n/targetexact " .. name .. "\n/target " .. name)
-    tbtn.targetName = name
-    tbtn:Show()
-end
-NS:RegisterEvent("PLAYER_REGEN_ENABLED", function() if pendingMacro ~= nil then applyMacro(pendingMacro) end end)
-
-function B.UpdateTargetButton()
-    if not NS.db or not NS.db.profile.beacon.enabled or not NS.db.profile.beacon.targetButton then applyMacro(nil) return end
-    if NS.Router and NS.Router.IsDead() then applyMacro(nil) return end
-    local s = NS.Progress.current
-    if not s then applyMacro(nil) return end
-    local names = B.WantedNames()
-    -- prefer the name that belongs to the *current* step
-    local pick
-    if s.target then pick = cleanName((tostring(s.target):match("[^;]+"))) end
-    if not pick then
-        local pats = TITLE_PATTERNS[s.action]
-        if pats then for _, p in ipairs(pats) do local m = s.title and s.title:match(p) if m then pick = cleanName(m) break end end end
-    end
-    if not pick then local _, n = next(names) pick = n end
-    applyMacro(pick)
-end
+NS:RegisterEvent("PLAYER_TARGET_CHANGED", function() updateUnitFrame("target", "TargetFrame", "target") B.MarkUnit("target") end)
+NS:RegisterEvent("UPDATE_MOUSEOVER_UNIT", function() updateUnitFrame("mouseover", "MouseoverFrame", "mouseover") B.MarkUnit("mouseover") end)
 
 -- ---------------------------------------------------------------------------
 -- Location beacon: minimap + world map pins on the step's coordinates
@@ -446,7 +451,7 @@ function B.UpdatePins()
 end
 
 function B.ApplySettings()
-    B.RescanPlates(); B.RefreshIcons(); B.UpdatePins(); B.UpdateTargetButton()
+    B.RescanPlates(); B.RefreshIcons(); B.UpdatePins()
 end
 NS:On("PLAYER_READY", function() NS:After(3, B.ApplySettings) end)
 
@@ -594,7 +599,7 @@ B._test = { cleanName = cleanName, patterns = TITLE_PATTERNS, plateMarks = plate
 -- /cr demo — deterministic proof that the beacon works, on any client, anywhere.
 -- Turns on nameplates, picks a real unit standing near you (your target, else the closest
 -- nameplate), builds a one-step guide that wants exactly that unit, and loads it. The marker
--- should appear over that unit's head and the arrow's target button should target it.
+-- should appear over that unit's head, and the unit gets a raid symbol.
 -- Also armable from disk: CompletionRouteDB.autoDemo = true (see tools/queue_verify.py --demo).
 -- ---------------------------------------------------------------------------
 function B.Demo()
@@ -640,9 +645,9 @@ function B.Demo()
     local tf = B.frameMarks and B.frameMarks.target
     marked = 0
     for _, m in pairs(plateMarks) do if m:IsShown() then marked = marked + 1 end end
-    local msg = ("demo: unit=%q tracked=%d modernPlates=%d legacyPlates=%d overHeadMarkers=%d targetFrameMarker=%s targetButton=%s pins=%s")
+    local msg = ("demo: unit=%q tracked=%d modernPlates=%d legacyPlates=%d overHeadMarkers=%d targetFrameMarker=%s marking=%s pins=%s")
         :format(name, tracked, plates, B.legacyPlateCount or 0, marked, tostring(tf and tf:IsShown()),
-                tostring(tbtn.targetName), tostring(NS.db.profile.beacon.pins))
+                tostring(B.MarkingOn()), tostring(NS.db.profile.beacon.pins))
     NS:Print(msg)
     NS.db.char.lastDemo = msg
     -- plates can spawn a beat after the guide loads; report again once they have settled
