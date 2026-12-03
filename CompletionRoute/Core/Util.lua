@@ -229,7 +229,8 @@ function U.IsQuestComplete(qid)
     -- is empty for quests done before this session until the server list arrives; the account harvest
     -- (GetQuestsCompleted after QueryQuestsCompleted) has the full list, so ask both.
     local me = NS.Account and NS.Account.me
-    if me and me.quests and me.quests[qid] then return true end
+    -- a quest sitting in the log is not done, whatever our own record says (only the client's flag counts then)
+    if me and me.quests and me.quests[qid] and not U.IsOnQuest(qid) then return true end
     if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then return C_QuestLog.IsQuestFlaggedCompleted(qid) or false end
     return IsQuestFlaggedCompleted and IsQuestFlaggedCompleted(qid) or false
 end
