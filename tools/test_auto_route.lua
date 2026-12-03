@@ -921,7 +921,7 @@ do
         return { ("A %s|QID|%d|M|%s|Z|1429; Elwynn Forest|"):format(name, q, giver), ("C %s|QID|%d|M|%s|Z|1429; Elwynn Forest|"):format(name, q, spot),
             ("T %s|QID|%d|M|%s|Z|1429; Elwynn Forest|"):format(name, q, giver) }
     end
-    local function setup(extra)
+    local function setup(extra, tag)
         local lines = {}
         local function put(l) for _, x in ipairs(l) do lines[#lines + 1] = x end end
         put(quest(9001, "Done One", "20.0,50.0", "50.0,50.0"))
@@ -929,8 +929,9 @@ do
         put(quest(9003, "Field Two", "20.0,50.0", "78.0,52.0"))
         for i = 1, extra and 4 or 0 do put(quest(9010 + i, "New " .. i, "20.0,50.0", ("%d.0,50.0"):format(70 + i * 2))) end
         for i = #G.list, 1, -1 do table.remove(G.list, i) end
-        G.Register({ id = "t:plan" .. tostring(extra), name = "Plan", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 20, text = table.concat(lines, "\n") })
-        for i = #G.list, 1, -1 do if G.list[i] ~= "t:plan" .. tostring(extra) then table.remove(G.list, i) end end
+        local id = "t:plan" .. (tag or tostring(extra))
+        G.Register({ id = id, name = "Plan", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 20, text = table.concat(lines, "\n") })
+        for i = #G.list, 1, -1 do if G.list[i] ~= id then table.remove(G.list, i) end end
         A.Invalidate()
         for k in pairs(LOG) do LOG[k] = nil end
         LOG[9001], LOG[9002], LOG[9003] = "complete", "log", "log"
@@ -947,6 +948,26 @@ do
     t("plan: the tour is a round trip", math.abs(A.Tour({ 0, 0 }, { { 10, 0 }, { 5, 0 } }, { 0, 0 }) - 20) < 1e-9)
     PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy = home[1], home[2], home[3], home[4]
     U.LogQuests = logq
+    for i = #G.list, 1, -1 do table.remove(G.list, i) end
+    for i, id in ipairs(keep) do G.list[i] = id end
+    A.Invalidate()
+    -- town work (by the home spot) waits too, and the hearthstone is not suggested while field work is open
+    local saveLog = U.LogQuests
+    U.LogQuests = function() local o = {} for q in pairs(LOG) do o[#o + 1] = q end table.sort(o) return o end
+    setup(false, "town")
+    local wx, wy, inst = z2w(0.20, 0.50, 1429)
+    NS.db.char.bind = { wx = wx, wy = wy, inst = inst, map = 1429, name = "Home Town" }
+    LOG[9001] = "log"                                   -- its objective is made to lie in town
+    local pool = A.Pool("Quests")
+    for _, u in ipairs(pool) do
+        if u.q == 9001 then u.steps[2].coords = { { x = 0.205, y = 0.50 } } u.steps[2]._aw = nil u.steps[2]._wx = nil end
+    end
+    stand(0.60, 0.50) A.Start("quests")
+    t("plan: town work waits while the field has work", P.current and P.current.qid[1] ~= 9001, P.current and (P.current.action .. " " .. P.current.title))
+    t("plan: no hearthstone suggested then", A.HoldHearth() == true)
+    NS.db.char.bind = nil
+    U.LogQuests = saveLog
+    PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy = home[1], home[2], home[3], home[4]
     for i = #G.list, 1, -1 do table.remove(G.list, i) end
     for i, id in ipairs(keep) do G.list[i] = id end
     A.Invalidate()
