@@ -30,6 +30,8 @@ Data sources used by the generators (facts only where noted). Full licence notes
   Facts only (ids and coordinates); no text, code or artwork. The add-on's guide files do not name it: a placed step's
   note says "(location: community database ...)". Source and commit of every value: `docs/verification.sqlite`,
   table `att_points`. See `docs/EMU_DATA.md`.
+  Since 2026-12-03 the community quest database (commit `c0d80b931d171ff7dda4b173ec2f953f0f9f28e8`) also places the objectives
+  of quests whose guide has no objective step (`tools/gen_obj_spots.py` -> `Data/ObjSpots_<flavor>.lua`).
   Since 2026-12-02 both databases (this one and the community quest database) also give the ids of the quests that need
   a profession, skill level or specialization (`tools/gen_quest_req.py` -> `Data/QuestReq_<flavor>.lua`).
   Since 2026-11-28 it is also the Items category's **only** item list (owner spec): item, appearance, mount, pet, toy,

@@ -40,6 +40,7 @@ Data\Taxi_retail.lua
 Data\RouteOrder_mop.lua
 Data\QuestDeps_mop.lua
 Data\QuestReq_mop.lua
+Data\ObjSpots_mop.lua
 Data\QuestIndex_mop.lua
 Data\ATTItems_mop.lua
 Data\Transit.lua

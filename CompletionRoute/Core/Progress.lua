@@ -776,7 +776,7 @@ end
 -- quest objectives are done").  About four quests in ten have no objective step in the data (accept and turn-in only),
 -- so with such a quest unfinished in the log the route sent the player to hand it in.  Until the client reports it
 -- complete, an objectives step stands in for the turn-in: the client's objective text and counts, and its own map
--- marker when it has one (no made-up point otherwise).  It is never saved as done by itself; only Complete / the
+-- marker, else the shipped spawn point (Data/ObjSpots), else no point at all.  It is never saved as done by itself; only Complete / the
 -- forward arrow mark it, which then shows the turn-in.
 -- ---------------------------------------------------------------------------
 local standIns = setmetatable({}, { __mode = "k" })
@@ -816,6 +816,21 @@ local function questSpot(q, home)
     end
     return nil
 end
+-- the shipped spot of the first open objective (Data/ObjSpots_<flavor>.lua: "objective:uiMap:x:y;..." in map %)
+local function dataSpot(q)
+    local row = NS.ObjSpots and NS.ObjSpots[q]
+    if not row then return nil end
+    local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+    local want
+    for i, o in ipairs(ok and type(objs) == "table" and objs or {}) do if not o.finished then want = i break end end
+    local first
+    for i, m, x, y in row:gmatch("(%d+):(%d+):([%d.]+):([%d.]+)") do
+        local map, px, py = tonumber(m), tonumber(x) / 100, tonumber(y) / 100
+        if tonumber(i) == want then return map, px, py end
+        first = first or { map, px, py }
+    end
+    if first then return first[1], first[2], first[3] end
+end
 local function openObjectives(q)
     local out = {}
     local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
@@ -843,6 +858,7 @@ function P.StandIn(s)
     p.title = todo ~= "" and todo or ("Finish " .. quest)
     p.note = "Finish " .. quest .. " before turning it in."
     local map, x, y = questSpot(q, s.zone)
+    if not map then map, x, y = dataSpot(q) end
     local c = p.coords and p.coords[1]
     if p.zone ~= map or (map and (not c or c.x ~= x or c.y ~= y)) then
         p.coords = map and { { x = x, y = y } } or nil

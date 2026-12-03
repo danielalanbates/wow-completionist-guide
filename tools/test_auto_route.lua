@@ -530,6 +530,12 @@ do
     s = P.current
     t("no objective data: the game's own marker is used", s and s.coords and s.coords[1].x == 0.55 and s.zone == 1429)
     C_QuestLog.GetQuestsOnMap = nil
+    NS.ObjSpots = { [1003] = "1:1429:62.5:44.0" }
+    P.Refresh()
+    s = P.current
+    t("no objective data: else the shipped spawn point", s and s.coords and math.abs(s.coords[1].x - 0.625) < 1e-9 and s.zone == 1429,
+        s and s.coords and s.coords[1].x)
+    NS.ObjSpots = nil
     LOG[1003] = "complete" P.Refresh()
     t("no objective data: complete -> the turn-in itself", P.current and P.current.action == "T" and not P.current.standsFor, P.current and P.current.title)
     -- another character finished it: it still counts for this one while it sits in this one's log

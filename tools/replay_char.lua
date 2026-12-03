@@ -86,7 +86,9 @@ local function show(label)
     print(label)
     if not P.current then print("  (nothing to do)") return end
     for i, s in ipairs(P.Upcoming(6)) do
-        print(("  %d. %s %s [quest %s]%s"):format(i, s.action, s.title or "?", s.qid and s.qid[1] or "-",
+        local c = s.coords and s.coords[1]
+        print(("  %d. %s %s [quest %s]%s%s"):format(i, s.action, s.title or "?", s.qid and s.qid[1] or "-",
+            c and (" at %.1f,%.1f map %s"):format(c.x * 100, c.y * 100, tostring(s.zone)) or " (no point)",
             s.pre and (" needs " .. table.concat(s.pre, ",")) or ""))
     end
 end
