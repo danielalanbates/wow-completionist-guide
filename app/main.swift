@@ -705,6 +705,9 @@ final class MainViewController: NSViewController, NSTabViewDelegate {
 // MARK: - App Main
 
 // `--sync-once` does one pass with no window and exits (app/SyncView.swift runCommandLine)
+if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
+    exit(writeSnapshot(to: CommandLine.arguments[i + 1]))
+}
 if CommandLine.arguments.contains("--sync-once") || CommandLine.arguments.contains("--forget") {
     exit(runCommandLine(Array(CommandLine.arguments.dropFirst())))
 }
