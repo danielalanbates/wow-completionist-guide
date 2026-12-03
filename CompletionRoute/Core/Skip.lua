@@ -427,7 +427,7 @@ end
 
 -- Conditions.StepApplies asks this for a step with PRE: true / false once a predecessor was removed (a soft one -
 -- breadcrumb, optional lead-in - is then not waited for), nil when no predecessor is removed (the usual rule decides).
--- preOk(p) is the usual test (done, or on the log).
+-- preOk(p) is the usual test (turned in).
 function S.PreOpen(step, preOk)
     local removed = S.Removed()
     local pre = step.pre
@@ -843,6 +843,8 @@ function S.SkipStep(step, opts)
     local P = NS.Progress
     if not step then return nil end
     local q = step.qid and step.qid[1]
+    -- Skip on "finish these objectives" (Core/Progress.lua P.StandIn) means the quest, not on to its turn-in
+    if step.standsFor and q then return S.SkipQuest(q, opts) end
     if q and not S.IsRemoved(q) and not U.IsQuestComplete(q) then
         local drop = ACCEPT[step.action] and not U.IsOnQuest(q)
         if not drop and TURNIN[step.action] then drop = #S.Describe(q).locked > 0 end

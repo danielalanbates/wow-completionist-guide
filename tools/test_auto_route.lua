@@ -178,6 +178,7 @@ G.Register({ id = "t:batch", name = "Batch Quests", type = "Quests", zone = 1429
     "A B4|QID|304|M|50.0,50.0|Z|1436; Westfall|", "T B4|QID|304|M|50.0,50.0|Z|1436; Westfall|",
 }, "\n") })
 DONE[101], DONE[102], DONE[103], DONE[104] = true, true, true, true
+LOG[301] = nil        -- left in the log by the gated dungeon above
 NS.db.char = {}
 A.Invalidate()
 A.SetBatch(true)
@@ -484,6 +485,65 @@ do
     w.any = false
     t("dialogue: other guides keep to their next steps", not QA.CanAccept(1301, {}, w))
     NS.QuestLevel, NS.QuestEvent = nil, nil
+end
+
+-- Owner, 2026-12-03 (Solcus Twelve): sent to accept Thunderhorn Totem while Winterhoof Cleansing was still unfinished in
+-- the log, and quests with no objective step in the data were offered for turn-in with their objectives open.
+do
+    for k in pairs(LOG) do LOG[k] = nil end
+    LEVEL = 10
+    NS.db.char = {}
+    NS.db.profile.externalQuests = nil
+    G.Register({ id = "t:chain", name = "Chain", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 20, text = table.concat({
+        "A First|QID|1001|M|40.1,60.0|Z|1429; Elwynn Forest|",
+        "C First|QID|1001|M|60.0,60.0|Z|1429; Elwynn Forest|",
+        "T First|QID|1001|M|40.1,60.0|Z|1429; Elwynn Forest|",
+        "A Second|QID|1002|PRE|1001|M|40.0,60.0|Z|1429; Elwynn Forest|",
+        "T Second|QID|1002|M|40.0,60.0|Z|1429; Elwynn Forest|",
+    }, "\n") })
+    G.Register({ id = "t:noobj", name = "No objective data", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 20, text = table.concat({
+        "A Harpies|QID|1003|M|90.0,90.0|Z|1429; Elwynn Forest|",
+        "T Harpies|QID|1003|M|90.0,90.0|Z|1429; Elwynn Forest|",
+    }, "\n") })
+    local keep = {}
+    for _, id in ipairs(G.list) do keep[#keep + 1] = id end
+    for i = #G.list, 1, -1 do local id = G.list[i] if id ~= "t:chain" and id ~= "t:noobj" then table.remove(G.list, i) end end
+    A.Invalidate()
+    LOG[1001] = "log"
+    A.Start("quests")
+    t("chain: a follow-up is not offered while its prerequisite is only in the log",
+        P.current and P.current.qid[1] == 1001 and P.current.action == "C", P.current and (P.current.action .. " " .. P.current.title))
+    t("chain: PRE needs the turn-in", not NS.Cond.StepApplies(G.Steps("t:chain")[4]))
+    LOG[1001] = "complete" P.Refresh()
+    t("chain: objectives done -> turn in first", P.current and P.current.action == "T" and P.current.qid[1] == 1001, P.current and P.current.title)
+    LOG[1001] = nil DONE[1001] = true P.Refresh()
+    t("chain: then the follow-up is offered", P.current and P.current.action == "A" and P.current.qid[1] == 1002, P.current and P.current.title)
+    DONE[1002] = true LOG[1003] = "log"
+    A.Start("quests")
+    local s = P.current
+    t("no objective data: an unfinished quest is not offered for turn-in", s and s.action == "C" and s.standsFor and s.qid[1] == 1003,
+        s and (s.action .. " " .. s.title))
+    t("no objective data: no made-up point", s and not s.coords)
+    t("no objective data: nothing saved as done", s and not NS.db.char.stepDone or not (NS.Account.me.stepDone["auto:quests"] or {})[s.key])
+    C_QuestLog.GetQuestsOnMap = function() return { { questID = 1003, x = 0.55, y = 0.61 } } end
+    P.Refresh()
+    s = P.current
+    t("no objective data: the game's own marker is used", s and s.coords and s.coords[1].x == 0.55 and s.zone == 1429)
+    C_QuestLog.GetQuestsOnMap = nil
+    LOG[1003] = "complete" P.Refresh()
+    t("no objective data: complete -> the turn-in itself", P.current and P.current.action == "T" and not P.current.standsFor, P.current and P.current.title)
+    -- another character finished it: it still counts for this one while it sits in this one's log
+    NS.db.global.chars["Alt-Elsewhere"] = { name = "Alt", realm = "Elsewhere", quests = { [1003] = true }, done = {}, skipped = {} }
+    NS.External.gen = NS.External.gen + 1 NS.Account.ClearCompletionCaches()
+    LOG[1003] = "log"
+    NS.Account.SetScope("account") A.Start("quests")
+    t("account: a quest in this character's log is never passed over because an alt did it",
+        P.current and P.current.qid[1] == 1003, P.current and P.current.title)
+    NS.Account.SetScope("char") LOG[1003] = nil
+    NS.db.global.chars["Alt-Elsewhere"] = nil
+    for i = #G.list, 1, -1 do table.remove(G.list, i) end
+    for i, id in ipairs(keep) do G.list[i] = id end
+    t("no errors in today's cases", #errs == 0, errs[1])
 end
 
 print(("\n%d passed, %d failed"):format(passed, failed))

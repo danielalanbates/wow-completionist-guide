@@ -87,7 +87,16 @@ function C.TradeMatch(qid)
     return spec == 0 or Prof.KnowsSpell(spec)
 end
 
-local function pre_ok(q) return U.IsQuestComplete(q) or U.IsOnQuest(q) end
+-- A prerequisite counts only once it is TURNED IN: the giver does not offer the follow-up while the first quest is
+-- still in the log (owner, 2026-12-03: sent to accept Thunderhorn Totem with Winterhoof Cleansing unfinished).
+-- C.preOnLog is set only while Core/QuestAuto.lua looks at what an open NPC window may be accepted: an NPC that offers a
+-- follow-up has decided it is open.
+local function pre_ok(q) return U.IsQuestComplete(q) or (C.preOnLog and U.IsOnQuest(q)) or false end
+-- a quest the character already has (or did) needs no prerequisite check: having it is the proof
+local function hasOwnQuest(qids)
+    for _, q in ipairs(qids or {}) do if U.IsOnQuest(q) or U.IsQuestComplete(q) then return true end end
+    return false
+end
 
 -- Whether a step should be shown at all for this character
 -- `atLevel` asks the question for another level (Core/Progress.lua: would this step open at its level gate?)
@@ -98,15 +107,15 @@ function C.StepApplies(step, atLevel)
     if step.prof and not C.ProfMatch(step.prof) then return false end
     if NS.QuestReq and step.qid and not C.TradeMatch(step.qid[1]) then return false end
     if step.minlevel and (atLevel or U.PlayerLevel()) < step.minlevel and step.action ~= "L" then return false end
-    -- PRE: prerequisite quest(s) must be complete (or on quest) — the step is hidden until the prerequisite is done
-    -- PRE: prerequisite quest(s).  A ";" list is an OR set (any one of them opens the quest, the wiki's `previous`
+    -- PRE: prerequisite quest(s) must be turned in.  A ";" list is an OR set (any one of them opens the quest, the wiki's `previous`
     -- links); a "&" list needs all of them.  Requiring all of an OR set hid steps the player could actually take.
     -- A prerequisite the player skipped (/cr skip, Core/Skip.lua) is never done: the step then opens only if that
     -- one was a soft lead-in (breadcrumb, optional), which no longer counts.
     local skipped
-    if step.pre and #step.pre > 0 and NS.Skip then skipped = NS.Skip.PreOpen(step, pre_ok) end
+    local pre = step.pre and #step.pre > 0 and not hasOwnQuest(step.qid)
+    if pre and NS.Skip then skipped = NS.Skip.PreOpen(step, pre_ok) end
     if skipped == false then return false end
-    if skipped == nil and step.pre and #step.pre > 0 then
+    if skipped == nil and pre then
         if step.pre.andor == "and" then
             for _, q in ipairs(step.pre) do if not pre_ok(q) then return false end end
         else

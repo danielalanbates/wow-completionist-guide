@@ -463,7 +463,7 @@ function NS.RunFeatureVerify(quiet)
         return true, tostring(B.pinState)
     end)
     chk("beacon", "raid symbol marking", function()
-        return true, B.MarkingOn() and (SetRaidTarget and "on" or "on, but this client has no SetRaidTarget") or "off"
+        return true, B.MarkingOn() and (B.CanMark() and "on" or "on, but this game does not let add-ons place raid symbols") or "off"
     end)
 
     chk("account", "store initialised", function() return A and A.me ~= nil, A and A.key end)

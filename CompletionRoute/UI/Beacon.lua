@@ -175,6 +175,15 @@ local TALK_ORDER = { 1, 2, 3, 4, 5, 6, 7, 8 }     -- star first
 local KILL = { C = true, K = true, l = true }
 local holders = {}                                -- [symbol] = { guid, at }
 local refused                                     -- the client would not let an add-on set symbols
+local calling                                     -- inside our own SetRaidTarget call
+-- Retail 12.0 made SetRaidTarget protected, and WoW Forever refuses it too (owner's client, 2026-12-02: the "blocked
+-- from an action" error).  Those clients are never asked; the marker over the nameplate still shows the NPC.
+function B.CanMark()
+    if not SetRaidTarget or refused then return false end
+    if NS.isForever then return false end
+    local ok, _, _, _, toc = pcall(GetBuildInfo)
+    return not (ok and tonumber(toc) and tonumber(toc) >= 120000)
+end
 function B.MarkingOn()
     local p = NS.db and NS.db.profile.beacon
     return (p and p.enabled and p.markSymbols ~= false) and true or false
@@ -184,7 +193,7 @@ function B.SetMarking(on)
     if on then refused = nil B.RescanPlates() B.MarkUnit("target") end
 end
 function B.MarkUnit(unit)
-    if refused or not B.MarkingOn() or not SetRaidTarget then return nil end
+    if not B.CanMark() or not B.MarkingOn() then return nil end
     if not UnitExists(unit) or (UnitIsPlayer and UnitIsPlayer(unit)) or (UnitIsDead and UnitIsDead(unit)) then return nil end
     if IsInRaid and IsInRaid() then return nil end
     local name = UnitName(unit)
@@ -198,7 +207,10 @@ function B.MarkUnit(unit)
         local h = holders[symbol]
         if not h or h.guid == guid or now - h.at > B.MARK_HOLD then
             holders[symbol] = { guid = guid, at = now }
+            calling = true
             pcall(SetRaidTarget, unit, symbol)
+            calling = false
+            if refused then holders[symbol] = nil return nil end
             return symbol
         end
     end
@@ -210,7 +222,7 @@ function B.ReleaseMark(unit)
     for symbol, h in pairs(holders) do if h.guid == guid then holders[symbol] = nil end end
 end
 local function onRefused(_, addon, fn)
-    if addon == ADDON and tostring(fn):find("SetRaidTarget") and not refused then
+    if addon == ADDON and (calling or tostring(fn):find("SetRaidTarget")) and not refused then
         refused = true
         NS:Print("This game version does not let add-ons place raid symbols; marking is off for this session.")
     end
