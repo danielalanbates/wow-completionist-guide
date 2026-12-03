@@ -110,6 +110,14 @@ function C.Gone(qid)
     return false
 end
 
+-- A quest that only a rare creature's drop starts (NS.QuestRare[q] = item) waits until the item is held: a rare may
+-- not be there for hours (owner, 2026-12-03: sent to a place and told to use an item they did not have).
+function C.NeedsRareItem(qid)
+    local item = NS.QuestRare and qid and NS.QuestRare[qid]
+    if not item or U.IsOnQuest(qid) or U.IsQuestComplete(qid) then return false end
+    return not U.HasItem(item)
+end
+
 -- Whether a step should be shown at all for this character
 -- `atLevel` asks the question for another level (Core/Progress.lua: would this step open at its level gate?)
 function C.StepApplies(step, atLevel)
@@ -118,6 +126,7 @@ function C.StepApplies(step, atLevel)
     if step.faction and not C.FactionMatch(step.faction) then return false end
     if step.prof and not C.ProfMatch(step.prof) then return false end
     if NS.QuestReq and step.qid and not C.TradeMatch(step.qid[1]) then return false end
+    if NS.QuestRare and step.qid and C.NeedsRareItem(step.qid[1]) then return false end
     -- one guide line may name several versions of a quest: it goes only when all of them are closed
     if NS.QuestGone and step.qid and step.action ~= "L" then
         local open = false

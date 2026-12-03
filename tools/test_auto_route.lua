@@ -942,6 +942,9 @@ do
     setup(false)
     t("plan: nothing new in town -> finish the field first", A.plan and not A.plan.goBack and P.current and P.current.qid[1] ~= 9001, P.current and (P.current.action .. " " .. P.current.title))
     t("plan: the turn-in waits after the work", P.current and P.current.action == "C", P.current and P.current.action)
+    setup(true, "off")
+    t("plan: by default quests out here are finished first, whatever is waiting in town", A.plan and not A.plan.goBack and P.current and P.current.qid[1] ~= 9001)
+    NS.db.profile.townTrips = true                       -- /cr town on: the travel comparison
     setup(true)
     t("plan: much new work in town, out beyond the field -> go back now", A.plan and A.plan.goBack and P.current and P.current.qid[1] == 9001,
         P.current and (P.current.action .. " " .. P.current.title) .. " saves " .. tostring(A.plan and A.plan.saves))
@@ -959,6 +962,7 @@ do
     t("plan: the same saving would not start a trip", not A.Plan(P.guide).goBack)
     A.RETURN_SAVES, NS.Print, GetTime = saves, realPrint, gt
     stand(0.60, 0.50)
+    NS.db.profile.townTrips = nil
     t("plan: the tour is a round trip", math.abs(A.Tour({ 0, 0 }, { { 10, 0 }, { 5, 0 } }, { 0, 0 }) - 20) < 1e-9)
     PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy = home[1], home[2], home[3], home[4]
     U.LogQuests = logq
@@ -1007,6 +1011,27 @@ do
     LOG, DONE = {}, { [6061] = true }
     t("gone: a line naming several versions stays while one is open", C.StepApplies({ action = "A", qid = { 6065, 7000 } }))
     U.IsOnQuest, U.IsQuestComplete, NS.QuestGone = on, done, gone
+end
+
+-- quests an item starts: a rare's drop waits until held; otherwise "get it", then "use it" where you stand
+do
+    local C, U = NS.Cond, NS.Util
+    local has, rare, name = U.HasItem, NS.QuestRare, U.ItemName
+    local held = false
+    U.HasItem = function() return held end
+    U.ItemName = function() return "Demon Scarred Cloak" end
+    NS.QuestRare = { [770] = 4854 }
+    local step = { action = "A", qid = { 770 }, item = 4854, title = "The Demon Scarred Cloak", coords = { { x = 0.39, y = 0.469 } }, zone = 1412 }
+    t("rare drop: not offered without the item", not C.StepApplies(step) and not A.Offer({ q = 770, cat = "Quests" }))
+    held = true
+    t("rare drop: offered once the item is held", C.StepApplies(step))
+    local use = P.Shown(step)
+    t("starter held: says to use it, with the item button, where you stand", use.title:find("use Demon Scarred Cloak", 1, true) and use.item == 4854
+        and use.coords[1].x == PLAYER.x, use.title)
+    held, NS.QuestRare = false, nil
+    local get = P.Shown(step)
+    t("starter not held: says to get it first", get.action == "l" and get.title == "Get Demon Scarred Cloak (it starts The Demon Scarred Cloak)" and get.partKill, get.title)
+    U.HasItem, NS.QuestRare, U.ItemName = has, rare, name
 end
 
 print(("\n%d passed, %d failed"):format(passed, failed))

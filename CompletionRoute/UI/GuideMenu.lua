@@ -309,10 +309,25 @@ equip:SetScript("OnEnter", function(self)
     if not GameTooltip then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("Auto equip upgrades")
-    GameTooltip:AddLine("Wears bag items with a higher item level in your class's armor type (and better neck, rings, cloak, or a weapon of the same kind). Never anything that would bind to you; not in combat.", 1, 1, 1, true)
+    GameTooltip:AddLine("Wears bag items with a higher item level in your class's armor type (and better neck, rings, cloak, or a weapon of the same kind). Bind-on-equip pieces only with the box below; not in combat.", 1, 1, 1, true)
     GameTooltip:Show()
 end)
 equip:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
+-- Owner, 2026-12-03: bind-on-equip pieces are an option under Auto equip
+local boe = CreateFrame("CheckButton", "CompletionRouteGuideMenuAutoEquipBoE", f, "UICheckButtonTemplate")
+boe:SetSize(24, 24); boe:SetPoint("TOPLEFT", 34, -202 - TOTAL_H)
+local boeLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+boeLabel:SetPoint("LEFT", boe, "RIGHT", 2, 0); boeLabel:SetText("Include bind on equip")
+boe:SetScript("OnClick", function(self) if NS.AutoEquip then NS.AutoEquip.SetBoE(self:GetChecked() and true or false) end end)
+boe:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Include bind on equip")
+    GameTooltip:AddLine("Auto equip may wear pieces that become bound to you. This cannot be undone. Green and below are bound without asking; rare and better still ask you.", 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+boe:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
 -- Owner, 2026-12-03: pick the quest reward (UI/ItemScore.lua PickReward), beside Auto equip
 local reward = CreateFrame("CheckButton", "CompletionRouteGuideMenuReward", f, "UICheckButtonTemplate")
@@ -346,9 +361,10 @@ function M.UpdateLevelControls()
     talk:SetChecked((NS.QuestAuto and NS.QuestAuto.DialogueOn and NS.QuestAuto.DialogueOn()) and true or false)
     equip:SetChecked((NS.AutoEquip and NS.AutoEquip.On()) and true or false)
     reward:SetChecked((NS.db.profile.autoChooseReward) and true or false)
+    boe:SetChecked((NS.AutoEquip and NS.AutoEquip.BoE()) and true or false)
     if M.scroll then      -- the default list has one more row of tick boxes than the Advanced one
         M.scroll:ClearAllPoints()
-        M.scroll:SetPoint("TOPLEFT", 12, (prefs.advanced and -162 or -207) - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
+        M.scroll:SetPoint("TOPLEFT", 12, (prefs.advanced and -162 or -230) - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
     end
     if xpOnly.SetShown then
         steps:SetShown(not prefs.advanced); stepsLabel:SetShown(not prefs.advanced)

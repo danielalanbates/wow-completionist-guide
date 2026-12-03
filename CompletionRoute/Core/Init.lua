@@ -58,6 +58,8 @@ NS.defaults = {
         guideList = { onlyLevel = false, groupByLevel = false },
         batchSteps = true,      -- Core/Progress.lua: list everything doable in the same spot under the current step
         autoEquip = true,       -- UI/ItemScore.lua: wear higher item level pieces of the class's armor type
+        autoEquipBoE = false,   -- ...including bind-on-equip pieces (binding cannot be undone)
+        townTrips = false,      -- Core/AutoRoute.lua A.Plan: go back to town while quests are open out here
         xpOnly = true,          -- Core/AutoRoute.lua: the Quests route offers only quests that still give experience
         contribute = false,     -- Core/Contribute.lua: note where steps are done (the box on the guide window)
         textSize = 2,           -- points added to the addon's small text (Core/Util.lua U.Font); half of it to the rest

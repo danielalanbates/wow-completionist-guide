@@ -266,6 +266,8 @@ local HAND_SLOT = { INVTYPE_WEAPON = { 16, 17 }, INVTYPE_2HWEAPON = { 16 }, INVT
 local HEIRLOOM = 7
 
 function AE.On() return not (NS.db and NS.db.profile and NS.db.profile.autoEquip == false) end
+-- Owner, 2026-12-03: an option to include bind-on-equip pieces (off by default: binding cannot be undone)
+function AE.BoE() return NS.db and NS.db.profile and NS.db.profile.autoEquipBoE == true or false end
 function AE.ArmorType()
     local class = NS.player and NS.player.class
     local t = PREFERRED[class]
@@ -308,8 +310,9 @@ function AE.Upgrade(it, bound)
     if not it then return nil, "item data not loaded yet" end
     local level = UnitLevel("player") or 1
     if (it.minLevel or 0) > level then return nil, ("needs level %d"):format(it.minLevel) end
-    -- bind on equip (2), on use (3), quest (4): only when it is already bound to the character
-    if not bound and (it.bind == 2 or it.bind == 3) then return nil, "equipping would bind it to you" end
+    -- bind on equip (2), on use (3), quest (4): only when already bound, or bind on equip with the option ticked
+    if not bound and it.bind == 3 then return nil, "using it would bind it to you" end
+    if not bound and it.bind == 2 and not AE.BoE() then return nil, "bind on equip (that option is off)" end
     if it.bind == 4 then return nil, "a quest item" end
     local loc = it.loc
     local targets, sameKind
@@ -383,6 +386,7 @@ local function mayTry(link)
     return not t or (t.n < AE.TRIES and ((GetTime and GetTime()) or 0) - t.at >= AE.RETRY)
 end
 local busy = {}                           -- open windows that make equipping unwelcome
+local pending                             -- a bind-on-equip piece just asked for: { slot, quality, at }
 local calling, refused
 local function allowed()
     if refused or not AE.On() or not GetInventoryItemLink then return false end
@@ -403,7 +407,10 @@ function AE.Run()
             if link and mayTry(link) then
                 local it = info(link)
                 local target, gain, from = AE.Upgrade(it, bound)
-                if target and (not best or gain > best.gain) then best = { link = link, slot = target, gain = gain, from = from, to = it.level } end
+                if target and (not best or gain > best.gain) then
+                    best = { link = link, slot = target, gain = gain, from = from, to = it.level, quality = it.quality,
+                        binds = not bound and it.bind == 2 }
+                end
             end
         end
     end
@@ -412,15 +419,43 @@ function AE.Run()
     if not equip then return nil end
     local t = tried[best.link] or { n = 0 }
     t.n, t.at = t.n + 1, (GetTime and GetTime()) or 0
+    -- a piece that would bind is asked for once: a "no" at the game's question is not asked again
+    if best.binds then t.n = AE.TRIES end
     tried[best.link] = t
+    pending = best.binds and { slot = best.slot, quality = best.quality, at = t.at } or nil
     calling = true
     pcall(equip, best.link, best.slot)
     calling = false
     if refused then return nil end
-    NS:Print(("Equipped %s (%s). /cr equip off stops this."):format(best.link,
+    local verb = "Equipped"
+    if best.binds then
+        verb = (best.quality or 9) <= AE.CONFIRM_QUALITY and "Equipping and binding" or "Rare or better, so the game is asking you:"
+    end
+    NS:Print(("%s %s (%s). /cr equip off stops this."):format(verb, best.link,
         best.gain < 1 and "same item level, better stats" or ("item level %d -> %d"):format(best.from, best.to)))
     return best
 end
+-- The game's "this will bind it to you" question, for a piece asked for here: answered yes up to uncommon (green).
+-- Rare and better can be worth a lot unbound, so that question is left to the player.
+AE.CONFIRM_QUALITY = 2
+function AE.ConfirmBind(slot)
+    local p = pending
+    if not (p and AE.BoE() and slot == p.slot and ((GetTime and GetTime()) or 0) - p.at <= 5) then return false end
+    pending = nil
+    if (p.quality or 9) > AE.CONFIRM_QUALITY or not EquipPendingItem then return false end
+    calling = true
+    pcall(EquipPendingItem, slot)
+    calling = false
+    if refused then return false end
+    if StaticPopup_Hide then StaticPopup_Hide("EQUIP_BIND") StaticPopup_Hide("AUTOEQUIP_BIND") end
+    return true
+end
+function AE.SetBoE(on)
+    NS.db.profile.autoEquipBoE = on and true or false
+    NS:Print("Bind-on-equip pieces: " .. (on and "included. Green and below are bound without asking; rare and better still ask." or "left alone."))
+    if on and NS.Throttle then NS:Throttle("autoequip", 1.5, function() AE.Run() end) end
+end
+
 -- every piece of gear in the bags and why it is or is not worn (/cr equip why; kept in the character's saved
 -- variables so a report can be read offline)
 function AE.Report()
@@ -450,7 +485,7 @@ end
 local function soon() if NS.Throttle then NS:Throttle("autoequip", 1.5, function() AE.Run() end) end end
 function AE.Set(on)
     NS.db.profile.autoEquip = on and true or false
-    NS:Print("Auto equip " .. (on and "on: higher item level, your armor type, never anything that would bind." or "off."))
+    NS:Print("Auto equip " .. (on and ("on: higher item level, your armor type, bind-on-equip " .. (AE.BoE() and "included." or "left alone.")) or "off."))
     if on then refused = nil soon() end
 end
 for _, e in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do
@@ -464,10 +499,14 @@ for open, close in pairs({ MERCHANT_SHOW = "MERCHANT_CLOSED", BANKFRAME_OPENED =
 end
 -- a client that will not let an add-on equip says so: stop for the session
 local function onRefused(_, addon, fn)
-    if addon == ADDON and (calling or tostring(fn):find("EquipItem")) and not refused then
+    if addon == ADDON and (calling or tostring(fn):find("EquipItem") or tostring(fn):find("EquipPendingItem")) and not refused then
         refused = true
         NS:Print("This game version does not let add-ons equip items; auto equip is off for this session.")
     end
+end
+-- asked a moment later, so the game's own window is up before it is answered and closed
+for _, e in ipairs({ "EQUIP_BIND_CONFIRM", "AUTOEQUIP_BIND_CONFIRM" }) do
+    NS:RegisterEvent(e, function(_, slot) if pending then NS:After(0.1, function() AE.ConfirmBind(slot) end) end end)
 end
 NS:RegisterEvent("ADDON_ACTION_FORBIDDEN", onRefused)
 NS:RegisterEvent("ADDON_ACTION_BLOCKED", onRefused)

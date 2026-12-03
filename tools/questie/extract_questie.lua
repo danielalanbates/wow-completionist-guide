@@ -189,6 +189,8 @@ local function spawns(kind, entry, sp)
     end
 end
 for id, r in pairs(data.npc) do spawns("c", id, r[nk.spawns]) end
+-- rare <npc>: creatures that are only sometimes there (rank 2 rare elite, 4 rare)
+for id, r in pairs(data.npc) do if r[nk.rank] == 2 or r[nk.rank] == 4 then w("rare", id) end end
 for id, r in pairs(data.object) do spawns("g", id, r[ok_.spawns]) end
 
 local function list(t) return type(t) == "table" and t or {} end

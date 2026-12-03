@@ -118,5 +118,36 @@ local lines = AE.Report()
 t("why: says why each piece is not worn", lines[1]:find("not your armor type", 1, true) and lines[2]:find("bind", 1, true), table.concat(lines, " | "))
 t("why: kept for reading offline", NS.db.char.equipWhy and #NS.db.char.equipWhy.lines == 2)
 
+-- bind on equip: an option, off by default; green bound without asking, rare left to the player
+local function piece(q, bind) return { link = "better_gun", loc = "INVTYPE_RANGEDRIGHT", class = 2, sub = 3, level = 9, bind = bind or 2, quality = q } end
+WORN = { [18] = "worn_gun" }
+NS.db.profile.autoEquipBoE = nil
+local off, offWhy = AE.Upgrade(piece(2), false)
+t("boe: off by default", off == nil and offWhy:find("bind on equip", 1, true) ~= nil, offWhy)
+NS.db.profile.autoEquipBoE = true
+t("boe: included when ticked", AE.Upgrade(piece(2), false) == 18)
+t("boe: bind on use is still left alone", AE.Upgrade(piece(2, 3), false) == nil)
+local confirmed = {}
+EquipPendingItem = function(slot) confirmed[#confirmed + 1] = slot end
+t("boe: nothing is confirmed that was not asked for here", AE.ConfirmBind(18) == false and #confirmed == 0)
+ITEMS.green_boe = { "INVTYPE_CLOAK", 4, 1, 40, 1, 2 }
+ITEMS.rare_boe = { "INVTYPE_CLOAK", 4, 1, 40, 1, 2 }
+local gi = C_Item.GetItemInfo
+C_Item.GetItemInfo = function(link)
+    local r = { gi(link) }
+    if link == "green_boe" then r[3] = 2 elseif link == "rare_boe" then r[3] = 3 end
+    return unpack(r, 1, 14)
+end
+WORN, BAG, equipped, said, confirmed = {}, { "green_boe" }, {}, {}, {}
+AE.Run()
+t("boe: a green one is equipped and says it binds", equipped[1] == "green_boe@15" and said[1]:find("binding", 1, true) ~= nil, said[1])
+t("boe: its question is answered", AE.ConfirmBind(15) == true and confirmed[1] == 15)
+t("boe: only once", AE.ConfirmBind(15) == false)
+AE.Run() t("boe: a binding piece is not asked for again", #equipped == 1)
+BAG, said, confirmed = { "rare_boe" }, {}, {}
+AE.Run()
+t("boe: a rare one is left to the player to confirm", AE.ConfirmBind(15) == false and #confirmed == 0 and said[1]:find("asking you", 1, true) ~= nil, said[1])
+C_Item.GetItemInfo, NS.db.profile.autoEquipBoE = gi, nil
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
