@@ -118,13 +118,15 @@ end
 
 -- corrections, oldest expansion first (a later one wins), whole-field replacement as the client does
 local chain = {Classic = {"Era"}, TBC = {"Era", "Tbc"}, Wotlk = {"Era", "Tbc", "Wotlk"}, Cata = {"Era", "Tbc", "Wotlk", "Cata"},
-               MoP = {"Era", "Tbc", "Wotlk", "Cata", "MoP"}, Forever = {"Forever/legacy", "Forever"}}
+               MoP = {"Era", "Tbc", "Wotlk", "Cata", "MoP"}, Forever = {"Forever/legacy", "Forever/generated", "Forever"}}   -- generated: the version's new content
 local prefix = {Era = "classic", Tbc = "tbc", Wotlk = "wotlk", Cata = "cata", MoP = "mop", Forever = "forever",
-                ["Forever/legacy"] = "classic"}
+                ["Forever/legacy"] = "classic", ["Forever/generated"] = "forever"}
 local applied, failed = 0, {}
 for _, c in ipairs(chain[exp]) do
     for _, what in ipairs({{"Quest", data.quest}, {"NPC", data.npc}, {"Object", data.object}, {"Item", data.item}}) do
-        local path = string.format("%s/src/corrections/%s/%s%sFixes.lua", dir, c, prefix[c], what[1])
+        local path = c == "Forever/generated"
+            and string.format("%s/src/corrections/%s/foreverBase%s.lua", dir, c, what[1] == "NPC" and "Npc" or what[1])
+            or string.format("%s/src/corrections/%s/%s%sFixes.lua", dir, c, prefix[c], what[1])
         local before = {}
         for k in pairs(modules) do before[k] = true end
         local ok, err = run(path)
@@ -239,6 +241,8 @@ for q, r in pairs(data.quest) do
             if it then
                 for _, n in ipairs(list(it[ik.npcDrops])) do w("psrc", q, i, "c", n) end
                 for _, o in ipairs(list(it[ik.objectDrops])) do w("psrc", q, i, "g", o) end
+                -- bought from a vendor (kind v: a creature that sells it)
+                for _, n in ipairs(list(it[ik.vendors])) do w("psrc", q, i, "v", n) end
             end
         end
     end

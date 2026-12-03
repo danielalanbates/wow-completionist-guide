@@ -103,7 +103,7 @@ def place(db, ents):
     """"map,x,y" of the densest spawn of these (kind, entry), "0,0,0" when there is none"""
     pts = []
     for kind, entry in sorted(set(ents)):
-        pts += db.execute("select map, x, y from spawn where kind=? and entry=?", (kind, entry)).fetchall()
+        pts += db.execute("select map, x, y from spawn where kind=? and entry=?", ("c" if kind == "v" else kind, entry)).fetchall()
     p = densest([(m, x, y) for m, x, y in pts if 0 < x < 100 and 0 < y < 100])
     return "%d,%.1f,%.1f" % p if p else "0,0,0"
 
@@ -148,9 +148,9 @@ def creature_objectives(flavor, paths):
 
 
 def two_step(flavor, paths):
-    """{quest: "item,kill,map,x,y,map,x,y;..."}: quests that need an item first and then do something with it.  Per such
-    item: whether it comes off a creature, where to get it, and where the objective is (where the item is used).  Zeros
-    where the database has no place."""
+    """{quest: "item,how,map,x,y,map,x,y;..."}: quests that need an item first and then do something with it.  Per such
+    item: how it is got (1 off a creature, 2 bought from a vendor, 0 otherwise), where, and where the objective is (where
+    the item is used).  Zeros where the database has no place."""
     out = {}
     dbs = [sqlite3.connect(p) for p in paths]
     spot = place
@@ -168,8 +168,12 @@ def two_step(flavor, paths):
                     items[item].append((kind, entry))
             targets = db.execute("select kind, entry from obj where quest=?", (q,)).fetchall()
             used = spot(db, [t for t in targets if t[0] == "g"] or targets)
-            out[q] = ";".join("%d,%d,%s,%s" % (item, 1 if any(k == "c" for k, _ in src) else 0, spot(db, src), used)
-                              for item, src in sorted(items.items()))
+            parts = []
+            for item, src in sorted(items.items()):
+                drops = [x for x in src if x[0] != "v"]
+                how = 1 if any(k == "c" for k, _ in drops) else (2 if not drops and src else 0)
+                parts.append("%d,%d,%s,%s" % (item, how, spot(db, drops or src), used))
+            out[q] = ";".join(parts)
             break
     for db in dbs:
         db.close()

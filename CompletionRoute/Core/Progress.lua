@@ -960,6 +960,38 @@ local function spotFields(map, x, y)
     map, x, y = tonumber(map), tonumber(x), tonumber(y)
     if map and map > 0 and x and y then return { { x = x / 100, y = y / 100 } }, map end
 end
+-- the items of a two-step quest still to get, nearest first, then the first item and the number of items.  nil once an
+-- objective is finished: the items have been used (combined, handed over) and are not to be got again.
+function P.MissingParts(q, row)
+    local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+    for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do if o.finished then return nil end end
+    local missing, first, count = {}, nil, 0
+    local _, _, _, pinst, pwx, pwy = U.PlayerPos()
+    for item, how, gm, gx, gy, um, ux, uy in row:gmatch("(%d+),(%d),(%d+),([%d%.]+),([%d%.]+),(%d+),([%d%.]+),([%d%.]+)") do
+        item, how = tonumber(item), tonumber(how)
+        local name = U.ItemName(item)
+        if name:match("^item:") then
+            -- the client has not loaded the item yet: ask, and look again when it answers
+            if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, item) end
+            P.awaitingName, name = true, "the quest item"
+        end
+        count = count + 1
+        first = first or { item = item, name = name, um = um, ux = ux, uy = uy }
+        local want, have = wanted(q, name), U.ItemCount(item)
+        if have < want then
+            local d = 1e9
+            local coords, zone = spotFields(gm, gx, gy)
+            if coords and pwx then
+                local wx, wy, wi = NS.HBD:GetWorldCoordinatesFromZone(coords[1].x, coords[1].y, zone)
+                if wx and wi == pinst then d = math.sqrt((wx - pwx) ^ 2 + (wy - pwy) ^ 2) end
+            end
+            missing[#missing + 1] = { item = item, how = how, gm = gm, gx = gx, gy = gy, d = d,
+                title = ("%s %s: %d/%d"):format(how == 2 and "Buy" or "Get", name, have, want) }
+        end
+    end
+    table.sort(missing, function(a, b) if a.d ~= b.d then return a.d < b.d end return a.item < b.item end)
+    return missing, first, count
+end
 -- `s` itself, or the half of a two-step objective that is to be done now
 function P.Part(s)
     if not s or s.partOf then return s end
@@ -970,22 +1002,13 @@ function P.Part(s)
     if not (row and U.IsOnQuest(q)) then return s end
     local _, complete = U.QuestLogState(q)
     if complete then return s end
-    local first
-    for item, fromCreature, gm, gx, gy, um, ux, uy in row:gmatch("(%d+),(%d),(%d+),([%d%.]+),([%d%.]+),(%d+),([%d%.]+),([%d%.]+)") do
-        item = tonumber(item)
-        local name = U.ItemName(item)
-        if name:match("^item:") then
-            -- the client has not loaded the item yet: ask, and look again when it answers
-            if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, item) end
-            P.awaitingName, name = true, "the quest item"
-        end
-        local want, have = wanted(q, name), U.ItemCount(item)
-        if have < want then
-            local coords, zone = spotFields(gm, gx, gy)
-            return half(s, "get" .. item, { action = "l", title = ("Get %s: %d/%d"):format(name, have, want),
-                note = P.QuestHow(q), coords = coords, zone = zone, partKill = fromCreature == "1" })
-        end
-        first = first or { item = item, name = name, um = um, ux = ux, uy = uy }
+    local missing, first, count = P.MissingParts(q, row)
+    if not missing then return s end
+    if missing[1] then
+        local m = missing[1]
+        local coords, zone = spotFields(m.gm, m.gx, m.gy)
+        return half(s, "get" .. m.item, { action = "l", title = m.title, note = P.QuestHow(q), coords = coords, zone = zone,
+            partKill = m.how == 1 })
     end
     if not first then return s end
     local coords, zone = spotFields(first.um, first.ux, first.uy)
@@ -995,8 +1018,9 @@ function P.Part(s)
     for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do
         if not o.finished then line = P.ObjectiveText(o) break end
     end
-    return half(s, "use" .. first.item, { action = "C", title = "Use " .. first.name .. (line and (" - " .. line) or ""),
-        note = P.QuestHow(q), item = first.item, coords = coords, zone = zone })
+    local what = count == 1 and ("Use " .. first.name) or "Take your items here"
+    return half(s, "use" .. first.item, { action = "C", title = what .. (line and (" - " .. line) or ""),
+        note = P.QuestHow(q), item = count == 1 and first.item or nil, coords = coords, zone = zone })
 end
 -- the step to show for a not-yet-done step: the objectives stand-in of a turn-in, then the half of a two-step one
 function P.Shown(s) return P.Part(P.StandIn(s)) end
@@ -1517,6 +1541,13 @@ function P.FindTogether(cur)
             for _, x in ipairs(ok and type(objs) == "table" and objs or {}) do if not x.finished then o = x break end end
         end
         seen[curQ .. ":" .. (o and tostring(o.text) or (OBJECTIVE[cur.action] and tostring(cur.target or cur.qo) or cur.action))] = true
+    end
+    if cur.partOf and curQ and NS.QuestParts and NS.QuestParts[curQ] then
+        local missing = P.MissingParts(curQ, NS.QuestParts[curQ])
+        for i = 2, #(missing or {}) do
+            add(curQ .. ":part" .. missing[i].item, { q = curQ, text = missing[i].title, quest = questName(curQ), rank = 1,
+                yards = missing[i].d < 1e9 and missing[i].d or nil })
+        end
     end
     local circles = clientYards(at)
     for _, q in ipairs(U.LogQuests()) do
