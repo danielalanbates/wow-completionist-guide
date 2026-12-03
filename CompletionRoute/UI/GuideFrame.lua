@@ -335,6 +335,9 @@ card.title:SetJustifyH("LEFT"); card.title:SetWordWrap(true); card.title:SetMaxL
 card.note = card:CreateFontString(nil, "OVERLAY", U.Font("Body"))
 card.note:SetPoint("TOPLEFT", card.icon, "BOTTOMLEFT", 0, -L.gap)
 card.note:SetJustifyH("LEFT"); card.note:SetWordWrap(true); card.note:SetMaxLines(L.noteLines); card.note:SetTextColor(0.85, 0.85, 0.85)
+-- "Batch steps": what else can be done in the same spot (Core/Progress.lua P.FindTogether)
+card.also = card:CreateFontString(nil, "OVERLAY", U.Font("Body"))
+card.also:SetJustifyH("LEFT"); card.also:SetWordWrap(true); card.also:SetTextColor(0.95, 0.95, 0.95)
 card.where = card:CreateFontString(nil, "OVERLAY", U.Font("Small"))
 card.where:SetPoint("BOTTOMLEFT", L.pad, 6)
 card.where:SetJustifyH("LEFT"); card.where:SetWordWrap(false); card.where:SetTextColor(0.6, 0.85, 1)
@@ -455,8 +458,9 @@ function GF.Update()
     local label = (G.ACTION_LABEL[s.action] or s.action)
     local extra = ""
     if (s.action == "C" or s.action == "K") and s.qid and U.IsOnQuest(s.qid[1]) then
-        local fu, req = U.QuestObjective(s.qid[1], tonumber(s.qo) or 1)
-        if req and req > 0 then extra = (" |cffaaaaaa(%d/%d)|r"):format(fu, req) end
+        local o = P.StepObjective(s.qid[1], s)
+        local fu, req = o and o.numFulfilled or 0, o and o.numRequired or 0
+        if req > 0 then extra = (" |cffaaaaaa(%d/%d)|r"):format(fu, req) end
     end
     card.title:SetText(("|cffffd200%s|r  %s%s"):format(label, G.StepTitle(s), extra))
     card.title:SetTextColor(stepColor(s))
@@ -465,6 +469,13 @@ function GF.Update()
     local note = G.CardNote(s)
     if s.optional then note = "|cff888888(optional)|r " .. note end
     card.note:SetText(note)
+    local list, lines = P.together or {}, {}
+    for i = 1, math.min(#list, P.TOGETHER_MAX or 10) do
+        local e = list[i]
+        lines[#lines + 1] = "- " .. tostring(e.text) .. ((e.quest and e.quest ~= e.text) and ("  |cff888888" .. e.quest .. "|r") or "")
+    end
+    if #list > #lines then lines[#lines + 1] = ("|cff888888+%d more|r"):format(#list - #lines) end
+    card.also:SetText(#lines > 0 and ("|cffffd200Also here:|r\n" .. table.concat(lines, "\n")) or "")
     -- one distance line: how far if we can measure it, and the zone; blank rather than a guess
     local where = ""
     if NS.Router then
@@ -535,13 +546,16 @@ function GF.FitHeight()
     card.title:SetWidth(cardW - (2 * L.pad + L.icon + L.gap))       -- pad, icon, gap ... pad
     card.note:SetWidth(cardW - 2 * L.pad)
     card.where:SetWidth(cardW - 2 * L.pad)
+    card.also:SetWidth(cardW - 2 * L.pad)
     pathText:SetWidth(math.max(120, W - L.pathInset))
     local head = math.max(L.icon, sh(card.title) + 2)
     if card.note.SetMaxLines then card.note:SetMaxLines(L.noteLines) end
     local note = sh(card.note)
     local where = sh(card.where)
+    local also = sh(card.also)
+    local alsoH = also > 0 and (L.gap + also) or 0
     local foot = math.max(26, sh(pathText) + 14)
-    local function total(n) return L.top + L.pad + head + (n > 0 and (L.gap + n) or 0) + (where > 0 and (10 + where) or 0) + 8 + foot end
+    local function total(n) return L.top + L.pad + head + (n > 0 and (L.gap + n) or 0) + alsoH + (where > 0 and (10 + where) or 0) + 8 + foot end
     GF.fitH = total(note)
     -- a window dragged taller than the text needs: the note may use the room for more lines than its usual cap
     if minH and minH > GF.fitH and note > 0 and card.note.SetMaxLines then
@@ -555,7 +569,9 @@ function GF.FitHeight()
     end
     card.note:ClearAllPoints()
     card.note:SetPoint("TOPLEFT", card, "TOPLEFT", L.pad, -(L.pad + head + L.gap))
-    local cardH = L.pad + head + (note > 0 and (L.gap + note) or 0) + (where > 0 and (10 + where) or 0) + 8
+    card.also:ClearAllPoints()
+    card.also:SetPoint("TOPLEFT", card, "TOPLEFT", L.pad, -(L.pad + head + (note > 0 and (L.gap + note) or 0) + L.gap))
+    local cardH = L.pad + head + (note > 0 and (L.gap + note) or 0) + alsoH + (where > 0 and (10 + where) or 0) + 8
     card:ClearAllPoints()
     card:SetPoint("TOPLEFT", L.side, -L.top); card:SetPoint("BOTTOMRIGHT", -L.side, foot)
     f:SetHeight(math.max(GF.BASE_H, L.top + cardH + foot, minH or 0))

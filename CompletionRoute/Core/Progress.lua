@@ -510,27 +510,36 @@ end
 -- The guide's objective numbers do not always follow the game's order, which sent the arrow to objectives already done
 -- (owner, 2026-12-02).  So the objective is found by what the step names (target, "X slain", the looted item) first.
 -- true: every objective naming it is finished; false: one is not; nil: none names it.
-local function objectiveByName(q, step)
+local function namedObjectives(q, step)
     local names = {}
     local function add(n) if n then n = n:lower():gsub("^%s+", ""):gsub("%s+$", "") if #n > 2 then names[#names + 1] = n end end end
     if step.target then for n in step.target:gmatch("[^;]+") do add(n) end end
     if step.note then add(step.note:match("^([^%.%(\n]-) slain")) end
     for _, l in ipairs(step.loot or {}) do add(C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(l.id)) end
-    if #names == 0 or not (C_QuestLog and C_QuestLog.GetQuestObjectives) then return nil end
+    local found = {}
+    if not (C_QuestLog and C_QuestLog.GetQuestObjectives) then return found end
     local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
-    if not ok or type(objs) ~= "table" then return nil end
-    local found
+    if not ok or type(objs) ~= "table" then return found end
     for _, o in ipairs(objs) do
         local text = tostring(o.text or ""):lower()
         for _, n in ipairs(names) do
-            if text:find(n, 1, true) then
-                if not o.finished then return false end
-                found = true
-                break
-            end
+            if text:find(n, 1, true) then found[#found + 1] = o break end
         end
     end
-    return found
+    return found, objs
+end
+local function objectiveByName(q, step)
+    local found = namedObjectives(q, step)
+    if #found == 0 then return nil end
+    for _, o in ipairs(found) do if not o.finished then return false end end
+    return true
+end
+-- The objective line a step stands for: named (the first unfinished one), else by number, else the only one.
+function P.StepObjective(q, step)
+    local found, objs = namedObjectives(q, step)
+    for _, o in ipairs(found) do if not o.finished then return o end end
+    if found[1] then return found[1] end
+    return objs and (objs[tonumber(step.qo) or 0] or (#objs == 1 and objs[1])) or nil
 end
 
 function P.CheckStep(step)
@@ -930,10 +939,12 @@ function P.Refresh(force)
     end
     P.order = upcoming
     local newcur = upcoming[1]
-    if newcur ~= P.current then
-        P.current = newcur
-        NS:Fire("STEP_CHANGED", newcur)
-    end
+    local moved = newcur ~= P.current
+    P.current = newcur
+    local ok, list = pcall(P.FindTogether, newcur)
+    if not ok and NS.Debug then NS:Debug("batch steps: " .. tostring(list)) end
+    P.together = ok and list or {}
+    if moved then NS:Fire("STEP_CHANGED", newcur) end
     -- a route with a step to show is being played: when it runs out from here on, the chain moves on (P.Load: held routes)
     if newcur then
         P.hold = nil
@@ -1079,6 +1090,140 @@ function P.StartAtNearest()
 end
 
 function P.Lap(id) return (NS.db.char.laps or {})[id or (P.guide and P.guide.id)] or 0 end
+
+-- ---------------------------------------------------------------------------
+-- "Batch steps" (owner, 2026-12-02: five quest areas on top of each other): everything that can be worked on in the
+-- same spot as the current step, listed under it.  P.together = { { q, text, step, name, yards }, ... }
+-- ---------------------------------------------------------------------------
+P.TOGETHER_YARDS = 350      -- an objective area this close to the current step's point is in reach
+P.HUB_YARDS = 60            -- another accept or turn-in: the same camp
+P.TOGETHER_MAX = 10         -- lines shown
+local OBJECTIVE = { C = true, K = true, l = true }
+local indexes = setmetatable({}, { __mode = "k" })    -- category pool -> { [quest] = unit }
+function P.BatchStepsOn() return not (NS.db and NS.db.profile and NS.db.profile.batchSteps == false) end
+function P.SetBatchSteps(on)
+    NS.db.profile.batchSteps = on and true or false
+    P.Refresh()
+end
+local function world(x, y, map)
+    local wx, wy, wi = NS.HBD:GetWorldCoordinatesFromZone(x, y, map)
+    if wx then return { wx, wy, wi } end
+end
+-- yards from `at` to the closest of a step's points
+local function stepYards(step, at)
+    if not (step.coords and step.zone) then return nil end
+    local best
+    for _, c in ipairs(step.coords) do
+        local w = world(c.x, c.y, step.zone)
+        if w and w[3] == at[3] then
+            local d = math.sqrt((w[1] - at[1]) ^ 2 + (w[2] - at[2]) ^ 2)
+            if not best or d < best then best = d end
+        end
+    end
+    return best
+end
+local function anchorOf(cur)
+    local near = cur and NS.Router and NS.Router.NearestCoord(cur)
+    if near then return { near.wx, near.wy, near.inst } end
+    local _, _, _, inst, wx, wy = U.PlayerPos()
+    if wx then return { wx, wy, inst } end
+end
+-- where the game draws its own quest markers on this map (the circles): { [quest] = yards from `at` }
+local function clientYards(at)
+    local out = {}
+    local map = U.PlayerPos()
+    if not (map and C_QuestLog and C_QuestLog.GetQuestsOnMap) then return out end
+    local ok, list = pcall(C_QuestLog.GetQuestsOnMap, map)
+    for _, e in ipairs(ok and type(list) == "table" and list or {}) do
+        local w = e.questID and e.x and world(e.x, e.y, map)
+        if w and w[3] == at[3] then out[e.questID] = math.sqrt((w[1] - at[1]) ^ 2 + (w[2] - at[2]) ^ 2) end
+    end
+    return out
+end
+-- the quest-route's own steps for every quest, so quests other than the loaded one are listed too
+local function categoryIndex()
+    if not (P.guide and P.guide.auto == "Quests" and NS.Auto) then return nil end
+    local units = NS.Auto.Pool("Quests")
+    local idx = indexes[units]
+    if not idx then
+        idx = {}
+        for _, u in ipairs(units) do if u.q then idx[u.q] = u end end
+        indexes[units] = idx
+    end
+    return idx
+end
+
+function P.FindTogether(cur)
+    local out = {}
+    if not (P.BatchStepsOn() and P.guide and cur) then return out end
+    local at = anchorOf(cur)
+    if not at then return out end
+    local idx = categoryIndex()
+    local loaded, byQ = P.Pending(200), {}
+    for _, s in ipairs(loaded) do
+        local q = s.qid and s.qid[1]
+        if q then byQ[q] = byQ[q] or {} byQ[q][#byQ[q] + 1] = s end
+    end
+    local seen = {}
+    local function title(q, step) return U.QuestTitle(q) or (step and G.StepTitle(step)) or ("Quest " .. q) end
+    local function add(key, e) if not seen[key] then seen[key] = true out[#out + 1] = e end end
+    -- what the current step already says is not repeated below it
+    local curQ = cur.qid and cur.qid[1]
+    if curQ then
+        local o = OBJECTIVE[cur.action] and P.StepObjective(curQ, cur)
+        seen[curQ .. ":" .. (o and tostring(o.text) or (OBJECTIVE[cur.action] and tostring(cur.target or cur.qo) or cur.action))] = true
+    end
+    local circles = clientYards(at)
+    for _, q in ipairs(U.LogQuests()) do
+        local u = idx and idx[q]
+        local steps = (u and u.steps) or byQ[q]
+        if not (NS.Skip and NS.Skip.IsRemoved(q)) and (not u or NS.Auto.Offer(u)) then
+            local _, complete = U.QuestLogState(q)
+            local listed, circle = false, circles[q]
+            for _, s in ipairs(steps or {}) do
+                if s ~= cur and not P.IsDone(s) and Cond.StepApplies(s) then
+                    local d = stepYards(s, at)
+                    if OBJECTIVE[s.action] and not complete then
+                        local near = (d and d <= P.TOGETHER_YARDS) or (circle and circle <= P.TOGETHER_YARDS)
+                        if near and not P.CheckStep(s) then
+                            local o = P.StepObjective(q, s)
+                            if not (o and o.finished) then
+                                local what = o and o.text or s.target or G.StepTitle(s)
+                                add(q .. ":" .. (o and tostring(o.text) or tostring(s.target or s.qo)),
+                                    { q = q, step = s, text = what, quest = title(q, s), name = what:match("^(.-) slain"), yards = d or circle })
+                                listed = true
+                            end
+                        end
+                    elseif s.action == "T" and complete and d and d <= P.HUB_YARDS then
+                        add(q .. ":T", { q = q, step = s, text = "Turn in " .. title(q, s), yards = d })
+                    end
+                end
+            end
+            -- a quest the guide has no area for: the game's own marker says it is here
+            if not listed and not complete and circle and circle <= P.TOGETHER_YARDS and q ~= curQ then
+                local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+                for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do
+                    if not o.finished then
+                        add(q .. ":" .. tostring(o.text), { q = q, text = o.text, quest = title(q), name = tostring(o.text):match("^(.-) slain"), yards = circle })
+                    end
+                end
+            end
+        end
+    end
+    -- quests not taken yet, at the same camp
+    for _, s in ipairs(loaded) do
+        local q = s.qid and s.qid[1]
+        if s ~= cur and q and s.action == "A" and not U.IsOnQuest(q) and not U.IsQuestComplete(q) then
+            local d = stepYards(s, at)
+            if d and d <= P.HUB_YARDS then add(q .. ":A", { q = q, step = s, text = "Accept " .. title(q, s), yards = d }) end
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.yards ~= b.yards then return (a.yards or 1e9) < (b.yards or 1e9) end
+        return tostring(a.text) < tostring(b.text)
+    end)
+    return out
+end
 
 function P.Upcoming(n) local out = {} for i = 1, math.min(n or 6, P.order and #P.order or 0) do out[i] = P.order[i] end return out end
 

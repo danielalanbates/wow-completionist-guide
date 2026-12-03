@@ -71,6 +71,11 @@ function B.WantedNames()
     for _, s in ipairs(steps) do
         if s then eachStepName(s, add) end
     end
+    -- everything listed under the current step ("Batch steps")
+    for _, e in ipairs(NS.Progress.together or {}) do
+        if e.step then eachStepName(e.step, add) end
+        if e.name then add(e.name) end
+    end
     B.count = n
     return out, n
 end

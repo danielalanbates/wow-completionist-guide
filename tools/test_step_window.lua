@@ -470,5 +470,26 @@ do
     check(GF.routes.width == 52 and GF.close.width == 20, "back at the default size the buttons are their own width again")
 end
 
+-- "Batch steps": the other things to do here are listed on the card, and the window grows to hold them
+do
+    P.Load("w:layout") P.Reset()
+    P.together = nil
+    GF.Update()
+    local bare = f:GetHeight()
+    check(GF.card.also.text == "", "nothing else here: no list")
+    local list = {}
+    for i = 1, 13 do list[i] = { text = "Boar slain: " .. i .. "/20", quest = "Quest " .. i } end
+    P.together = list
+    GF.Update()
+    check(GF.card.also.text:find("Also here", 1, true) and GF.card.also.text:find("Boar slain: 1/20", 1, true), "the list is on the card")
+    check(GF.card.also.text:find("+3 more", 1, true), "past the cap the rest is counted")
+    -- title bar, the card's icon row, the whole list and the travel line all fit
+    check(f:GetHeight() > bare and f:GetHeight() >= GF.L.top + GF.L.pad + GF.L.icon + GF.L.gap + GF.card.also:GetStringHeight() + 26,
+        "the window grows to hold the list: " .. bare .. " -> " .. f:GetHeight())
+    P.together = nil
+    GF.Update()
+    check(f:GetHeight() == bare, "and shrinks again")
+end
+
 print(("%s: %d checks, %d failed. Pixel overlap cannot be verified offline."):format(fails == 0 and "STEP WINDOW TESTS PASSED" or "STEP WINDOW TESTS FAILED", checks, fails))
 os.exit(fails == 0 and 0 or 1)
