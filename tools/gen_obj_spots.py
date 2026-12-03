@@ -82,18 +82,56 @@ def spots(db, quest):
     return out
 
 
-def creature_objectives(flavor, paths):
-    """{quest: "1,2"}: the client objective numbers that are done by killing a creature or looting one (every target or
-    drop source of that objective is a creature).  Used for the kill symbol on the arrow."""
+def guide_quests(flavor):
     wanted = set()
     with open(GUIDES / f"Imported_Wiki_{flavor}.lua", encoding="utf-8", errors="replace") as f:
         for ln in f:
             m = LINE.match(ln)
             if m:
                 wanted.update(int(q) for q in re.split(r"[;&^]", m.group(2)) if q)
+    return wanted
+
+
+def database_quests(dbs):
+    out = set()
+    for db in dbs:
+        out.update(r[0] for r in db.execute("select quest from rel union select quest from obj"))
+    return out
+
+
+def place(db, ents):
+    """"map,x,y" of the densest spawn of these (kind, entry), "0,0,0" when there is none"""
+    pts = []
+    for kind, entry in sorted(set(ents)):
+        pts += db.execute("select map, x, y from spawn where kind=? and entry=?", (kind, entry)).fetchall()
+    p = densest([(m, x, y) for m, x, y in pts if 0 < x < 100 and 0 < y < 100])
+    return "%d,%.1f,%.1f" % p if p else "0,0,0"
+
+
+def extra_quests(flavor, paths):
+    """{quest: "map,x,y,map,x,y"}: quests the community database has and the wiki guides do not (new quests of a game
+    version): where the objective is and where it is handed in.  The add-on uses a row only for a quest in the log."""
+    dbs = [sqlite3.connect(p) for p in paths]
+    known, out = guide_quests(flavor), {}
+    for q in sorted(database_quests(dbs[:1]) - known):      # the version's own database only
+        db = dbs[0]
+        targets = db.execute("select idx, kind, entry from obj where quest=? order by idx", (q,)).fetchall()
+        first = [(k, e) for i, k, e in targets if i == targets[0][0]] if targets else []
+        enders = db.execute("select kind, entry from rel where quest=? and role='end' and via=0", (q,)).fetchall()
+        row = place(db, first) + "," + place(db, enders)
+        if row != "0,0,0,0,0,0":
+            out[q] = row
+    for db in dbs:
+        db.close()
+    return out
+
+
+def creature_objectives(flavor, paths):
+    """{quest: "1,2"}: the client objective numbers that are done by killing a creature or looting one (every target or
+    drop source of that objective is a creature).  Used for the kill symbol on the arrow."""
     out = {}
     dbs = [sqlite3.connect(p) for p in paths]
-    for q in sorted(wanted):
+    for q in sorted(guide_quests(flavor) | database_quests(dbs[:1])):
         for db in dbs:
             rows = db.execute("select idx, kind from obj where quest=?", (q,)).fetchall()
             if rows:
@@ -113,23 +151,10 @@ def two_step(flavor, paths):
     """{quest: "item,kill,map,x,y,map,x,y;..."}: quests that need an item first and then do something with it.  Per such
     item: whether it comes off a creature, where to get it, and where the objective is (where the item is used).  Zeros
     where the database has no place."""
-    wanted = set()
-    with open(GUIDES / f"Imported_Wiki_{flavor}.lua", encoding="utf-8", errors="replace") as f:
-        for ln in f:
-            m = LINE.match(ln)
-            if m:
-                wanted.update(int(q) for q in re.split(r"[;&^]", m.group(2)) if q)
     out = {}
     dbs = [sqlite3.connect(p) for p in paths]
-
-    def spot(db, ents):
-        pts = []
-        for kind, entry in sorted(set(ents)):
-            pts += db.execute("select map, x, y from spawn where kind=? and entry=?", (kind, entry)).fetchall()
-        p = densest([(m, x, y) for m, x, y in pts if 0 < x < 100 and 0 < y < 100])
-        return "%d,%.1f,%.1f" % p if p else "0,0,0"
-
-    for q in sorted(wanted):
+    spot = place
+    for q in sorted(guide_quests(flavor) | database_quests(dbs[:1])):
         for db in dbs:
             if not db.execute("select 1 from sqlite_master where name='part'").fetchone():
                 continue
@@ -166,7 +191,7 @@ def collect(flavor, paths):
     return out, len(wanted)
 
 
-def write(path, flavor, rows, kills, parts):
+def write(path, flavor, rows, kills, parts, extra):
     day = datetime.date.today().isoformat()
     guard = "(NS.dataFlavor or NS.flavor)"
     path.write_text(
@@ -178,7 +203,9 @@ def write(path, flavor, rows, kills, parts):
         "-- objectives done by killing (or looting) a creature: [quest] = \"objective,...\"\nNS.ObjKill = {\n"
         + "".join(f'[{q}]="{v}",\n' for q, v in sorted(kills.items())) + "}\n"
         "-- two-step quests: [quest] = \"item,fromCreature,getMap,x,y,useMap,x,y;...\"\nNS.QuestParts = {\n"
-        + "".join(f'[{q}]="{v}",\n' for q, v in sorted(parts.items())) + "}\n", encoding="utf-8")
+        + "".join(f'[{q}]="{v}",\n' for q, v in sorted(parts.items())) + "}\n"
+        "-- quests no guide has, used only while in the log: [quest] = \"objectiveMap,x,y,turnInMap,x,y\"\nNS.ExtraQuests = {\n"
+        + "".join(f'[{q}]="{v}",\n' for q, v in sorted(extra.items())) + "}\n", encoding="utf-8")
 
 
 def main():
@@ -193,9 +220,10 @@ def main():
         rows, wanted = collect(flavor, paths)
         kills = creature_objectives(flavor, paths)
         parts = two_step(flavor, paths)
-        write(a.out / f"ObjSpots_{flavor}.lua", flavor, rows, kills, parts)
+        extra = extra_quests(flavor, paths)
+        write(a.out / f"ObjSpots_{flavor}.lua", flavor, rows, kills, parts, extra)
         print(f"{flavor}: {wanted} quests without an objective step, {len(rows)} placed; {len(kills)} quests with kill "
-              f"objectives; {len(parts)} two-step quests")
+              f"objectives; {len(parts)} two-step quests; {len(extra)} quests only the database has")
 
 
 if __name__ == "__main__":
