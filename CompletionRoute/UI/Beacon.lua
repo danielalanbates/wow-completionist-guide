@@ -56,25 +56,38 @@ local function eachStepName(s, fn)
     end
 end
 
+-- what each wanted name is wanted for: "kill", or the action of the step that named it (B.IconFor)
+local kinds = {}
+local function kindOf(s)
+    if not s then return nil end
+    if s.action == "K" or (NS.Progress.IsKillStep and NS.Progress.IsKillStep(s)) then return "kill" end
+    return s.action
+end
+
 -- returns { [lowercased name] = displayName }
 function B.WantedNames()
     local out, n = {}, 0
+    for k in pairs(kinds) do kinds[k] = nil end
     -- a corpse cannot talk to quest givers: no over-head markers or target macro while dead
     if NS.Router and NS.Router.IsDead() then return out, 0 end
+    local kind
     local function add(name)
         name = cleanName(name)
-        if name and not out[name:lower()] then out[name:lower()] = name n = n + 1 end
+        if not name then return end
+        local low = name:lower()
+        if not out[low] then out[low] = name n = n + 1 end
+        if kind == "kill" or not kinds[low] then kinds[low] = kind end
     end
     local steps = { NS.Progress.current }
     -- sticky steps that are still open also count (keep those active)
     for _, s in ipairs(NS.Progress.Upcoming(4)) do steps[#steps + 1] = s end
     for _, s in ipairs(steps) do
-        if s then eachStepName(s, add) end
+        if s then kind = kindOf(s) eachStepName(s, add) end
     end
     -- everything listed under the current step ("Batch steps")
     for _, e in ipairs(NS.Progress.together or {}) do
-        if e.step then eachStepName(e.step, add) end
-        if e.name then add(e.name) end
+        if e.step then kind = kindOf(e.step) eachStepName(e.step, add) end
+        if e.name then kind = "kill" add(e.name) end      -- the game's "X slain" objective
     end
     B.count = n
     return out, n
@@ -110,6 +123,17 @@ local wanted = {}
 local RAID_SKULL = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 local DEFAULT_ICON = "Interface\\GossipFrame\\AvailableQuestIcon"
 
+-- The icon over one unit (owner, 2026-12-03: mobs to kill had a giant "?" because every marker took the current
+-- step's icon): anything you can attack gets the crossed bones, as does a name wanted for killing; a friendly NPC gets
+-- the icon of the step that named it.
+local KILL_ICON = TEX .. "crossbones"
+function B.IconFor(name, unit)
+    if unit and UnitCanAttack and UnitCanAttack("player", unit) then return KILL_ICON, false end
+    local kind = name and kinds[name:lower()]
+    if kind == "kill" then return KILL_ICON, false end
+    return B.MarkerTexture(kind and { action = kind } or NS.Progress.current)
+end
+
 function B.MarkerTexture(step)
     local style = (NS.db and NS.db.profile.beacon and NS.db.profile.beacon.icon) or "action"
     if style == "arrow" then return TEX .. "arrow", true end
@@ -119,18 +143,18 @@ function B.MarkerTexture(step)
     return icon or DEFAULT_ICON, false
 end
 
-function B.RefreshIcons()
-    local tex, rotate = B.MarkerTexture(NS.Progress.current)
-    local function apply(m)
-        if not m or not m.tex then return end
-        if m.__tex ~= tex then
-            m.tex:SetTexture(tex)
-            m.tex:SetRotation(rotate and math.pi or 0)
-            m.__tex = tex
-        end
-        if m.glow then m.glow:SetShown(rotate) end
+local function applyIcon(m)
+    if not m or not m.tex then return end
+    local tex, rotate = B.IconFor(m.__name, m.__unit)
+    if m.__tex ~= tex then
+        m.tex:SetTexture(tex)
+        m.tex:SetRotation(rotate and math.pi or 0)
+        m.__tex = tex
     end
-    for _, m in pairs(plateMarks) do apply(m) end
+    if m.glow then m.glow:SetShown(rotate and true or false) end
+end
+function B.RefreshIcons()
+    for _, m in pairs(plateMarks) do applyIcon(m) end
 end
 
 local function newMarker(parent)
@@ -240,6 +264,8 @@ local function markPlate(plate, unit)
     end
     local m = plateMarks[plate]
     if not m then m = newMarker(plate) plateMarks[plate] = m end
+    m.__name, m.__unit = name, unit
+    applyIcon(m)
     B.Park(m, plate)
     B.MarkUnit(unit)
 end
@@ -316,6 +342,8 @@ local function markLegacy(entry)
     end
     local m = plateMarks[f]
     if not m then m = newMarker(f) plateMarks[f] = m end
+    m.__name, m.__unit = name, nil
+    applyIcon(m)
     B.Park(m, f)
     return true
 end

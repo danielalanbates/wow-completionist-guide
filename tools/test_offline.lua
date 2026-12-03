@@ -581,6 +581,17 @@ do
     assert(NS.Beacon.MarkerTexture(NS.Progress.current):find("RaidTargetingIcon"), "kill step should use the raid skull")
     NS.Progress.current = { action = "T", title = "x", index = 1 }
     assert(NS.Beacon.MarkerTexture(NS.Progress.current) == NS.Guide.ACTION_ICON.T, "turn-in icon")
+    -- a mob never gets the current step's "?" (owner, 2026-12-03)
+    UnitCanAttack = function(_, u) return u == "mob" end
+    NS.Progress.together = {}
+    NS.Progress.current = { action = "T", title = "Turn in Quest to Mull Thunderhorn", index = 1 }
+    NS.Beacon.WantedNames()
+    assert(NS.Beacon.IconFor("Prairie Wolf", "mob"):find("crossbones"), "an attackable unit gets the bones, not the turn-in icon")
+    assert(NS.Beacon.IconFor("Mull Thunderhorn", "npc") == NS.Guide.ACTION_ICON.T, "the friendly turn-in NPC keeps the ?")
+    NS.Progress.together = { { name = "Prairie Wolf" } }
+    NS.Beacon.WantedNames()
+    assert(NS.Beacon.IconFor("Prairie Wolf"):find("crossbones"), "a slain objective's name gets the bones without a unit too")
+    NS.Progress.together, UnitCanAttack = {}, nil
     NS.db.profile.beacon.icon = "arrow"
     local t2, rot = NS.Beacon.MarkerTexture(NS.Progress.current)
     assert(t2:find("Textures\\arrow$") and rot, "arrow style should rotate the arrow: " .. tostring(t2))
