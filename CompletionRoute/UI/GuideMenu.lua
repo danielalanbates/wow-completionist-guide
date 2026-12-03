@@ -266,6 +266,21 @@ mark:SetScript("OnEnter", function(self)
 end)
 mark:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
+-- Owner, 2026-12-02: list everything doable in the same spot (Core/Progress.lua P.FindTogether); its own row
+local steps = CreateFrame("CheckButton", "CompletionRouteGuideMenuBatchSteps", f, "UICheckButtonTemplate")
+steps:SetSize(24, 24); steps:SetPoint("TOPLEFT", 14, -156 - TOTAL_H)
+local stepsLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+stepsLabel:SetPoint("LEFT", steps, "RIGHT", 2, 0); stepsLabel:SetText("Batch steps")
+steps:SetScript("OnClick", function(self) NS.Progress.SetBatchSteps(self:GetChecked() and true or false) end)
+steps:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Batch steps")
+    GameTooltip:AddLine("Lists everything you can work on in the same spot under the current step.", 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+steps:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
 function M.UpdateLevelControls()
     if not NS.db then return end
     local v = M.ViewLevel()
@@ -276,7 +291,13 @@ function M.UpdateLevelControls()
     batch:SetChecked(NS.Auto and NS.Auto.BatchOn() or false)
     xpOnly:SetChecked((NS.Auto and NS.Auto.XPOnly()) and true or false)
     mark:SetChecked((NS.Beacon and NS.Beacon.MarkingOn()) and true or false)
+    steps:SetChecked((NS.Progress and NS.Progress.BatchStepsOn and NS.Progress.BatchStepsOn()) and true or false)
+    if M.scroll then      -- the default list has one more row of tick boxes than the Advanced one
+        M.scroll:ClearAllPoints()
+        M.scroll:SetPoint("TOPLEFT", 12, (prefs.advanced and -162 or -184) - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
+    end
     if xpOnly.SetShown then
+        steps:SetShown(not prefs.advanced); stepsLabel:SetShown(not prefs.advanced)
         xpOnly:SetShown(not prefs.advanced); xpLabel:SetShown(not prefs.advanced)
         mark:SetShown(not prefs.advanced); markLabel:SetShown(not prefs.advanced)
     end
@@ -299,6 +320,7 @@ end
 
 local scroll = CreateFrame("ScrollFrame", "CompletionRouteGuideMenuScroll", f, "UIPanelScrollFrameTemplate")
 scroll:SetPoint("TOPLEFT", 12, -162 - TOTAL_H); scroll:SetPoint("BOTTOMRIGHT", -30, 12)
+M.scroll = scroll
 local content = CreateFrame("Frame", nil, scroll)
 content:SetSize(420, 10)
 scroll:SetScrollChild(content)

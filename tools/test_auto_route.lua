@@ -37,7 +37,7 @@ local printed = {}
 NS.Print, NS.Debug = function(_, m) printed[#printed + 1] = tostring(m) end, function() end
 local errs = {}
 NS.Error = function(_, m) errs[#errs + 1] = tostring(m) end
-local G, P, A = NS.Guide, NS.Progress, NS.Auto
+local G, P, A, U = NS.Guide, NS.Progress, NS.Auto, NS.Util
 NS.TravelGraph.Build()
 
 -- Elwynn (1429): quest 101 near the player, 102 far, 103 needs 102, 104 needs level 10
@@ -379,6 +379,56 @@ P.Refresh()
 t("a step past the 40th that is already done is ticked, not offered", P.IsDone(long[59]))
 LOG[1030] = nil
 G.registry[g.id] = had
+
+-- Batch steps (owner, 2026-12-02): everything doable in the same spot is listed
+do
+    local lines = {
+        "C Here|QID|1101|QO|1|T|Gnoll|M|40.0,60.0|Z|1429; Elwynn Forest|",
+        "C Overlap|QID|1102|QO|1|T|Boar|M|40.8,60.5|Z|1429; Elwynn Forest|",
+        "C Far away|QID|1103|QO|1|T|Murloc|M|70.0,60.0|Z|1429; Elwynn Forest|",
+        "C Finished|QID|1104|QO|1|T|Wolf|M|40.2,60.2|Z|1429; Elwynn Forest|",
+        "T Done quest|QID|1105|M|40.1,60.0|Z|1429; Elwynn Forest|",
+        "A New one|QID|1106|M|40.1,60.1|Z|1429; Elwynn Forest|",
+    }
+    local list = steps(lines)
+    local g = { id = "t:together", type = "Quests", name = "Together", steps = list }
+    for i, s in ipairs(list) do s.guide, s.key = g.id, "g" .. i end
+    G.registry[g.id] = g
+    P.guide, P.steps, P.baseSteps, P.cursor = g, list, list, nil
+    local names = { [1101] = "Gnoll", [1102] = "Boar", [1103] = "Murloc", [1104] = "Wolf", [1107] = "Kobold" }
+    local realObj, realLog = C_QuestLog.GetQuestObjectives, U.LogQuests
+    C_QuestLog.GetQuestObjectives = function(q)
+        local done = q == 1104
+        return names[q] and { { text = names[q] .. " slain: " .. (done and "5/5" or "1/5"), finished = done, numFulfilled = done and 5 or 1, numRequired = 5 } } or {}
+    end
+    U.LogQuests = function() return { 1101, 1102, 1103, 1104, 1105, 1107 } end
+    for _, q in ipairs({ 1101, 1102, 1103, 1104, 1107 }) do LOG[q] = "log" end
+    LOG[1105] = "complete"
+    local function texts()
+        local got = {}
+        for _, e in ipairs(P.FindTogether(list[1])) do got[#got + 1] = e.text end
+        return table.concat(got, " | ")
+    end
+    local got = texts()
+    t("batch steps: an overlapping objective is listed with its count", got:find("Boar slain: 1/5", 1, true), got)
+    t("batch steps: the current step is not repeated", not got:find("Gnoll", 1, true), got)
+    t("batch steps: a far area is left out", not got:find("Murloc", 1, true), got)
+    t("batch steps: a finished objective is left out", not got:find("Wolf", 1, true), got)
+    t("batch steps: a turn-in and an accept at the same camp", got:find("Turn in", 1, true) and got:find("Accept", 1, true), got)
+    -- a quest the guide has no area for, shown by the game's own marker
+    t("batch steps: no marker, not listed", not got:find("Kobold", 1, true), got)
+    C_QuestLog.GetQuestsOnMap = function() return { { questID = 1107, x = 0.401, y = 0.601 } } end
+    got = texts()
+    t("batch steps: the game's quest marker brings in a quest without guide points", got:find("Kobold slain", 1, true), got)
+    C_QuestLog.GetQuestsOnMap = nil
+    NS.db.profile.batchSteps = false
+    t("batch steps: unticked, nothing is listed", #P.FindTogether(list[1]) == 0)
+    NS.db.profile.batchSteps = nil
+    t("batch steps: on unless unticked", P.BatchStepsOn())
+    C_QuestLog.GetQuestObjectives, U.LogQuests = realObj, realLog
+    for q = 1101, 1107 do LOG[q] = nil end
+    G.registry[g.id] = nil
+end
 
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
