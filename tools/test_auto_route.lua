@@ -552,5 +552,27 @@ do
     t("no errors in today's cases", #errs == 0, errs[1])
 end
 
+-- Dungeons: a lead-up quest the dungeon's guide misses is collected from the quest data, chain and all
+do
+    for k in pairs(LOG) do LOG[k] = nil end
+    G.Register({ id = "t:leadq", name = "Lead-up quests", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 20, text = table.concat({
+        "A Root|QID|2001|M|41.0,60.0|Z|1429; Elwynn Forest|", "T Root|QID|2001|M|41.0,60.0|Z|1429; Elwynn Forest|",
+        "A Middle|QID|2002|PRE|2001|M|42.0,60.0|Z|1429; Elwynn Forest|", "T Middle|QID|2002|M|42.0,60.0|Z|1429; Elwynn Forest|",
+    }, "\n") })
+    G.Register({ id = "t:leaddungeon", name = "Lead-up Dungeon", type = "Dungeons", instance = "Dungeon", zone = 1429, minlevel = 1, maxlevel = 20, text = table.concat({
+        "A Needs Lead|QID|2003|PRE|2002|M|45.0,60.0|Z|1429; Elwynn Forest|",
+        "D Enter Lead|M|70.0,70.0|Z|1429; Elwynn Forest|",
+        "T Needs Lead|QID|2003|M|45.0,60.0|Z|1429; Elwynn Forest|",
+    }, "\n") })
+    A.Invalidate()
+    local du = A.DungeonUnits(G.registry["t:leaddungeon"])
+    local got = {}
+    for _, u in ipairs(du.gather) do got[u.q] = u.cat end
+    t("dungeon: missing lead-up quests are collected, whole chain", got[2001] == "Dungeons" and got[2002] == "Dungeons" and got[2003] == "Dungeons",
+        tostring(got[2001]) .. " " .. tostring(got[2002]))
+    local u = A.PickClosest(du.gather)
+    t("dungeon: the chain is taken from its start", u and u.q == 2001, u and u.q)
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
