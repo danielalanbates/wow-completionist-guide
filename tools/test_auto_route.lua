@@ -590,5 +590,36 @@ do
     LOG[3001] = nil
 end
 
+-- the kill symbol: what counts as a kill, and only when close
+do
+    for k in pairs(LOG) do LOG[k] = nil end
+    local real = C_QuestLog.GetQuestObjectives
+    local objs
+    C_QuestLog.GetQuestObjectives = function() return objs end
+    LOG[4001] = "log"
+    objs = { { type = "monster", text = "Boar slain: 0/5", finished = false } }
+    t("kill: a creature objective", P.IsKillStep({ action = "C", qid = { 4001 } }))
+    t("kill: a kill step", P.IsKillStep({ action = "K" }))
+    t("kill: not a turn-in or an accept", not P.IsKillStep({ action = "T", qid = { 4001 } }) and not P.IsKillStep({ action = "A", qid = { 4001 } }))
+    objs = { { type = "item", text = "Stalker Claws: 0/6", finished = false } }
+    t("kill: not loot of unknown origin", not P.IsKillStep({ action = "C", qid = { 4001 } }))
+    NS.ObjKill = { [4001] = "1" }
+    t("kill: loot that comes off a creature", P.IsKillStep({ action = "C", qid = { 4001 } }))
+    t("kill: never a thing picked up from an object", not P.IsKillStep({ action = "C", qid = { 4001 }, note = "(location: community quest database spawn of object 1)" }))
+    objs = { { type = "item", text = "Stalker Claws: 6/6", finished = true } }
+    t("kill: not once the objective is done", not P.IsKillStep({ action = "C", qid = { 4001 } }))
+    NS.ObjKill = nil
+    objs = { { type = "monster", text = "Boar slain: 0/5", finished = false } }
+    local function rec(x)
+        P.current = { action = "C", title = "Boars", qid = { 4001 }, coords = { { x = x, y = 0.60 } }, zone = 1429 }
+        NS.Router.Invalidate()
+        return NS.Router.Recommendation()
+    end
+    t("kill: bones when close", rec(0.401).kill == true)
+    t("kill: the arrow while still far", not rec(0.80).kill)
+    C_QuestLog.GetQuestObjectives = real
+    P.current = nil
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

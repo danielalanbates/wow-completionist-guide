@@ -549,6 +549,32 @@ function P.StepObjective(q, step)
     return objs and (objs[tonumber(step.qo) or 0] or (#objs == 1 and objs[1])) or nil
 end
 
+-- Is the step something to kill?  A kill step; or an objective the game types as a creature ("monster"); or loot that
+-- comes off a creature (NS.ObjKill from Data/ObjSpots_<flavor>.lua, or the step's own note).  UI/Arrow.lua shows
+-- crossed bones when such a step is close (owner, 2026-12-03).
+function P.IsKillStep(s)
+    if not s then return false end
+    local a = s.action
+    if a == "K" then return true end
+    if not (a == "C" or a == "l") then return false end
+    local note = s.note or ""
+    if note:find("spawn of object", 1, true) then return false end
+    local q = s.qid and s.qid[1]
+    if q and U.IsOnQuest(q) then
+        local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+        local mine = P.StepObjective(q, s)
+        local off = NS.ObjKill and NS.ObjKill[q]
+        for i, o in ipairs(ok and type(objs) == "table" and objs or {}) do
+            if not o.finished and (not mine or o.text == mine.text) then
+                if o.type == "monster" then return true end
+                if o.type == "item" and ((off and ("," .. off .. ","):find("," .. i .. ",", 1, true))
+                    or note:find("spawn of npc", 1, true)) then return true end
+            end
+        end
+    end
+    return note:find("slain", 1, true) ~= nil or (s.title or ""):find("^Kill ") ~= nil
+end
+
 function P.CheckStep(step)
     -- Profession steps finish on what the character can do, whatever their action letter (either tag is enough)
     if step.skill and P.SkillMet(step.skill) then return true end
