@@ -161,12 +161,27 @@ function QA.Window()
         if ok and pend then list = pend end
     end
     if not list then return nil end
+    local fresh = list ~= P.order       -- read straight from the pending steps, not Progress's own refresh
     local Sk = NS.Skip
     -- the Quests route is every quest worth doing, so any of them an NPC has is automated (owner, 2026-12-02); with
     -- one step loaded at a time, "the next steps" would leave the other quests of the same NPC waiting for a click
-    local w = { quests = {}, noAccept = {}, noTurnin = {}, guide = g, n = 0, fresh = list ~= P.order, any = g.auto == "Quests" }
+    local w = { quests = {}, noAccept = {}, noTurnin = {}, guide = g, n = 0, fresh = fresh, any = g.auto == "Quests" }
     local dg = dailyGuide(g)
+    -- follow-ups the NPC may already be offering: their prerequisite is taken but not yet turned in
+    if P.Pending and NS.Cond then
+        local r = prof() and prof().routing
+        NS.Cond.preOnLog = true
+        local ok, more = pcall(P.Pending, math.max(P.order and #P.order or 0, ((r and r.window) or 10) + 5))
+        NS.Cond.preOnLog = nil
+        if ok and more then
+            local have, all = {}, {}
+            for _, s in ipairs(list) do have[s] = true all[#all + 1] = s end
+            for _, s in ipairs(more) do if not have[s] and ACCEPT[s.action] then all[#all + 1] = s end end
+            list = all
+        end
+    end
     for _, s in ipairs(list) do
+        s = s.standsFor or s
         if s.qid then
             for _, q in ipairs(s.qid) do
                 if not (Sk and Sk.IsRemoved and Sk.IsRemoved(q)) then

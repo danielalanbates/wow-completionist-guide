@@ -262,6 +262,9 @@ mark:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("Mark target NPCs")
     GameTooltip:AddLine("Puts a raid symbol on the NPCs and creatures your step names, when their nameplate shows or you mouse over or target them.", 1, 1, 1, true)
+    if NS.Beacon and not NS.Beacon.CanMark() then
+        GameTooltip:AddLine("Not available here: this game version does not let add-ons place raid symbols. The marker over the nameplate still shows them.", 1, 0.8, 0.2, true)
+    end
     GameTooltip:Show()
 end)
 mark:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -305,7 +308,10 @@ function M.UpdateLevelControls()
     advanced:SetChecked(prefs.advanced and true or false)
     batch:SetChecked(NS.Auto and NS.Auto.BatchOn() or false)
     xpOnly:SetChecked((NS.Auto and NS.Auto.XPOnly()) and true or false)
-    mark:SetChecked((NS.Beacon and NS.Beacon.MarkingOn()) and true or false)
+    local canMark = NS.Beacon and NS.Beacon.CanMark() and true or false
+    mark:SetChecked(canMark and NS.Beacon.MarkingOn() or false)
+    if mark.SetEnabled then mark:SetEnabled(canMark) end
+    markLabel:SetText(canMark and "Mark target NPCs" or "|cff808080Mark NPCs (game blocks)|r")
     steps:SetChecked((NS.Progress and NS.Progress.BatchStepsOn and NS.Progress.BatchStepsOn()) and true or false)
     talk:SetChecked((NS.QuestAuto and NS.QuestAuto.DialogueOn and NS.QuestAuto.DialogueOn()) and true or false)
     if M.scroll then      -- the default list has one more row of tick boxes than the Advanced one

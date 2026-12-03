@@ -547,7 +547,26 @@ do
     UnitName = function() return "Somebody Else" end
     marks.target = nil
     assert(NS.Beacon.MarkUnit("target") == nil, "only the step's NPCs")
-    print("raid symbols OK: wanted units marked, others and raids left alone")
+    -- clients that block it are never asked (Retail 12.0+, WoW Forever)
+    UnitName = function() return "Guard Thomas" end
+    local build = GetBuildInfo
+    local n = #set
+    GetBuildInfo = function() return "x", "0", "2026", 120100 end
+    assert(not NS.Beacon.CanMark() and NS.Beacon.MarkUnit("target") == nil and #set == n, "Retail is never asked")
+    GetBuildInfo = build
+    NS.isForever = true
+    assert(NS.Beacon.MarkUnit("target") == nil and #set == n, "Forever is never asked")
+    NS.isForever = nil
+    -- a client that refuses names the call UNKNOWN(): once is enough
+    SetRaidTarget = function(u, i)
+        set[#set + 1] = u .. "=" .. i
+        for _, h in ipairs(NS.wowHandlers.ADDON_ACTION_FORBIDDEN) do h("ADDON_ACTION_FORBIDDEN", "CompletionRoute", "UNKNOWN()") end
+    end
+    guids.target, marks.target = "Creature-9", nil
+    local before = #set
+    assert(NS.Beacon.MarkUnit("target") == nil and #set == before + 1, "refused on the first try")
+    assert(NS.Beacon.MarkUnit("target") == nil and #set == before + 1, "and never tried again")
+    print("raid symbols OK: wanted units marked, others and raids left alone, blocked clients never asked")
     SetRaidTarget, GetRaidTargetIndex, UnitGUID, UnitIsPlayer, UnitIsDead, IsInRaid = nil, nil, nil, nil, nil, nil
     UnitExists = function(u) return u == "target" end
 end

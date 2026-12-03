@@ -197,6 +197,7 @@ end
 local function otherDid(u)
     local Acc = NS.Account
     if not (u.q and Acc and Acc.Enabled and Acc.OtherDidQuest) or not Acc.Enabled() then return false end
+    if U.IsOnQuest(u.q) then return false end     -- in this character's own log: not done for them
     return Acc.OtherDidQuest({ u.q }) and true or false
 end
 -- The loaded unit is finished although a step is left, because other characters did its quests (a batch: every
@@ -229,7 +230,7 @@ function A.UnitState(u)
         for _, b in ipairs(u.batch) do
             local st = A.UnitState(b)
             if st ~= "done" and st ~= "blocked" then
-                for _, s in ipairs(u.steps) do if not stepDone(s) and Cond.StepApplies(s) then return s end end
+                for _, s in ipairs(u.steps) do if not stepDone(s) and Cond.StepApplies(s) then return P.StandIn(s) end end
                 return st
             end
         end
@@ -247,7 +248,7 @@ function A.UnitState(u)
         if not stepDone(s) then
             left = true
             if not Cond.StepApplies(s) then return "blocked" end
-            return s
+            return P.StandIn(s)
         end
     end
     if not left then return "done" end

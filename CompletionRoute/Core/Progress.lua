@@ -349,13 +349,18 @@ function P.VisibleDone()
     return n
 end
 
+function P.OnOwnLog(step)
+    for _, q in ipairs(step.qid or {}) do if U.IsOnQuest(q) then return true end end
+    return false
+end
 function P.IsDone(step)
     local k = step.key
     if k == nil then return false end   -- not a parsed guide step
     if charReopened()[k] then return false end
     if charDone()[k] or charSkipped()[k] then return true end
-    -- opt-in: a step another character already finished counts as done for this one
-    if NS.Account and NS.Account.Enabled() and P.guide then
+    -- opt-in: a step another character already finished counts as done for this one - but never a step of a quest
+    -- sitting in this character's own log
+    if NS.Account and NS.Account.Enabled() and P.guide and not P.OnOwnLog(step) then
         if NS.Account.OtherDid(P.guide.id, k) then return true end
         -- quest IDs line up across guides; step keys only line up inside one guide
         if step.qid and NS.Account.OtherDidQuest(step.qid) then return true end
@@ -391,7 +396,8 @@ function P.Undo()
     -- update) is never reopened.
     local pos = {}
     for k, st in ipairs(P.steps or {}) do if st.key then pos[st.key] = k end end
-    local limit = P.current and pos[P.current.key] or math.huge
+    local cur = P.current and (P.current.standsFor or P.current)
+    local limit = cur and pos[cur.key] or math.huge
     local best, bestAt
     local function consider(key, below)
         local at = pos[key]
@@ -766,6 +772,88 @@ function P.ResolveAlts()
 end
 
 -- ---------------------------------------------------------------------------
+-- A turn-in is only a turn-in once the game says the quest is ready (owner, 2026-12-03: "it should be checking if my
+-- quest objectives are done").  About four quests in ten have no objective step in the data (accept and turn-in only),
+-- so with such a quest unfinished in the log the route sent the player to hand it in.  Until the client reports it
+-- complete, an objectives step stands in for the turn-in: the client's objective text and counts, and its own map
+-- marker when it has one (no made-up point otherwise).  It is never saved as done by itself; only Complete / the
+-- forward arrow mark it, which then shows the turn-in.
+-- ---------------------------------------------------------------------------
+local standIns = setmetatable({}, { __mode = "k" })
+-- the quest id of a turn-in step whose quest is in the log and not complete, else nil
+function P.NotReady(s)
+    local a = s.action
+    if not ((a == "T" or a == "t") and s.qid) then return nil end
+    local held
+    for _, q in ipairs(s.qid) do
+        if U.IsQuestComplete(q) then return nil end
+        if U.IsOnQuest(q) then
+            local idx, complete = U.QuestLogState(q)
+            if not idx or complete then return nil end
+            held = held or q
+        end
+    end
+    return held
+end
+-- where the game itself marks the quest: mapID, x, y (nil when it has no marker)
+local function questSpot(q, home)
+    if not C_QuestLog then return nil end
+    if C_QuestLog.GetQuestsOnMap then
+        local here = U.PlayerPos()
+        local maps = {}
+        if here then maps[#maps + 1] = here end
+        if home and home ~= here then maps[#maps + 1] = home end
+        for _, map in ipairs(maps) do
+            local ok, list = pcall(C_QuestLog.GetQuestsOnMap, map)
+            for _, e in ipairs(ok and type(list) == "table" and list or {}) do
+                if e.questID == q and e.x and e.y then return map, e.x, e.y end
+            end
+        end
+    end
+    if C_QuestLog.GetNextWaypoint then
+        local ok, map, x, y = pcall(C_QuestLog.GetNextWaypoint, q)
+        if ok and map and x and y then return map, x, y end
+    end
+    return nil
+end
+local function openObjectives(q)
+    local out = {}
+    local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+    for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do
+        if not o.finished then
+            local text = P.ObjectiveText(o)
+            if text then out[#out + 1] = text end
+        end
+    end
+    return table.concat(out, ", ")
+end
+-- `s` itself, or the objectives step that stands in for it while it is not ready
+function P.StandIn(s)
+    local q = P.NotReady(s)
+    if not q then return s end
+    local p = standIns[s]
+    if not p then
+        p = { action = "C", qid = { q }, standsFor = s, key = s.key and (s.key .. "#obj") or nil, guide = s.guide,
+            srcGuide = s.srcGuide, index = s.index, faction = s.faction, class = s.class, race = s.race }
+        standIns[s] = p
+    end
+    if p.key and P.IsDone(p) then return s end      -- the player pressed past it
+    local quest = U.QuestTitle(q) or G.StepTitle(s)
+    local todo = openObjectives(q)
+    p.title = todo ~= "" and todo or ("Finish " .. quest)
+    p.note = "Finish " .. quest .. " before turning it in."
+    local map, x, y = questSpot(q, s.zone)
+    local c = p.coords and p.coords[1]
+    if p.zone ~= map or (map and (not c or c.x ~= x or c.y ~= y)) then
+        p.coords = map and { { x = x, y = y } } or nil
+        p.zone, p.zoneName = map, map and U.MapName(map) or nil
+        p._wx, p._wy, p._winst, p._zwx, p._zwy, p._zwinst, p._locSource, p._entrance, p._aw = nil
+        if NS.StepOrder and NS.StepOrder.Reset then NS.StepOrder.Reset() end   -- kept travel costs moved with it
+    end
+    return p
+end
+
+-- ---------------------------------------------------------------------------
 -- Ordering / current step
 -- ---------------------------------------------------------------------------
 -- pending = applicable, not done steps in guide order
@@ -780,9 +868,17 @@ function P.Pending(limit)
     local i = P.cursor or 1
     while i <= #P.steps and P.IsDone(P.steps[i]) do i = i + 1 end
     P.cursor = i
+    local working = {}      -- quests with an objective step already in the list
     for k = i, #P.steps do
         local s = P.steps[k]
         if not P.IsDone(s) and Cond.StepApplies(s) then
+            local a = s.action
+            if a == "T" or a == "t" then
+                local q = P.NotReady(s)
+                if q and not working[q] then s = P.StandIn(s) end
+            elseif s.qid and a ~= "A" and a ~= "a" and a ~= "!" then
+                for _, q in ipairs(s.qid) do working[q] = true end
+            end
             out[#out + 1] = s
             if limit and #out >= limit then break end
         end
@@ -1237,6 +1333,11 @@ function P.FindTogether(cur)
     local curQ = cur.qid and cur.qid[1]
     if curQ then
         local o = OBJECTIVE[cur.action] and P.StepObjective(curQ, cur)
+        -- a stand-in with several objectives: the line on screen takes the first open one, the rest are listed below
+        if cur.standsFor and not o and OBJECTIVE[cur.action] then
+            local ok, objs = pcall(C_QuestLog.GetQuestObjectives, curQ)
+            for _, x in ipairs(ok and type(objs) == "table" and objs or {}) do if not x.finished then o = x break end end
+        end
         seen[curQ .. ":" .. (o and tostring(o.text) or (OBJECTIVE[cur.action] and tostring(cur.target or cur.qo) or cur.action))] = true
     end
     local circles = clientYards(at)
@@ -1268,7 +1369,8 @@ function P.FindTogether(cur)
                 end
             end
             -- a quest the guide has no area for: the game's own marker says it is here
-            if not listed and not complete and circle and circle <= P.TOGETHER_YARDS and q ~= curQ then
+            local standing = q == curQ and cur.standsFor ~= nil
+            if standing or (not listed and not complete and circle and circle <= P.TOGETHER_YARDS and q ~= curQ) then
                 local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
                 for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do
                     local text, name = P.ObjectiveText(o)
