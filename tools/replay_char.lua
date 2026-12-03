@@ -57,6 +57,9 @@ C_QuestLog.GetQuestObjectives = function(q)
     return { { finished = done, numFulfilled = done and 1 or 0, numRequired = 1 } }
 end
 C_QuestLog.GetTitleForQuestID = function() return nil end
+local function logList() local o = {} for q in pairs(LOG) do o[#o + 1] = q end table.sort(o) return o end
+C_QuestLog.GetNumQuestLogEntries = function() return #logList() end
+C_QuestLog.GetInfo = function(i) local q = logList()[i] return q and { questID = q, isHeader = false, isHidden = false } end
 
 PLAYER = { map = O.map, x = O.x / 100, y = O.y / 100 }
 PLAYER.wx, PLAYER.wy, PLAYER.inst = z2w(PLAYER.x, PLAYER.y, PLAYER.map)

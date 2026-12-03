@@ -238,6 +238,7 @@ function A.UnitState(u)
     end
     if u.item and (u.ckind and A.ATTOwned(u) or U.ItemCount(u.item) > 0) then return "done" end
     if u.q and U.IsQuestComplete(u.q) then return "done" end
+    if u.logOnly and not U.IsOnQuest(u.q) then return "blocked" end
     if otherDid(u) then return "done", true end
     if NS.Skip and u.q and NS.Skip.IsRemoved(u.q) then return "done" end
     local mark = doneSet(u.cat)[u.key]
@@ -700,6 +701,54 @@ function A.MakeBatch(units, first, firstStep)
 end
 
 -- ---------------------------------------------------------------------------
+-- Quests in the log that no guide has
+-- ---------------------------------------------------------------------------
+-- New quests of a game version have no wiki page (owner, 2026-12-03: "it doesn't seem to know where Kyle is", Forever
+-- quest 99411).  While such a quest is in the log it is routed from NS.ExtraQuests (Data/ObjSpots_<flavor>.lua): its
+-- objective and its turn-in; the get-then-use halves (Core/Progress.lua P.Part) and the kill symbol apply as usual.
+-- The game names it: "Quest <id>" titles show the live quest name.
+local LOG_GUIDE = { id = "log", name = "Quest log", type = "Quests" }
+local logSeen = setmetatable({}, { __mode = "k" })      -- pool -> { [quest] = true }
+local function logUnit(q)
+    local row = NS.ExtraQuests and NS.ExtraQuests[q]
+    if not row then return nil end
+    local om, ox, oy, em, ex, ey = row:match("^(%d+),([%d%.]+),([%d%.]+),(%d+),([%d%.]+),([%d%.]+)$")
+    if not om then return nil end
+    local steps = {}
+    local function add(action, map, x, y)
+        local line = ("%s Quest %d|QID|%d|ACTIVE|%d|"):format(action, q, q, q)      -- only while in the log
+        if tonumber(map) > 0 then line = line .. ("M|%s,%s|Z|%s|"):format(x, y, map) end
+        local s = G.ParseLine(line, #steps + 1)
+        if s then
+            if tonumber(map) == 0 then s.coords, s.zone = nil, nil end
+            s.key, s.index, s.guide = "log" .. q .. ":" .. action, #steps + 1, LOG_GUIDE.id
+            steps[#steps + 1] = s
+        end
+    end
+    add("C", om, ox, oy)
+    add("T", em, ex, ey)
+    if NS.Community then NS.Community.Apply(steps) end
+    return { key = "q" .. q, cat = "Quests", q = q, steps = steps, guide = LOG_GUIDE, pre = {}, logOnly = true }
+end
+-- add units for such quests to the pool (once each); returns the pool
+function A.AddLogQuests(pool)
+    if not NS.ExtraQuests then return pool end
+    local seen = logSeen[pool]
+    if not seen then
+        seen = {}
+        for _, u in ipairs(pool) do if u.q then seen[u.q] = true end end
+        logSeen[pool] = seen
+    end
+    for _, q in ipairs(U.LogQuests()) do
+        if not seen[q] then
+            local u = logUnit(q)
+            if u then seen[q] = true pool[#pool + 1] = u end
+        end
+    end
+    return pool
+end
+
+-- ---------------------------------------------------------------------------
 -- Ready turn-ins first
 -- ---------------------------------------------------------------------------
 -- Owner, 2026-12-03: after one turn-in the route went on to a kill quest with more quests waiting to be handed in.
@@ -711,7 +760,7 @@ local unitIndex = setmetatable({}, { __mode = "k" })     -- pool -> { [quest] = 
 local handIns = {}                                        -- [quest] = { from = source step or false, step = our copy }
 
 local function turnInStep(g, q)
-    local pool = A.Pool("Quests")
+    local pool = A.AddLogQuests(A.Pool("Quests"))
     local idx = unitIndex[pool]
     if not idx then
         idx = {}
@@ -719,6 +768,7 @@ local function turnInStep(g, q)
         unitIndex[pool] = idx
     end
     local from
+    if not idx[q] then for _, u in ipairs(pool) do if u.q == q then idx[q] = u break end end end
     for _, s in ipairs(idx[q] and idx[q].steps or {}) do
         if TURNIN[s.action] and Cond.StepApplies(s) then from = s break end
     end
@@ -885,6 +935,7 @@ function A.Advance()
         elseif cat == "Professions" then u, s = nextProfession()
         else
             local pool = A.Pool(cat)
+            if cat == "Quests" then pool = A.AddLogQuests(pool) end
             if cat == "Items" then u, s, secs, counts = A.PickClosestItems(pool)
             else u, s, secs, counts = A.PickClosest(pool) end
             if u and cat ~= "Items" and A.BatchOn() then u = A.MakeBatch(pool, u, s) end

@@ -715,5 +715,40 @@ do
     LOG[746] = nil
 end
 
+-- Owner, 2026-12-03: "it doesn't seem to know where Kyle is" - a quest no guide has, in the log
+do
+    for k in pairs(LOG) do LOG[k] = nil end
+    LEVEL = 10 BAGS = {}
+    NS.db.char = {}
+    NS.Account.me.stepDone, NS.Account.me.stepSkipped, NS.Account.me.stepMeta = {}, {}, {}
+    NS.db.char.done, NS.db.char.skipped = NS.Account.me.done, NS.Account.me.skipped
+    local keep = {}
+    for _, id in ipairs(G.list) do keep[#keep + 1] = id end
+    for i = #G.list, 1, -1 do table.remove(G.list, i) end
+    A.Invalidate()
+    local logq, realName = U.LogQuests, C_Item.GetItemNameByID
+    U.LogQuests = function() local o = {} for q in pairs(LOG) do o[#o + 1] = q end return o end
+    C_Item.GetItemNameByID = function(id) return id == 287505 and "Tender Strider Meat" or ("item " .. id) end
+    NS.ExtraQuests = { [99411] = "1429,46.3,62.3,1429,47.3,57.6" }
+    NS.QuestParts = { [99411] = "287505,1,1429,30.0,40.0,1429,46.3,62.3" }
+    LOG[99411] = "log"
+    A.Start("quests")
+    local s = P.current
+    t("log quest: a quest no guide has is routed", s and s.qid and s.qid[1] == 99411, s and s.title)
+    t("log quest: first get the meat", s and s.title:find("^Get Tender Strider Meat") ~= nil and math.abs(s.coords[1].x - 0.30) < 1e-9, s and s.title)
+    BAGS[287505] = 1 P.Refresh()
+    s = P.current
+    t("log quest: then use it where Kyle is", s and s.title:find("^Use Tender Strider Meat") ~= nil and math.abs(s.coords[1].x - 0.463) < 1e-9 and s.item == 287505, s and s.title)
+    LOG[99411] = "complete" BAGS[287505] = 0 P.Refresh()
+    s = P.current
+    t("log quest: then hand it in", s and s.action == "T" and math.abs(s.coords[1].x - 0.473) < 1e-9, s and (s.action .. " " .. s.title))
+    LOG[99411] = nil P.Refresh()
+    t("log quest: gone from the log, it is not offered as new", not (P.current and P.current.qid and P.current.qid[1] == 99411), P.current and P.current.title)
+    NS.ExtraQuests, NS.QuestParts, U.LogQuests, C_Item.GetItemNameByID = nil, nil, logq, realName
+    for i, id in ipairs(keep) do G.list[i] = id end
+    A.Invalidate()
+    t("log quest: no errors", #errs == 0, errs[1])
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
