@@ -22,7 +22,7 @@
 --
 -- Mechanism: one synthetic route per category ("auto:<cat>", in G.registry but not in G.list, so the advanced list never
 -- shows it) whose steps are the steps of ONE unit.  When the unit has nothing left, Progress.Refresh calls A.Advance,
--- which picks the next unit and swaps the steps in.  Closest = Router.TravelSecondsFromPlayer (TravelGraph: walking,
+-- which picks the next unit and swaps the steps in.  Closest = Router.TravelSecondsFromPlayer without hearthstone or teleports (TravelGraph: walking,
 -- flight paths, portals) to the unit's next step, after a straight-line shortlist.  Gating: faction / class / race /
 -- profession / level and prerequisites through Cond.StepApplies (a quest is never offered before its prerequisite);
 -- a quest already in the log and the follow-up of the quest just finished are preferred when close.
@@ -368,7 +368,7 @@ function A.PickClosest(units, opts)
     for i = 1, math.min(#far, #short >= A.SHORTLIST and A.OTHER_INST or (A.SHORTLIST - #short + A.OTHER_INST)) do short[#short + 1] = far[i] end
     local best, bestScore, bestSecs
     for _, e in ipairs(short) do
-        local ok, secs = pcall(NS.Router.TravelSecondsFromPlayer, e.s)
+        local ok, secs = pcall(NS.Router.TravelSecondsFromPlayer, e.s, nil, true)
         if not (ok and secs) then secs = e.d and (e.d / 7) or 1e6 end
         local score = secs - e.bonus
         if not bestScore or score < bestScore then best, bestScore, bestSecs = e, score, secs end
@@ -414,7 +414,7 @@ function A.PickClosestItems(units)
         if #short > 0 then
             local pick, bestScore, bestSecs
             for _, e in ipairs(short) do
-                local ok, secs = pcall(NS.Router.TravelSecondsFromPlayer, e.s)
+                local ok, secs = pcall(NS.Router.TravelSecondsFromPlayer, e.s, nil, true)
                 if not (ok and secs) then secs = e.d / 7 end
                 if not bestScore or secs < bestScore then pick, bestScore, bestSecs = e, secs, secs end
             end
@@ -442,7 +442,7 @@ local function guideStartStep(g)
 end
 local function travelTo(s)
     if not s then return nil end
-    local ok, v = pcall(NS.Router.TravelSecondsFromPlayer, s)
+    local ok, v = pcall(NS.Router.TravelSecondsFromPlayer, s, nil, true)
     return ok and v or nil
 end
 
@@ -852,7 +852,7 @@ end
 -- stand still or fight, and the pool is searched again at most every REPICK_SECONDS.
 A.GRAB_YARDS = 150        -- a quest giver this close is "here"
 A.GRAB_MAX = 12
-A.REPICK_MOVED, A.REPICK_SECONDS, A.REPICK_KEEP = 250, 20, 150
+A.REPICK_MOVED, A.REPICK_SECONDS, A.REPICK_KEEP = 60, 10, 150
 local CELL_YARDS = 200
 local grids = setmetatable({}, { __mode = "k" })          -- pool -> { [cell] = { { u, s, wx, wy }, ... } }
 local grabbed = setmetatable({}, { __mode = "k" })        -- source step -> our copy
@@ -965,6 +965,7 @@ function A.Follow(now)
     local at = A.pickedAt
     local away = at and (at.inst ~= inst or (at.x - wx) ^ 2 + (at.y - wy) ^ 2 >= A.REPICK_MOVED ^ 2)
     if not (away or A.logChanged) or now - (A.lastRepick or -1e9) < A.REPICK_SECONDS then return false end
+    -- (the owner, 2026-12-03: standing on one quest's spot, sent 1.2k yd elsewhere)
     local cur = yardsTo(P.current)
     if cur and cur <= A.REPICK_KEEP then return false end
     A.lastRepick = now

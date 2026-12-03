@@ -124,7 +124,9 @@ function R.TravelSeconds(a, b, tick)
 end
 local EXIT_INSTANCE_SECONDS = 30
 R.EXIT_INSTANCE_SECONDS = EXIT_INSTANCE_SECONDS   -- Routing/Replan.lua prices the leg from the player the same way
-function R.TravelSecondsFromPlayer(b, tick)
+-- walkOnly: no hearthstone and no teleports (choosing what is closest must not count on spending them: a home in the
+-- last town made everything there look seconds away, 2026-12-03)
+function R.TravelSecondsFromPlayer(b, tick, walkOnly)
     local map, x, y, inst, wx, wy = U.PlayerPos()
     local bx, by, bi = R.StepWorld(b)
     if not wx or not bx then return nil end
@@ -143,7 +145,9 @@ function R.TravelSecondsFromPlayer(b, tick)
         local d = math.sqrt((wx - bx) ^ 2 + (wy - by) ^ 2)
         if d < WALK_ONLY_BELOW then return d * shortFactor() / speed end
     end
-    local p = TG.FindPath(wx, wy, inst, bx, by, bi, { speed = speed, tick = tick })
+    local opts = { speed = speed, tick = tick }
+    if walkOnly then opts.hearth = false end        -- (hearth = false also leaves teleports out: TravelGraph)
+    local p = TG.FindPath(wx, wy, inst, bx, by, bi, opts)
     return p and p.cost or nil
 end
 
