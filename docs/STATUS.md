@@ -1,5 +1,9 @@
 # Status / handoff (2026-11-25: pre-4.0.3 history fetch complete, Cataclysm beta rule, regen + rebake)
 
+## 2026-12-03: prerequisites need the turn-in; unfinished quests show objectives
+
+See the 2026-12-03 note in `docs/HANDOFF.md` and the rows in `docs/PROGRESS.sql`. Nothing confirmed in game.
+
 
 
 

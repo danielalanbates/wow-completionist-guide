@@ -1,0 +1,36 @@
+-- Completionist's Guide :: docs/PROGRESS.sql
+-- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.  https://batesai.org  help@batesai.org
+-- The chart of what has been checked and how it came out, in plain SQL so it travels with the repository.
+-- Read it:  sqlite3 /tmp/progress.db < docs/PROGRESS.sql && sqlite3 /tmp/progress.db 'select * from open_issues'
+-- Append rows; never rewrite history.  The large per-value chart (verification.sqlite) stays local and in Drive.
+BEGIN;
+CREATE TABLE IF NOT EXISTS runs(day TEXT, check_name TEXT, game TEXT, result TEXT, detail TEXT);
+CREATE TABLE IF NOT EXISTS issues(opened TEXT, title TEXT, status TEXT, detail TEXT);
+CREATE VIEW IF NOT EXISTS open_issues AS SELECT * FROM issues WHERE status <> 'fixed';
+
+-- 2026-12-03: owner beta report (WoW Forever, offered a quest that was not available)
+INSERT INTO runs VALUES
+ ('2026-12-03','replay_char: owner login before the fix','forever','reproduced','first step was Accept Thunderhorn Totem (needs 754)'),
+ ('2026-12-03','replay_char: owner login after the fix','forever','pass','first step is an objective of a quest in the log'),
+ ('2026-12-03','test_auto_route','all','pass','113 checks'),
+ ('2026-12-03','test_quest_auto','all','pass','1272 checks'),
+ ('2026-12-03','test_flow + test_level_list','all','pass','stale expectations updated to current owner rules'),
+ ('2026-12-03','vplayer --category Quests, 250 units, both factions','forever','pass','0 stalls, 0 errors'),
+ ('2026-12-03','vplayer --category Dungeons, both factions','forever','pass','0 stalls, 0 errors'),
+ ('2026-12-03','gen_obj_spots: quests without objective step / placed','era','done','1359 / 68 (the rest have no objective targets)'),
+ ('2026-12-03','gen_obj_spots: quests without objective step / placed','tbc','done','1860 / 102'),
+ ('2026-12-03','gen_obj_spots: quests without objective step / placed','mop','done','2566 / 83'),
+ ('2026-12-03','gen_obj_spots: quests without objective step / placed','forever','done','1481 / 70'),
+ ('2026-12-03','in game','all','not run','nothing here has been confirmed in a client');
+
+INSERT INTO issues VALUES
+ ('2026-12-03','Follow-up offered while its prerequisite was only in the quest log','fixed','Core/Conditions.lua'),
+ ('2026-12-03','Unfinished quest with no objective data offered for turn-in','fixed','Core/Progress.lua P.StandIn'),
+ ('2026-12-03','Blocked SetRaidTarget on Forever / Retail 12.0+','fixed','symbols cannot be placed there at all; nameplate marker remains'),
+ ('2026-12-03','Wiki data cannot be regenerated: Google Drive refused reads of tools/wiki caches','open','blocks test_subzones, test_completion, test_progress_keys, test_wiki'),
+ ('2026-12-03','test_dungeons: retail Hellfire Citadel / Operation: Floodgate routes','open','data'),
+ ('2026-12-03','test_professions needs tools/db2/<game>/SkillLineAbility.csv','open','input file only in Drive'),
+ ('2026-12-03','test_package --allow-checkout-links case fails','open','present before today'),
+ ('2026-12-03','test_cost_parity: 1 retail guide outside 2 percent; test_contribute garbage budget','open','present before today'),
+ ('2026-12-02','Arrow shows the distance to the next road bend, not to the target','open','owner asked, no decision');
+COMMIT;
