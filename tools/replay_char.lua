@@ -28,6 +28,7 @@ while i <= #arg do
     elseif a == "--charsv" then O.charsv = v i = i + 1
     elseif a == "--name" then O.name = v i = i + 1
     elseif a == "--surname" then O.surname = v i = i + 1
+    elseif a == "--have" then O.have = {} for id in v:gmatch("%d+") do O.have[tonumber(id)] = true end i = i + 1
     elseif a == "--spec" then for k, x in pairs(dofile(v)) do O[k] = x end i = i + 1
     else error("replay_char: unknown argument " .. a) end
     i = i + 1
@@ -64,6 +65,11 @@ C_QuestLog.GetInfo = function(i) local q = logList()[i] return q and { questID =
 
 PLAYER = { map = O.map, x = O.x / 100, y = O.y / 100 }
 PLAYER.wx, PLAYER.wy, PLAYER.inst = z2w(PLAYER.x, PLAYER.y, PLAYER.map)
+
+if O.have then
+    local count = C_Item.GetItemCount
+    C_Item.GetItemCount = function(id) return O.have[id] and 1 or count(id) end
+end
 
 local ADDON, NS = "CompletionRoute", {}
 local toc = assert(io.open("CompletionRoute/CompletionRoute_Forever.toc"))
