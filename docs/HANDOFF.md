@@ -1,5 +1,16 @@
 # Handoff for the next AI (written 2026-11-10, 16:30 Pacific)
 
+**2026-12-02 (beta session, owner playing Forever):** branch `lag-ui-trade-gating` (PR #51, stacked on #50), installed in
+all five clients. (1) Lag root cause: `routing.recordRoads` points became graph nodes (2,830 points: 55 ms / 27 MB per
+search, 2 GB to start the Quests route); learned paths are now off (`routing.learnRoads`). (2) Category routes except
+Dungeons take one step at a time (`StepOrder.Nearest`); the auto-complete look-ahead must stay >= what it picks from.
+(3) `A.Offer`: XP-only (default on), level +3 cap, no holiday quests; trade quests gated (`C.TradeMatch`); data
+`Data/QuestReq_<fl>.lua` from `tools/gen_quest_req.py` (rows from extract_questie.lua / extract_att.lua `req`, `lvl`;
+gitignored, copied by hand into clients). NOT regenerated: the community-database points were extracted without the
+profession constants, so some corrections were lost there too (re-run fetch_questie.sh). New TOC file: the client must be
+restarted, not just /reload. Nothing verified in game. (4) The Mac's disk hit 0 twice: iCloud CloudKit cache runaway
+(`rm -rf ~/Library/Caches/CloudKit/com.apple.bird/*/MMCS/*; killall bird cloudd`). Older failures still open:
+test_flow (2), test_progress_keys (mop data), test_subzones, test_level_list (2), test_package, test_contribute (gc).
 Read this first, then `docs/STATUS.md` (newest section on top), `docs/IDEAS.md` and `docs/FINISH_PLAN.md`.
 
 **2026-11-29:** emu-audit-all (PR #49) fafb327 + ee29755, installed in all 5 clients from the Drive canonical folder (`Code/Completionist's Guide`, which holds the generated data incl. Data/ATTItems_*.lua). (1) Core/External.lua imports AllTheThings + DataStore quest history into `NS.db.global.external` (separate from our own `chars`); the wider scopes and the Quests auto-route count it; `/cr quests`, `/cr import [clear]`. (2) AutoRoute skips quests other characters in scope did without recording them done. (3) Forever key is now `Name Surname-Realm`: the old `Solcus-` record was shared by ~10 Forever characters (realm name empty), now marked shared. **Gotchas:** `wt-emu`'s working tree is stale (older than its own HEAD; do `git reset --hard origin/emu-audit-all` there before using it), git inside Drive is very slow - commit from a temp clone, then copy tracked files into the canonical folder and run its tools/install.sh. Branch `items-batch` has a superseded copy of the importer (5b5da51); ignore it.
