@@ -566,14 +566,20 @@ function A.MakeBatch(units, first, firstStep)
     local pzone = U.PlayerPos()
     local zones = { [firstStep.zone or -1] = true }
     if pzone then zones[pzone] = true end
-    local members = { first }
-    for _, u in ipairs(units) do
-        if #members >= A.BATCH_MAX then break end
+    -- the nearest ones to the player, not the first ones in data order
+    local _, _, _, pinst, pwx, pwy = U.PlayerPos()
+    local open = {}
+    for n, u in ipairs(units) do
         if u ~= first and not u.dead and not u.batch then
             local st = A.UnitState(u)
-            if type(st) == "table" and st.zone and zones[st.zone] then members[#members + 1] = u end
+            if type(st) == "table" and st.zone and zones[st.zone] then
+                open[#open + 1] = { u = u, d = lineYards(st, pinst, pwx, pwy) or 1e9, n = n }
+            end
         end
     end
+    table.sort(open, function(a, b) if a.d ~= b.d then return a.d < b.d end return a.n < b.n end)
+    local members = { first }
+    for i = 1, math.min(#open, A.BATCH_MAX - 1) do members[#members + 1] = open[i].u end
     if #members == 1 then return first end
     local steps = {}
     for _, u in ipairs(members) do for _, s in ipairs(u.steps) do steps[#steps + 1] = { s = s, ph = PHASE[s.action] or 2, n = #steps } end end
