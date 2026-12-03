@@ -98,6 +98,18 @@ local function hasOwnQuest(qids)
     return false
 end
 
+-- Optional lead-ins and either-or quests (Data/QuestReq_<flavor>.lua NS.QuestGone, "id,id"): the giver stops offering
+-- a quest once one of these is in the log or done (owner, 2026-12-03: sent to The Hunter's Path after Taming the Beast).
+function C.Gone(qid)
+    local list = NS.QuestGone and qid and NS.QuestGone[qid]
+    if not list or U.IsOnQuest(qid) or U.IsQuestComplete(qid) then return false end
+    for other in list:gmatch("%d+") do
+        other = tonumber(other)
+        if U.IsOnQuest(other) or U.IsQuestComplete(other) then return true end
+    end
+    return false
+end
+
 -- Whether a step should be shown at all for this character
 -- `atLevel` asks the question for another level (Core/Progress.lua: would this step open at its level gate?)
 function C.StepApplies(step, atLevel)
@@ -106,6 +118,12 @@ function C.StepApplies(step, atLevel)
     if step.faction and not C.FactionMatch(step.faction) then return false end
     if step.prof and not C.ProfMatch(step.prof) then return false end
     if NS.QuestReq and step.qid and not C.TradeMatch(step.qid[1]) then return false end
+    -- one guide line may name several versions of a quest: it goes only when all of them are closed
+    if NS.QuestGone and step.qid and step.action ~= "L" then
+        local open = false
+        for _, q in ipairs(step.qid) do if not C.Gone(q) then open = true break end end
+        if not open then return false end
+    end
     if step.minlevel and (atLevel or U.PlayerLevel()) < step.minlevel and step.action ~= "L" then return false end
     -- PRE: prerequisite quest(s) must be turned in.  A ";" list is an OR set (any one of them opens the quest, the wiki's `previous`
     -- links); a "&" list needs all of them.  Requiring all of an OR set hid steps the player could actually take.

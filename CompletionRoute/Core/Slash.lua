@@ -111,11 +111,6 @@ SlashCmdList.COMPLETIONROUTE = function(msg)
     elseif cmd == "sweep" then NS.RunRouteSweep(rest)
     elseif cmd == "verifyall" then
         NS.RunVerifyAll()
-    elseif cmd == "autoverify" then
-        -- a developer run: the flag counts only together with devRun (Core/Init.lua)
-        local on = not CompletionRouteDB.autoVerifyAll
-        CompletionRouteDB.autoVerifyAll, CompletionRouteDB.devRun = on or nil, on or nil
-        NS:Print("Run verifyall automatically at next login: " .. tostring(on))
     elseif cmd == "import" then
         if rest and rest:lower():match("clear") then NS.External.Clear() NS:Print("Imported characters cleared (your own records are untouched).")
         else
@@ -313,7 +308,7 @@ SlashCmdList.COMPLETIONROUTE = function(msg)
             else NS:Print("-> " .. dest[1] .. ": zone not resolvable on this client") end
         end
     else
-        NS:Print("Commands: show | guides | list [level] [category] | batch [on|off] | equip [on|off|why] | prof | load <name> | next (mark the step done) | suggest | skip [questID] | skipstep | unskip <questID|all> | skipped | auto [accept|turnin|off] | undo | reset | marks | switch | scan | arrow | beacon | icon | demo | why | quest <id> | chars | accountwide | scope <char|server|gametype|all> | forget <char> | options | route | order | taxi | teleports | hearth | farm | log | bug [note] | contribute [on|off|export|clear] | stats | verify | verifyfeatures | verifyall | sweep [zone] | autoverify | test | debug")
+        NS:Print("Commands: show | guides | list [level] [category] | batch [on|off] | equip [on|off|why] | prof | load <name> | next (mark the step done) | suggest | skip [questID] | skipstep | unskip <questID|all> | skipped | auto [accept|turnin|off] | undo | reset | marks | switch | scan | arrow | beacon | icon | demo | why | quest <id> | chars | accountwide | scope <char|server|gametype|all> | forget <char> | options | route | order | taxi | teleports | hearth | farm | log | bug [note] | contribute [on|off|export|clear] | stats | verify | verifyfeatures | verifyall | sweep [zone] | test | debug")
     end
 end
 
@@ -360,9 +355,6 @@ end
 -- ---------------------------------------------------------------------------
 -- Bulk verifier: parse + fully load EVERY registered guide (all factions), chunked across frames.
 -- Results land in CompletionRouteDB.verifyAll for tools/collect_verify.py.
--- Callable without typing in the client: set CompletionRouteDB.autoVerifyAll = true in the
--- SavedVariables file before launching (see tools/queue_verify.py) - typing long slash commands
--- through synthetic keystrokes is unreliable, this pathway is not.
 function NS.RunVerifyAll(onDone, resume)
     local G = NS.Guide
     -- one bulk run at a time: two of them loading guides in turn would end each other's scratch store (Core/Account.lua)

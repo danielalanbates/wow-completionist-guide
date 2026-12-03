@@ -711,7 +711,7 @@ do
     end
 
     -- 4e) Login.  Keys of a developer verification run left in the saved variables (autoVerifyAll, autoSweep,
-    --     autoQuitAfter: tools/queue_verify.py) start nothing without devRun; the login self-test leaves the progress
+    --     autoQuitAfter) are removed and start nothing; the login self-test leaves the progress
     --     scope alone and prints nothing.
     do
         local function session(db, scope)
@@ -748,7 +748,7 @@ do
         for _, k in ipairs({ "autoVerifyAll", "autoSweep", "autoQuitAfter", "autoDemo", "autoFarmTest", "autoVerifyQuit", "devRun" }) do
             if CompletionRouteDB[k] ~= nil then left[#left + 1] = k end
         end
-        t("keys of an old verification run in the saved variables are dropped at load (no devRun with them)", #left == 0 and NS.devRun == false, table.concat(left, " "))
+        t("keys of an old verification run in the saved variables are dropped at load", #left == 0, table.concat(left, " "))
         local swept = false
         for _, line in ipairs(NS.printed) do if line:find("^verifyall") or line:find("^sweep") or line:find("verification") then swept = true end end
         t("...and 60 s into the login no sweep has started: no new result table, no scratch store, no chat line, no quit button",
@@ -761,13 +761,6 @@ do
         local said = false
         for _, line in ipairs(NS.printed) do if line:find("feature verify", 1, true) then said = true end end
         t("the login self-test ran and printed nothing", CompletionRouteDB.featureVerify ~= nil and not said)
-        -- a developer run: the same keys with devRun
-        local dev = roundTrip(afterDB)
-        dev.devRun, dev.autoSweep = true, true
-        local NSd = session(dev)
-        t("with devRun the armed sweep starts, and devRun is used up", NSd.devRun == true and CompletionRouteDB.devRun == nil and CompletionRouteDB.autoSweep == nil
-            and CompletionRouteDB.routeSweep ~= nil and NSd.bulkRun == "sweep")
-        NSd.Account.EndScratch(true)
         -- the progress scope across a login (the self-test used to flip the saved accountWide flag: "This server" and
         -- "This game type" became "All characters" 30 s after every login)
         for _, sc in ipairs({ "char", "realm", "flavor", "account" }) do
