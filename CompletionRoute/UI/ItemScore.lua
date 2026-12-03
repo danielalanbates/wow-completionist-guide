@@ -301,38 +301,53 @@ local function bagItem(bag, slot)
     return link, bound
 end
 
--- which slot `it` would improve, and by how much (item levels); nil when the rules do not let it be worn
+-- which slot `it` would improve: slot, gain, worn item level;  or nil, why not.  Item levels first; WoW Forever's are
+-- small and often equal, so at the same level the better gear score (class stat weights, armor, weapon damage) counts.
+AE.BETTER_SCORE = 1.05
 function AE.Upgrade(it, bound)
-    if not it or (it.minLevel or 0) > (UnitLevel("player") or 1) then return nil end
+    if not it then return nil, "item data not loaded yet" end
+    local level = UnitLevel("player") or 1
+    if (it.minLevel or 0) > level then return nil, ("needs level %d"):format(it.minLevel) end
     -- bind on equip (2), on use (3), quest (4): only when it is already bound to the character
-    if not bound and (it.bind == 2 or it.bind == 3) then return nil end
-    if it.bind == 4 then return nil end
+    if not bound and (it.bind == 2 or it.bind == 3) then return nil, "equipping would bind it to you" end
+    if it.bind == 4 then return nil, "a quest item" end
     local loc = it.loc
     local targets, sameKind
     if ARMOR_SLOT[loc] then
-        if it.class ~= 4 or it.sub ~= AE.ArmorType() then return nil end
+        if it.class ~= 4 or it.sub ~= AE.ArmorType() then return nil, "not your armor type" end
         targets = { ARMOR_SLOT[loc] }
     elseif ANY_SLOT[loc] then
         targets = ANY_SLOT[loc]
     elseif HAND_SLOT[loc] then
         targets, sameKind = HAND_SLOT[loc], true
+    elseif loc == "INVTYPE_TRINKET" then
+        return nil, "trinkets are left to you"
     else
-        return nil
+        return nil, "not gear this equips"
     end
-    local best, gain
+    local best, gain, why
     for _, slot in ipairs(targets) do
         local worn_ = GetInventoryItemLink("player", slot)
         local w = worn_ and info(worn_)
         local ok = true
-        if worn_ and not w then ok = false                                  -- cannot read what is worn: leave it
-        elseif w and w.quality == HEIRLOOM then ok = false
-        elseif sameKind then ok = w ~= nil and w.class == it.class and w.sub == it.sub and w.loc == loc end
+        if worn_ and not w then ok, why = false, "what you wear is not loaded yet"
+        elseif w and w.quality == HEIRLOOM then ok, why = false, "never over an heirloom"
+        elseif sameKind then
+            ok = w ~= nil and w.class == it.class and w.sub == it.sub and w.loc == loc
+            if not ok then why = why or "not the same kind of weapon as the one you hold" end
+        end
         if ok then
             local g = it.level - (w and w.level or 0)
-            if g > 0 and (not gain or g > gain) then best, gain = slot, g end
+            if g == 0 and w then
+                local new, old = IS.Score(it.link) or 0, IS.Score(w.link) or 0
+                if new > old * AE.BETTER_SCORE + 0.01 then g = 0.5 end
+            end
+            if g > 0 and (not gain or g > gain) then best, gain = slot, g
+            elseif g <= 0 then why = ("item level %d, you wear %d%s"):format(it.level, w and w.level or 0, g == 0 and " with stats as good" or "") end
         end
     end
-    return best, gain, best and (it.level - gain) or nil
+    if not best then return nil, why or "not better than what you wear" end
+    return best, gain, it.level - math.floor(gain)
 end
 
 -- Quest reward (owner, 2026-12-03): the choice that is an upgrade by the auto equip rules (the biggest item level
@@ -360,7 +375,13 @@ function IS.PickReward(choices)
     return rich, "value", richValue
 end
 
-local tried = {}                          -- links already asked for this session (a refused one is not retried)
+-- a failed equip (looting, casting...) is tried again after RETRY seconds, at most TRIES times a session
+AE.RETRY, AE.TRIES = 20, 3
+local tried = {}                          -- link -> { n, at }
+local function mayTry(link)
+    local t = tried[link]
+    return not t or (t.n < AE.TRIES and ((GetTime and GetTime()) or 0) - t.at >= AE.RETRY)
+end
 local busy = {}                           -- open windows that make equipping unwelcome
 local calling, refused
 local function allowed()
@@ -379,24 +400,53 @@ function AE.Run()
     for bag = 0, (NUM_BAG_SLOTS or 4) do
         for slot = 1, slotsInBag(bag) do
             local link, bound = bagItem(bag, slot)
-            if link and not tried[link] then
+            if link and mayTry(link) then
                 local it = info(link)
                 local target, gain, from = AE.Upgrade(it, bound)
                 if target and (not best or gain > best.gain) then best = { link = link, slot = target, gain = gain, from = from, to = it.level } end
             end
         end
     end
-    if not best then return nil end
+    if not best then AE.Report() return nil end
     local equip = C_Item and C_Item.EquipItemByName or EquipItemByName
     if not equip then return nil end
-    tried[best.link] = true
+    local t = tried[best.link] or { n = 0 }
+    t.n, t.at = t.n + 1, (GetTime and GetTime()) or 0
+    tried[best.link] = t
     calling = true
     pcall(equip, best.link, best.slot)
     calling = false
     if refused then return nil end
-    NS:Print(("Equipped %s (item level %d -> %d). /cr equip off stops this."):format(best.link, best.from, best.to))
+    NS:Print(("Equipped %s (%s). /cr equip off stops this."):format(best.link,
+        best.gain < 1 and "same item level, better stats" or ("item level %d -> %d"):format(best.from, best.to)))
     return best
 end
+-- every piece of gear in the bags and why it is or is not worn (/cr equip why; kept in the character's saved
+-- variables so a report can be read offline)
+function AE.Report()
+    local lines = {}
+    for bag = 0, (NUM_BAG_SLOTS or 4) do
+        for slot = 1, slotsInBag(bag) do
+            local link, bound = bagItem(bag, slot)
+            local it = link and info(link)
+            if it and it.loc and it.loc ~= "" and it.loc ~= "INVTYPE_BAG" and it.loc ~= "INVTYPE_AMMO" then
+                local target, why = AE.Upgrade(it, bound)
+                lines[#lines + 1] = ("%s (item level %d): %s"):format(link, it.level, target and "an upgrade" or why)
+                if #lines >= 30 then break end
+            end
+        end
+    end
+    if NS.db and NS.db.char then NS.db.char.equipWhy = { on = AE.On(), blocked = refused or false, lines = lines } end
+    return lines
+end
+function AE.Explain()
+    if not AE.On() then NS:Print("Auto equip is off (/cr equip on).") end
+    if refused then NS:Print("This game version refused an equip this session.") end
+    local lines = AE.Report()
+    if #lines == 0 then NS:Print("No gear in your bags to weigh.") end
+    for _, l in ipairs(lines) do NS:Print(l) end
+end
+
 local function soon() if NS.Throttle then NS:Throttle("autoequip", 1.5, function() AE.Run() end) end end
 function AE.Set(on)
     NS.db.profile.autoEquip = on and true or false
