@@ -91,12 +91,15 @@ with the commands in each table, because jobs may have finished, failed or been 
 | Change | Detail |
 |---|---|
 | Licence | GPL-3.0-or-later (owner: "the best open license"). Replaces PolyForm + rider for this repository; do not restore it |
-| Companion app | deleted (source, installed copy, docs/AUTO_UPDATE.md). The contribution server in wow-completionist-data still runs, unused |
+| Companion app | deleted (source, installed copy, docs/AUTO_UPDATE.md). Contribution server shut down and archived in wow-completionist-data (it had stored nothing) |
 | Contributions | Contribute box -> copy the window's text -> issue form in the data repository -> tools/process_issues.py there |
 | Releases | CurseForge: docs/DISTRIBUTION.md, tools/publish_curseforge.py. Nothing published; needs the owner's project and token |
 | Blizzard rules | docs/BLIZZARD_RULES.md (binding); AGENTS.md |
 | Client driving | the August scripts and their login hooks are removed |
-| Open | tools/sync_progress.lua + its launch agent (outside program that rewrites saved variables): owner decision |
+| Cross-version sync | script, launch agent and tests removed. Each game version keeps its own progress |
+| Town trips | off by default (`/cr town on`): quests out here are finished first |
+| Equip | option "Include bind on equip", off by default |
+| Starter items | rare-drop quests wait until the item is held (NS.QuestRare) |
 
 ## 0. The goal (Daniel's words, condensed)
 

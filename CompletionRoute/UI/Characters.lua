@@ -7,7 +7,7 @@
 -- ("Character list") and by /cr chars.
 --
 -- What "synced" means here.  The addon keeps one record per character (Core/Account.lua NS.db.global.chars): written
--- at every login and as steps finish on that character, and copied between game clients by tools/sync_progress.lua.
+-- at every login and as steps finish on that character.  Each game version keeps its own records.
 -- A character the game has never logged in with the addon on has no record: the game gives addons no list of an
 -- account's characters, so the window says so instead of guessing.
 --   * this character          - the one you are playing; its record is current

@@ -159,7 +159,7 @@ single guide took 7-14 ms). The routes list's completion scan parses the same gu
 - Other characters' records are migrated too (account-wide progress counts their marks), but only those of this
   client's game type (`gametype`, hardcore folded in; a record from before game types counts by its `flavor` unless it
   is `era`, which Classic Era and WoW Forever both report). A record copied in from another client by
-  `tools/sync_progress.lua` was written against that client's guide data and is migrated by that client.
+  an earlier sync script (removed 2026-12-03) was written against that client's guide data and is migrated by that client.
 - Access-chain steps (negative indices, put in front of a guide) are not carried over: their numbers depended on which
   chains were locked at each load. They are counted in `lost`, with any index that has no step; their quests re-tick
   from the quest log.
@@ -182,7 +182,6 @@ marks; nothing written while downgraded is imported for a guide that was already
 | `Core/BugReport.lua` | done / skipped / reopened read from the keyed sets (still listed as author indices of the named guide); the report also carries `guide.keySum` and the step's `key` |
 | `Core/Recommend.lua`, `Core/Slash.lua`, `Core/Sweep.lua`, `UI/GuideFrame.lua` | "started", `/cr why`, the account self-check, the sweep's scratch reset (it used to clear the character's real old tables), the Back button |
 | `tools/vplayer.lua`, `tools/route_sweep.lua`, `tools/vplayer_repro.lua` | fresh-character resets cover the keyed tables; `--repro` puts the report's marks back under the offline parse's keys, marks access-chain steps after loading, and compares `keySum` (when the guide changed, the current step is found by its key) |
-| `tools/sync_progress.lua` | unions `stepDone`, `stepSkipped` and `stepMeta` as well |
 | `tools/clean_sweep_progress.py` (one-off cleanup of sweep pollution from old builds) | also clears swept `stepDone` / `stepSkipped` tables (checked on a temp file, not on real files) |
 | `tools/sv_to_json.lua`, `tools/ingest_beta_reports.py` | nothing: they never read marks (a report's new fields travel in its JSON) |
 | RouteOrder (`G.BakedOrder`) | unchanged: still maps a baked order by author index and checksum |
@@ -208,8 +207,7 @@ marks; nothing written while downgraded is imported for a guide that was already
    through the real `Core/Sweep.lua` on the same data and after a data update: no old stepped-back mark comes back, every
    mark table is as before), an old-format re-plan key converted and applied, and the downgrade with the previous
    release's own code.
-5. `tools/sync_progress.lua` on temp copies of two client folders: keyed marks and migration records reach the other
-   file; a second run changes nothing.
+5. (removed 2026-12-03 with the sync script.)
 6. All five flavors' real guides: the table above, parse results unchanged on a sample, access-chain keys unique.
 7. Per flavor, three wiki guides regenerated the same way as in 2 with 8 marks and a quest skip:
    every mark on its step, no other step marked, the inserted step open, the skipped quest still out.
@@ -224,8 +222,6 @@ character migrated during a sweep (6), and no stepped-back import for a record a
 - Not run in a client. The beta should check `/cr marks` on a guide after the first data update that lands with this.
 - The previous release used for the downgrade check is the integration head this branch started from; the installed
   beta may be older.
-- `tools/sync_progress.lua` unions marks, so a reset or a step taken back on one client comes back from another client's
-  older copy of the same character. That was already so for the old tables.
 - An alt whose record another character migrated imports its stepped-back marks on its first load on this release,
   mapped with the guide as it is then. If that alt played a downgraded client in between, those marks may have been
   written on older data; a wrong one only keeps a step open until it is ticked forward.
