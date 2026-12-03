@@ -335,22 +335,17 @@ card.title:SetJustifyH("LEFT"); card.title:SetWordWrap(true); card.title:SetMaxL
 card.note = card:CreateFontString(nil, "OVERLAY", U.Font("Body"))
 card.note:SetPoint("TOPLEFT", card.icon, "BOTTOMLEFT", 0, -L.gap)
 card.note:SetJustifyH("LEFT"); card.note:SetWordWrap(true); card.note:SetMaxLines(L.noteLines); card.note:SetTextColor(0.85, 0.85, 0.85)
--- "Batch steps": what else can be done in the same spot (Core/Progress.lua P.FindTogether)
-card.also = card:CreateFontString(nil, "OVERLAY", U.Font("Body"))
-card.also:SetJustifyH("LEFT"); card.also:SetWordWrap(true); card.also:SetTextColor(0.95, 0.95, 0.95)
 card.where = card:CreateFontString(nil, "OVERLAY", U.Font("Small"))
 card.where:SetPoint("BOTTOMLEFT", L.pad, 6)
 card.where:SetJustifyH("LEFT"); card.where:SetWordWrap(false); card.where:SetTextColor(0.6, 0.85, 1)
 card:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 card:SetScript("OnClick", function(self, button)
-    if not self.step then return end
+    if not self.step or GF.listMode then return end      -- in the list every line answers for itself
     if button == "RightButton" then GF.ShowStepMenu(self.step, self) return end
     GF.ShowDetail(self.step)
 end)
-card:SetScript("OnEnter", function(self)
-    if not self.step then return end
-    local s = self.step
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+local function stepTooltip(owner, s)
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:SetText((G.ACTION_LABEL[s.action] or s.action) .. ": " .. G.StepTitle(s), 1, 0.82, 0, 1, true)
     if s.note then GameTooltip:AddLine(s.note, 1, 1, 1, true) end
     if s.qid then GameTooltip:AddLine("Quest ID: " .. table.concat(s.qid, ", "), 0.6, 0.6, 0.6) end
@@ -358,8 +353,53 @@ card:SetScript("OnEnter", function(self)
     if s.item then GameTooltip:AddLine("Uses item: " .. U.ItemName(s.item), 0.6, 1, 0.6) end
     GameTooltip:AddLine("|cff888888Click for details, right-click to skip or to start the guide over. Steps complete themselves; use the arrows to move by hand.|r", 1, 1, 1, true)
     GameTooltip:Show()
+end
+card:SetScript("OnEnter", function(self)
+    if self.step and not GF.listMode then stepTooltip(self, self.step) end
 end)
 card:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+-- "Current Steps" (Batch steps): one line per thing to do here, all alike; click for details, right-click to skip
+card.rows = {}
+local function row(i)
+    local r = card.rows[i]
+    if r then return r end
+    r = CreateFrame("Button", nil, card)
+    r.text = r:CreateFontString(nil, "OVERLAY", U.Font("Body"))
+    r.text:SetPoint("TOPLEFT", r, "TOPLEFT", 0, 0)
+    r.text:SetJustifyH("LEFT"); r.text:SetWordWrap(true); r.text:SetTextColor(0.95, 0.95, 0.95)
+    r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    r:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    r:SetScript("OnClick", function(self, button)
+        if not self.step then return end
+        if button == "RightButton" then GF.ShowStepMenu(self.step, self) return end
+        GF.ShowDetail(self.step)
+    end)
+    r:SetScript("OnEnter", function(self) if self.step then stepTooltip(self, self.step) end end)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    card.rows[i] = r
+    return r
+end
+local function fillRows(list)
+    local n = list and math.min(#list, P.TOGETHER_MAX or 10) or 0
+    for i = 1, n do
+        local e, r = list[i], row(i)
+        local line = "- " .. tostring(e.text) .. (e.quest and ("  |cff888888" .. e.quest .. "|r") or "")
+        if e.note then line = line .. "\n   |cffaaaaaa" .. e.note .. "|r" end
+        r.step = e.step
+        r.text:SetText(line)
+        r:Show()
+    end
+    if list and #list > n then
+        n = n + 1
+        local r = row(n)
+        r.step = nil
+        r.text:SetText(("|cff888888+%d more|r"):format(#list - n + 1))
+        r:Show()
+    end
+    for i = n + 1, #card.rows do card.rows[i].step = nil card.rows[i].text:SetText("") card.rows[i]:Hide() end
+    GF.rowCount = n
+end
 
 -- the two arrows: back = un-complete the last step, forward = mark this one done and move on
 local function arrow(dir, tip, fn)
@@ -400,6 +440,7 @@ local function showEmpty(text, restart)
     -- the arrows hang from the card, shown or not: give it back its plain place (a tall travel line had moved its foot)
     card:ClearAllPoints()
     card:SetPoint("TOPLEFT", L.side, -L.top); card:SetPoint("BOTTOMRIGHT", -L.side, 26)
+    GF.listMode, GF.rowCount = false, 0
     empty:SetText(text)
     empty:Show()
     GF.restartShown = restart and true or false
@@ -469,13 +510,17 @@ function GF.Update()
     local note = G.CardNote(s)
     if s.optional then note = "|cff888888(optional)|r " .. note end
     card.note:SetText(note)
-    local list, lines = P.together or {}, {}
-    for i = 1, math.min(#list, P.TOGETHER_MAX or 10) do
-        local e = list[i]
-        lines[#lines + 1] = "- " .. tostring(e.text) .. ((e.quest and e.quest ~= e.text) and ("  |cff888888" .. e.quest .. "|r") or "")
+    local list = P.CurrentSteps and P.CurrentSteps()
+    GF.listMode = list and true or false
+    if list then
+        card.icon:Hide()
+        card.title:SetText("Current Steps")
+        card.title:SetTextColor(1, 0.82, 0)
+        card.note:SetText("")
+    else
+        card.icon:Show()
     end
-    if #list > #lines then lines[#lines + 1] = ("|cff888888+%d more|r"):format(#list - #lines) end
-    card.also:SetText(#lines > 0 and ("|cffffd200Also here:|r\n" .. table.concat(lines, "\n")) or "")
+    fillRows(list)
     -- one distance line: how far if we can measure it, and the zone; blank rather than a guess
     local where = ""
     if NS.Router then
@@ -543,17 +588,35 @@ function GF.FitHeight()
         return
     end
     local cardW = math.max(160, W - 2 * L.side)
-    card.title:SetWidth(cardW - (2 * L.pad + L.icon + L.gap))       -- pad, icon, gap ... pad
+    local listMode = GF.listMode
+    card.title:ClearAllPoints()
+    if listMode then
+        card.title:SetPoint("TOPLEFT", card, "TOPLEFT", L.pad, -L.pad)
+        card.title:SetWidth(cardW - 2 * L.pad)
+    else
+        card.title:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", L.gap, -2)
+        card.title:SetWidth(cardW - (2 * L.pad + L.icon + L.gap))   -- pad, icon, gap ... pad
+    end
     card.note:SetWidth(cardW - 2 * L.pad)
     card.where:SetWidth(cardW - 2 * L.pad)
-    card.also:SetWidth(cardW - 2 * L.pad)
     pathText:SetWidth(math.max(120, W - L.pathInset))
     local head = math.max(L.icon, sh(card.title) + 2)
+    if listMode then head = sh(card.title) + 2 end             -- no icon beside the list's heading
     if card.note.SetMaxLines then card.note:SetMaxLines(L.noteLines) end
     local note = sh(card.note)
     local where = sh(card.where)
-    local also = sh(card.also)
-    local alsoH = also > 0 and (L.gap + also) or 0
+    -- the list's lines, each as tall as its text, stacked under the heading
+    local rowsH = 0
+    for i = 1, listMode and (GF.rowCount or 0) or 0 do
+        local r = card.rows[i]
+        r.text:SetWidth(cardW - 2 * L.pad)
+        local h = math.max(sh(r.text), 10)
+        r:SetSize(cardW - 2 * L.pad, h)
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", card, "TOPLEFT", L.pad, -(L.pad + head + L.gap + rowsH))
+        rowsH = rowsH + h + 4
+    end
+    local alsoH = rowsH > 0 and (L.gap + rowsH) or 0
     local foot = math.max(26, sh(pathText) + 14)
     local function total(n) return L.top + L.pad + head + (n > 0 and (L.gap + n) or 0) + alsoH + (where > 0 and (10 + where) or 0) + 8 + foot end
     GF.fitH = total(note)
@@ -569,8 +632,6 @@ function GF.FitHeight()
     end
     card.note:ClearAllPoints()
     card.note:SetPoint("TOPLEFT", card, "TOPLEFT", L.pad, -(L.pad + head + L.gap))
-    card.also:ClearAllPoints()
-    card.also:SetPoint("TOPLEFT", card, "TOPLEFT", L.pad, -(L.pad + head + (note > 0 and (L.gap + note) or 0) + L.gap))
     local cardH = L.pad + head + (note > 0 and (L.gap + note) or 0) + alsoH + (where > 0 and (10 + where) or 0) + 8
     card:ClearAllPoints()
     card:SetPoint("TOPLEFT", L.side, -L.top); card:SetPoint("BOTTOMRIGHT", -L.side, foot)

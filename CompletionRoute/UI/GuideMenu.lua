@@ -281,6 +281,21 @@ steps:SetScript("OnEnter", function(self)
 end)
 steps:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
+-- Owner, 2026-12-02: click through quest dialogue (Core/QuestAuto.lua), beside Batch steps
+local talk = CreateFrame("CheckButton", "CompletionRouteGuideMenuDialogue", f, "UICheckButtonTemplate")
+talk:SetSize(24, 24); talk:SetPoint("TOPLEFT", GROUP_X, -156 - TOTAL_H)
+local talkLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+talkLabel:SetPoint("LEFT", talk, "RIGHT", 2, 0); talkLabel:SetText("Auto quest dialogue")
+talk:SetScript("OnClick", function(self) NS.QuestAuto.SetDialogue(self:GetChecked() and true or false) end)
+talk:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Auto quest dialogue")
+    GameTooltip:AddLine("Accepts and turns in quests as you talk to NPCs. A choice of rewards is left to you. Hold Shift to read a quest yourself.", 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+talk:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
 function M.UpdateLevelControls()
     if not NS.db then return end
     local v = M.ViewLevel()
@@ -292,12 +307,14 @@ function M.UpdateLevelControls()
     xpOnly:SetChecked((NS.Auto and NS.Auto.XPOnly()) and true or false)
     mark:SetChecked((NS.Beacon and NS.Beacon.MarkingOn()) and true or false)
     steps:SetChecked((NS.Progress and NS.Progress.BatchStepsOn and NS.Progress.BatchStepsOn()) and true or false)
+    talk:SetChecked((NS.QuestAuto and NS.QuestAuto.DialogueOn and NS.QuestAuto.DialogueOn()) and true or false)
     if M.scroll then      -- the default list has one more row of tick boxes than the Advanced one
         M.scroll:ClearAllPoints()
         M.scroll:SetPoint("TOPLEFT", 12, (prefs.advanced and -162 or -184) - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
     end
     if xpOnly.SetShown then
         steps:SetShown(not prefs.advanced); stepsLabel:SetShown(not prefs.advanced)
+        talk:SetShown(not prefs.advanced); talkLabel:SetShown(not prefs.advanced)
         xpOnly:SetShown(not prefs.advanced); xpLabel:SetShown(not prefs.advanced)
         mark:SetShown(not prefs.advanced); markLabel:SetShown(not prefs.advanced)
     end
