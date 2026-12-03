@@ -68,6 +68,7 @@ C_Map = { GetMapInfo = function(id) local d = MAPS[id] return d and { name = d[1
 HBD_STUB = { GetAllMapIDs = function() local t = {} for id in pairs(MAPS) do t[#t + 1] = id end return t end,
   GetWorldCoordinatesFromZone = function(_, x, y, m) return z2w(x, y, m) end,
   GetZoneDistance = function(_, m1, x1, y1, m2, x2, y2) local ax, ay, ai = z2w(x1, y1, m1) local bx, by, bi = z2w(x2, y2, m2) if not ax or not bx or ai ~= bi then return nil end return math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2) end,
+  GetZoneCoordinatesFromWorld = function(_, wx, wy, m) local d = MAPS[m] if not d or not d[3] then return nil end return (d[4] - wy) / d[5], (d[3] - wx) / d[6] end,
   GetPlayerWorldPosition = function() return PLAYER.wx, PLAYER.wy, PLAYER.inst end,
   GetPlayerZonePosition = function() return PLAYER.x, PLAYER.y, PLAYER.map end }
 LibStub = function(name) if name == "HereBeDragons-2.0" then return HBD_STUB end return { Fire = function() end, RemoveAllMinimapIcons = function() end, RemoveAllWorldMapIcons = function() end, AddMinimapIconMap = function() end, AddWorldMapIconMap = function() end } end

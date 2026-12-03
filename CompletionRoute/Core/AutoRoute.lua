@@ -221,6 +221,7 @@ local function memoKey()
     local Acc = NS.Account
     return U.PlayerLevel() .. ":" .. tostring(Acc and Acc.questGen or 0) .. ":" .. A.gen .. ":"
         .. tostring(Acc and Acc.Scope and Acc.Scope() or "char") .. ":" .. tostring(NS.External and NS.External.gen or 0)
+        .. ":" .. tostring((U.PlayerPos()))                    -- which places are dangerous depends on where you are
 end
 
 -- "done" | "blocked" (something left, nothing this character can do now) | first pending step.
@@ -304,7 +305,9 @@ function A.Offer(u)
     local grey = quest > 0 and level < levelCap() and level - quest > A.GreenRange(level)
     if U.IsOnQuest(q) then
         local _, complete = U.QuestLogState(q)
-        return complete or not (grey and A.XPOnly())
+        if complete then return true end
+        if quest > level + A.LEVEL_ABOVE then return false end
+        return not (grey and A.XPOnly())
     end
     if NS.QuestEvent and NS.QuestEvent[q] then return false end
     if NS.Cond and NS.Cond.NeedsRareItem(q) then return false end
@@ -318,12 +321,76 @@ function A.SetXPOnly(on)
     A.Reconsider()
 end
 
+-- Dangerous places (owner, 2026-12-03: "if there are no quests within the level range of the user or it would require
+-- the user traverse thru a dangerous zone, it should say no quests available").  A zone's level is NS.ZoneLevel
+-- (tools/gen_zone_levels.py; none on Retail, whose zones scale).  The zone the character already stands in never counts.
+A.DANGER_ABOVE = 5                       -- a zone this many levels above the character is not walked into
+A.WAY_STEP, A.WAY_HITS, A.WAY_TRIES = 150, 2, 30
+function A.DangerZone(map)
+    local lvl = map and NS.ZoneLevel and NS.ZoneLevel[map]
+    if not lvl or lvl <= U.PlayerLevel() + A.DANGER_ABOVE then return false end
+    return map ~= (U.PlayerPos())
+end
+-- no step still to do lies in a dangerous zone
+function A.SafeUnit(u)
+    if not NS.ZoneLevel then return true end
+    P = P or NS.Progress
+    for _, s in ipairs(u.steps or {}) do
+        if s.zone and A.DangerZone(s.zone) and not P.IsDone(s) then return false end
+    end
+    return true
+end
+local function continentOf(map)
+    for _ = 1, 6 do
+        local info = map and C_Map.GetMapInfo(map)
+        if not info then return nil end
+        if info.mapType == 2 then return map end
+        map = info.parentMapID
+    end
+end
+local ways = setmetatable({}, { __mode = "k" })       -- step -> { key, safe }
+-- the walk to step `s` crosses no dangerous zone (flights, boats and portals go over it)
+function A.SafeWay(s)
+    if not (s and NS.ZoneLevel and C_Map.GetMapInfoAtPosition) then return true end
+    local map, _, _, inst, px, py = U.PlayerPos()
+    local continent = continentOf(map)
+    if not (px and continent) then return true end
+    local key = ("%d:%d:%d:%d"):format(math.floor(px / 150), math.floor(py / 150), map, U.PlayerLevel())
+    local c = ways[s]
+    if c and c.key == key then return c.safe end
+    local safe = true
+    local ok, tx, ty, ti = pcall(NS.Router.StepWorld, s)
+    local found, path
+    if ok and tx then found, path = pcall(NS.TravelGraph.FindPath, px, py, inst, tx, ty, ti, { hearth = false }) end
+    for _, leg in ipairs(found and path and path.legs or {}) do
+        if safe and leg.mode == "walk" and leg.from.inst == inst then
+            local points = { leg.from }
+            for _, v in ipairs(leg.via or {}) do points[#points + 1] = v end
+            points[#points + 1] = leg.to
+            local hits = 0
+            for i = 2, #points do
+                local a, b = points[i - 1], points[i]
+                local n = math.max(1, math.ceil(math.sqrt((b.wx - a.wx) ^ 2 + (b.wy - a.wy) ^ 2) / A.WAY_STEP))
+                for k = 1, n do
+                    local x, y = U.ZoneFromWorld(a.wx + (b.wx - a.wx) * k / n, a.wy + (b.wy - a.wy) * k / n, inst, continent)
+                    local info = x and y and C_Map.GetMapInfoAtPosition(continent, x, y)
+                    hits = (info and A.DangerZone(info.mapID)) and hits + 1 or 0
+                    if hits >= A.WAY_HITS then safe = false break end
+                end
+                if not safe then break end
+            end
+        end
+    end
+    ways[s] = { key = key, safe = safe }
+    return safe
+end
+
 -- Pick the closest available unit of a list.  Returns unit, first pending step, travel seconds, counts.
 function A.PickClosest(units, opts)
     opts = opts or {}
     local _, _, _, pinst, pwx, pwy = U.PlayerPos()
     local near, far, unlocated = {}, {}, {}
-    local nAvail, nBlocked, nDone, nOther = 0, 0, 0, 0
+    local nAvail, nBlocked, nDone, nOther, nDanger = 0, 0, 0, 0, 0
     local last = A.Store().lastQuest
     local dead = 0
     for _, u in ipairs(units) do
@@ -336,6 +403,7 @@ function A.PickClosest(units, opts)
             if not u.dead and not other and not opts.keep then u.dead = true end
             if u.dead then dead = dead + 1 end
         elseif st == "blocked" or not A.Offer(u) then nBlocked = nBlocked + 1
+        elseif u.cat == "Quests" and not A.SafeUnit(u) then nBlocked, nDanger = nBlocked + 1, nDanger + 1
         else
             nAvail = nAvail + 1
             local d, located = lineYards(st, pinst, pwx, pwy)
@@ -346,7 +414,7 @@ function A.PickClosest(units, opts)
             if d then near[#near + 1] = e elseif located then far[#far + 1] = e else unlocated[#unlocated + 1] = e end
         end
     end
-    local counts = { available = nAvail, blocked = nBlocked, done = nDone, other = nOther, total = #units }
+    local counts = { available = nAvail, blocked = nBlocked, done = nDone, other = nOther, total = #units, danger = nDanger }
     -- finished units leave the list for good (done never comes undone for a character in a session): later picks
     -- scan only what is left
     if dead > 64 and not opts.keep then
@@ -367,18 +435,44 @@ function A.PickClosest(units, opts)
         return a.u.key < b.u.key
     end)
     for i = 1, math.min(#far, #short >= A.SHORTLIST and A.OTHER_INST or (A.SHORTLIST - #short + A.OTHER_INST)) do short[#short + 1] = far[i] end
-    local best, bestScore, bestSecs
-    for _, e in ipairs(short) do
+    local function cost(e)
         local ok, secs = pcall(NS.Router.TravelSecondsFromPlayer, e.s, nil, true)
         if not (ok and secs) then secs = e.d and (e.d / 7) or 1e6 end
-        local score = secs - e.bonus
-        if not bestScore or score < bestScore then best, bestScore, bestSecs = e, score, secs end
+        return secs
+    end
+    local function safe(e)
+        if e.u.cat ~= "Quests" or A.SafeWay(e.s) then return true end
+        counts.danger = counts.danger + 1
+        return false
+    end
+    local ranked = {}
+    for i, e in ipairs(short) do
+        e.secs, e.n = cost(e), i
+        e.score = e.secs - e.bonus
+        ranked[#ranked + 1] = e
+    end
+    table.sort(ranked, function(x, y) if x.score ~= y.score then return x.score < y.score end return x.n < y.n end)
+    local best, bestSecs
+    for _, e in ipairs(ranked) do
+        if safe(e) then best, bestSecs = e, e.secs break end
+    end
+    -- every walk on the short list goes through danger: look at the next nearest ones
+    if not best then
+        local tries = 0
+        for _, e in ipairs(near) do
+            if not e.n then
+                tries = tries + 1
+                if safe(e) then best, bestSecs = e, cost(e) break end
+                if tries >= A.WAY_TRIES then break end
+            end
+        end
     end
     if not best then
         -- nothing located: the first one in data order (a counter, a note the player does where they stand)
         table.sort(unlocated, function(a, b) return a.u.key < b.u.key end)
         best = unlocated[1]
     end
+    if not best then return nil, nil, nil, counts end
     return best.u, best.s, bestSecs, counts
 end
 
@@ -684,7 +778,8 @@ function A.MakeBatch(units, first, firstStep)
     for n, u in ipairs(units) do
         if u ~= first and not u.dead and not u.batch then
             local st = A.UnitState(u)
-            if type(st) == "table" and st.zone and zones[st.zone] and A.Offer(u) and together(u, st) then
+            if type(st) == "table" and st.zone and zones[st.zone] and A.Offer(u) and (u.cat ~= "Quests" or A.SafeUnit(u))
+                and together(u, st) then
                 open[#open + 1] = { u = u, d = lineYards(st, pinst, pwx, pwy) or 1e9, n = n }
             end
         end
@@ -829,7 +924,7 @@ function A.TurnInsFirst(upcoming)
             local s = turnInStep(g, q)
             if s and not P.IsDone(s) then
                 local d = yards(s)
-                if d then ready[#ready + 1] = { s = s, q = q, d = d } end
+                if d and A.SafeWay(s) then ready[#ready + 1] = { s = s, q = q, d = d } end
             end
         end
     end
@@ -1090,11 +1185,11 @@ function A.Plan(g)
                 if at then ready[#ready + 1] = { q = q, at = at } end
             else
                 local u = idx and idx[q]
-                if u and A.Offer(u) then
+                if u and A.Offer(u) and A.SafeUnit(u) then
                     local st = A.UnitState(u)
                     local at = type(st) == "table" and not TURNIN[st.action] and pointOf(st, inst)
                     if at and A.IsTownStep(st, at, inst) then town[#town + 1] = at
-                    elseif at then plan.field[#plan.field + 1] = u fieldPts[#fieldPts + 1] = at end
+                    elseif at and A.SafeWay(st) then plan.field[#plan.field + 1] = u fieldPts[#fieldPts + 1] = at end
                 end
             end
         end
@@ -1127,7 +1222,7 @@ function A.Plan(g)
     local function add(u)
         if #fresh >= A.NEW_MAX or seen[u] or not u.q or u.dead or U.IsOnQuest(u.q) or U.IsQuestComplete(u.q) then return end
         seen[u] = true
-        if not A.Offer(u) then return end
+        if not (A.Offer(u) and A.SafeUnit(u)) then return end
         local giver = pointOf(u.steps[1], inst)
         if not giver or gap(giver, hub) > A.TOWN_YARDS then return end
         for _, s in ipairs(u.steps) do
@@ -1370,8 +1465,14 @@ function A.Advance()
             setUnit(g, nil)
             exhausted[cat] = memoKey()
             local wait = counts and counts.blocked or 0
-            NS:Print(("%s: nothing left you can do right now%s."):format(cat,
-                wait > 0 and (" (%d more open up with level or prerequisites)"):format(wait) or ""))
+            if cat == "Quests" then
+                local danger = counts and counts.danger or 0
+                NS:Print("No quests available: none at your level that you can reach without going through a zone too high for you"
+                    .. (danger > 0 and (" (%d are in or past one)."):format(danger) or "."))
+            else
+                NS:Print(("%s: nothing left you can do right now%s."):format(cat,
+                    wait > 0 and (" (%d more open up with level or prerequisites)"):format(wait) or ""))
+            end
             if cat == "Quests" and A.XPOnly() and wait > 0 then
                 NS:Print("Untick \"XP quests only\" in the guides window to include low level quests.")
             end

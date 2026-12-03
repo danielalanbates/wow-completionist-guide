@@ -147,6 +147,15 @@ def main():
     ap.add_argument("--out", type=Path, default=ROOT / "CompletionRoute" / "Data")
     ap.add_argument("--gone-only", action="store_true", help="only replace the NS.QuestGone table of files already built")
     a = ap.parse_args()
+    build(a)
+    # zone levels come from the tables just written (tools/gen_zone_levels.py appends NS.ZoneLevel)
+    if a.out == ROOT / "CompletionRoute" / "Data":
+        import gen_zone_levels
+        for flavor in gen_zone_levels.FLAVORS:
+            gen_zone_levels.write(flavor)
+
+
+def build(a):
     for flavor in FLAVORS:
         if a.gone_only:
             path = a.out / f"QuestReq_{flavor}.lua"
