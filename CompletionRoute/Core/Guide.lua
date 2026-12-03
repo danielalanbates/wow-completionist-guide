@@ -511,10 +511,13 @@ function G.Steps(id)
     end
     -- stable keys for progress marks, in author order (see "Stable step keys" above)
     G.AssignKeys(steps)
+    -- baked order, matched on the guide's own points (recorded spots below must not make a bake look stale)
+    local order = G.BakedOrder(g, steps)
+    -- recorded places where the guide's point is only approximate (Core/Community.lua)
+    if NS.Community then NS.Community.Apply(steps) end
     -- where each step is priced and its planning level (Routing/CostModel.lua), once, in author order
     if NS.CostModel then NS.CostModel.Locate(steps, g) end
     -- baked order: same step tables (s.index stays the author index and s.key the step key, so neither moves)
-    local order = G.BakedOrder(g, steps)
     if order then
         local baked = {}
         for k, i in ipairs(order) do baked[k] = steps[i] end

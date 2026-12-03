@@ -240,7 +240,9 @@ function A.UnitState(u)
     if u.q and U.IsQuestComplete(u.q) then return "done" end
     if otherDid(u) then return "done", true end
     if NS.Skip and u.q and NS.Skip.IsRemoved(u.q) then return "done" end
-    if doneSet(u.cat)[u.key] then return "done" end
+    local mark = doneSet(u.cat)[u.key]
+    -- (a quest still in the log was never finished, whatever an earlier record says)
+    if mark and not (mark == true and u.q and U.IsOnQuest(u.q)) then return "done" end
     -- cheap level gate first (most of a big pool waits for level): an estimated level is coarse, two levels early is fine
     if u.lvl and U.PlayerLevel() < u.lvl - (u.lvlExact and 0 or 2) and not (u.q and U.IsOnQuest(u.q)) then return "blocked" end
     local left = false
@@ -671,7 +673,8 @@ function A.MakeBatch(units, first, firstStep)
         end
         for _, s in ipairs(u.steps) do
             local p = spot(s)
-            if p and apart(p, anchor[1], anchor[2], anchor[3]) > A.BATCH_REACH_YARDS then return false end
+            -- only what is still to do: a finished quest is not far away because its objectives were
+            if p and apart(p, anchor[1], anchor[2], anchor[3]) > A.BATCH_REACH_YARDS and not stepDone(s) then return false end
         end
         return true
     end
@@ -694,6 +697,101 @@ function A.MakeBatch(units, first, firstStep)
     local flat = {}
     for i, e in ipairs(steps) do flat[i] = e.s end
     return { key = "batch:" .. first.key, cat = first.cat, steps = flat, guide = first.guide, pre = {}, batch = members }
+end
+
+-- ---------------------------------------------------------------------------
+-- Ready turn-ins first
+-- ---------------------------------------------------------------------------
+-- Owner, 2026-12-03: after one turn-in the route went on to a kill quest with more quests waiting to be handed in.
+-- Every quest in the log that the client calls complete is handed in before anything else when its turn-in is at hand
+-- (within TURNIN_YARDS) or no farther than the next step, whether or not it is in the loaded pick or batch.
+A.TURNIN_YARDS = 250
+local TURNIN = { T = true, t = true }
+local unitIndex = setmetatable({}, { __mode = "k" })     -- pool -> { [quest] = unit }
+local handIns = {}                                        -- [quest] = { from = source step or false, step = our copy }
+
+local function turnInStep(g, q)
+    local pool = A.Pool("Quests")
+    local idx = unitIndex[pool]
+    if not idx then
+        idx = {}
+        for _, u in ipairs(pool) do if u.q then idx[u.q] = u end end
+        unitIndex[pool] = idx
+    end
+    local from
+    for _, s in ipairs(idx[q] and idx[q].steps or {}) do
+        if TURNIN[s.action] and Cond.StepApplies(s) then from = s break end
+    end
+    local h = handIns[q]
+    if not h or h.from ~= (from or false) or h.step.guide ~= g.id then
+        local c = {}
+        if from then
+            for k, v in pairs(from) do c[k] = v end
+            c.srcGuide, c._aw = from.guide, nil
+        else
+            -- a quest our data does not have: the game still knows where it is handed in
+            c.action, c.qid, c.key = "T", { q }, "turnin:" .. q
+        end
+        c.guide, c.index, c.readyTurnIn = g.id, 0, true
+        h = { from = from or false, step = c }
+        handIns[q] = h
+    end
+    local c = h.step
+    if not from then c.title = U.QuestTitle(q) or ("Quest " .. q) end
+    if not from or not from.coords then
+        local map, x, y = P.QuestSpot(q, from and from.zone)
+        if map then
+            local old = c.coords and c.coords[1]
+            if c.zone ~= map or not old or old.x ~= x or old.y ~= y then
+                c.coords, c.zone, c.zoneName, c.zoneInherited = { { x = x, y = y } }, map, U.MapName(map), nil
+                c._wx, c._wy, c._winst, c._zwx, c._zwy, c._zwinst, c._locSource, c._entrance, c._aw = nil
+            end
+        end
+    end
+    return c
+end
+
+-- `upcoming` with the turn-ins that should be done now in front, nearest first
+function A.TurnInsFirst(upcoming)
+    P = P or NS.Progress
+    local g = P.guide
+    if not (g and g.auto == "Quests") then return upcoming end
+    local _, _, _, pinst, pwx, pwy = U.PlayerPos()
+    if not pwx then return upcoming end
+    local function yards(s)
+        if not s or not (s.coords or s.zone) then return nil end
+        local ok, wx, wy, wi = pcall(NS.Router.StepWorld, s)
+        if not (ok and wx) or wi ~= pinst or s._locSource == "zone" then return nil end
+        return math.sqrt((wx - pwx) ^ 2 + (wy - pwy) ^ 2)
+    end
+    local ready = {}
+    for _, q in ipairs(U.LogQuests()) do
+        local _, complete = U.QuestLogState(q)
+        if complete and not (NS.Skip and NS.Skip.IsRemoved(q)) then
+            local s = turnInStep(g, q)
+            if s and not P.IsDone(s) then
+                local d = yards(s)
+                if d then ready[#ready + 1] = { s = s, q = q, d = d } end
+            end
+        end
+    end
+    if #ready == 0 then return upcoming end
+    table.sort(ready, function(a, b) if a.d ~= b.d then return a.d < b.d end return a.q < b.q end)
+    local first = upcoming[1]
+    local nextYards = (first and not (TURNIN[first.action] and first.qid and U.IsOnQuest(first.qid[1])) and yards(first)) or math.huge
+    local out, taken = {}, {}
+    for _, r in ipairs(ready) do
+        if r.d <= A.TURNIN_YARDS or r.d <= nextYards then
+            -- the step on screen stays itself when it is this very turn-in
+            local keep = P.current and TURNIN[P.current.action] and P.current.qid and P.current.qid[1] == r.q and P.current
+            out[#out + 1], taken[r.q] = keep or r.s, true
+        end
+    end
+    if #out == 0 then return upcoming end
+    for _, s in ipairs(upcoming) do
+        if not (TURNIN[s.action] and s.qid and taken[s.qid[1]]) then out[#out + 1] = s end
+    end
+    return out
 end
 
 -- ---------------------------------------------------------------------------

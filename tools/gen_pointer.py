@@ -6,7 +6,8 @@
 
     python3 tools/gen_pointer.py        (needs Pillow)
 
-Writes CompletionRoute/Textures/arrow.tga (128x128, 32-bit TGA): a steel broadhead with a bevel highlight, a wooden
+Writes CompletionRoute/Textures/crossbones.tga (the kill symbol) and
+CompletionRoute/Textures/arrow.tga (128x128, 32-bit TGA): a steel broadhead with a bevel highlight, a wooden
 shaft with grain and two thread bindings, barred cream-and-brown feather fletching and a dark nock, all with a thin
 dark outline so it reads on any ground.  Our own drawing; no outside art.
 
@@ -99,5 +100,50 @@ def draw():
     print("wrote arrow")
 
 
+BONE, BONE_SHADE = (238, 232, 214, 255), (196, 186, 160, 255)
+
+
+def crossbones():
+    """Two crossed bones, drawn the same way as the arrow: ivory with a dark outline.  The pointer becomes this when
+    the player is close to something to kill (owner, 2026-12-03)."""
+    w = SIZE * S
+    im = Image.new("RGBA", (w, w), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    ends = (((0.20, 0.20), (0.80, 0.80)), ((0.80, 0.20), (0.20, 0.80)))
+
+    def bone(a, b, grow, colour):
+        (ax, ay), (bx, by) = a, b
+        length = ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5
+        ux, uy = (bx - ax) / length, (by - ay) / length
+        nx, ny = -uy, ux
+        half = 0.052 + grow
+        d.polygon([((ax + nx * half) * w, (ay + ny * half) * w), ((bx + nx * half) * w, (by + ny * half) * w),
+                   ((bx - nx * half) * w, (by - ny * half) * w), ((ax - nx * half) * w, (ay - ny * half) * w)], fill=colour)
+        for (x, y), out in (((ax, ay), -1), ((bx, by), 1)):        # two knobs at each end
+            for side in (-1, 1):
+                cx, cy = x + ux * out * 0.025 + nx * side * 0.062, y + uy * out * 0.025 + ny * side * 0.062
+                r = 0.072 + grow
+                d.ellipse([(cx - r) * w, (cy - r) * w, (cx + r) * w, (cy + r) * w], fill=colour)
+
+    for a, b in ends:                       # each bone: dark rim, then ivory, so the upper one reads over the lower
+        bone(a, b, 0.028, OUTLINE)
+        bone(a, b, 0.0, BONE)
+        (ax, ay), (bx, by) = a, b
+        d.line([((ax + (bx - ax) * 0.15) * w, (ay + (by - ay) * 0.15) * w + 0.022 * w),
+                ((ax + (bx - ax) * 0.85) * w, (ay + (by - ay) * 0.85) * w + 0.022 * w)], fill=BONE_SHADE, width=int(w * 0.018))
+    im = im.resize((SIZE, SIZE), Image.LANCZOS)
+    im.save(os.path.join(OUT, "crossbones.tga"))
+    preview = os.environ.get("CR_BONES_PREVIEW")
+    if preview:
+        sheet = Image.new("RGBA", (SIZE * 4, SIZE * 2), (40, 46, 38, 255))
+        sheet.paste((196, 186, 160, 255), (SIZE * 2, 0, SIZE * 4, SIZE * 2))
+        big = im.resize((SIZE * 2, SIZE * 2), Image.LANCZOS)
+        sheet.alpha_composite(big, (0, 0))
+        sheet.alpha_composite(big, (SIZE * 2, 0))
+        sheet.save(preview)
+    print("wrote crossbones")
+
+
 if __name__ == "__main__":
     draw()
+    crossbones()

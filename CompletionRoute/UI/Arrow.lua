@@ -152,6 +152,12 @@ local function setPointer()
     arrow:SetVertexColor(1, 1, 1)
 end
 A.SetPointer = setPointer
+-- close to something to kill (Router.NEAR_YARDS): crossed bones, upright, in place of the pointer (owner, 2026-12-03)
+local function setKill()
+    arrow:SetTexture(TEX .. "crossbones")
+    arrow:SetVertexColor(1, 1, 1)
+    arrow:SetRotation(0)
+end
 
 function A.Update()
     if not NS.db or not NS.db.profile.arrow.enabled then setShown(false) return end
@@ -223,8 +229,12 @@ function A.Update()
     local facing = GetPlayerFacing() or 0
     -- the pointer never turns into an "arrived" ring: it keeps aiming at the spot down to 0 yd
     arrow:Show()
-    setPointer()
-    arrow:SetRotation(bearing - facing)
+    if rec.kill then
+        setKill()
+    else
+        setPointer()
+        arrow:SetRotation(bearing - facing)
+    end
     local tag = ""
     if rec.locSource == "quest" then tag = "  |cff6ac9ff(quest objective)|r"
     elseif rec.locSource == "learned" then tag = "  |cff7ddf8f(learned spot)|r"

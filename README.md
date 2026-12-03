@@ -189,3 +189,9 @@ royalty of **10% of gross revenue** attributable to the product incorporating th
 [LICENSE](LICENSE). Ask for a commercial licence at **help@batesai.org** · <https://batesai.org>.
 
 Not affiliated with Blizzard or any guide publisher. No third-party guide data is used or redistributed here.
+
+## Automatic updates and shared locations (macOS)
+
+The companion app (`sh app/build_app.sh`) keeps the add-on's code current from this repository and, if you tick Share,
+sends the places you record and fetches the ones players agree on. See [docs/AUTO_UPDATE.md](docs/AUTO_UPDATE.md).
+https://batesai.org · help@batesai.org
