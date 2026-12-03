@@ -859,6 +859,7 @@ function P.StandIn(s)
     p.title = todo ~= "" and todo or ("Finish " .. quest)
     p.note = "Finish " .. quest .. " before turning it in."
     local map, x, y = questSpot(q, s.zone)
+    if not map and NS.Community and NS.Community.On() then map, x, y = NS.Community.Spot("C:" .. q .. ":0", "C") end
     if not map then map, x, y = dataSpot(q) end
     local c = p.coords and p.coords[1]
     if p.zone ~= map or (map and (not c or c.x ~= x or c.y ~= y)) then

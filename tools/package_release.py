@@ -209,6 +209,8 @@ RULES = (
     R("Data/RouteOrder_*.lua", "own-data", OWN, "baked step orders computed from the addon's own travel graph over "
       "the shipped wiki quest guides; a row for a guide that only a Questie- or WoW-Pro-derived file registers fails the gate",
       "tools/optimize_routes.py (costs: tools/cost_matrix.lua; driver: tools/bake_resume.py)", "generated"),
+    R("Data/Community.lua", "own-data", OWN, "empty as shipped; the companion app fills it with player contributions "
+      "(CC BY-SA 4.0)", "hand-authored", "tracked"),
     R("Data/Access.lua", "own-data", OWN, "hand-authored access chains (quest ids, NPCs, coordinates)", "hand-authored", "tracked"),
     R("Data/Transit.lua", "own-data", OWN, "hand-authored boats, zeppelins, trams and portals", "hand-authored", "tracked"),
     R("Data/Inns.lua", "own-data", OWN, "hand-authored innkeeper seed list", "hand-authored", "tracked"),
