@@ -189,6 +189,21 @@ final class SyncView: NSView {
     }
 }
 
+// `--snapshot FILE.png`: draws the tab without putting a window on screen (layout check; steals no focus)
+func writeSnapshot(to path: String) -> Int32 {
+    NSApplication.shared.setActivationPolicy(.prohibited)
+    let size = NSSize(width: 880, height: 520)
+    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled], backing: .buffered, defer: true)
+    let view = SyncView(frame: NSRect(origin: .zero, size: size))
+    window.contentView = view
+    view.layoutSubtreeIfNeeded()
+    guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return 1 }
+    view.cacheDisplay(in: view.bounds, to: rep)
+    guard let png = rep.representation(using: .png, properties: [:]) else { return 1 }
+    do { try png.write(to: URL(fileURLWithPath: path)) } catch { return 1 }
+    return 0
+}
+
 // MARK: - Command line (no window): "Completionist's Guide" --sync-once [options]
 
 func runCommandLine(_ args: [String]) -> Int32 {
