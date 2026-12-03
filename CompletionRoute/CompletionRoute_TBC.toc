@@ -39,6 +39,7 @@ Data\Taxi_retail.lua
 Data\RouteOrder_tbc.lua
 Data\QuestDeps_tbc.lua
 Data\QuestReq_tbc.lua
+Data\ObjSpots_tbc.lua
 Data\QuestIndex_tbc.lua
 Data\ATTItems_tbc.lua
 Data\Transit.lua

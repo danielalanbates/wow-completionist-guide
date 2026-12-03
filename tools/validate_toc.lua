@@ -57,7 +57,7 @@ for _, toc in ipairs(tocs) do
                 local f = io.open("CompletionRoute/" .. rel, "r")
                 if f then f:close()
                 elseif rel:match("^Guides/Imported_") or rel:match("^Data/RouteOrder_") or rel:match("^Data/QuestDeps_")
-                    or rel:match("^Data/QuestIndex_") then
+                    or rel:match("^Data/QuestIndex_") or rel:match("^Data/ObjSpots_") then
                     print("skip " .. toc .. ": " .. rel .. " (baked locally, gitignored)")
                 else print("FAIL " .. toc .. ": missing file " .. rel); fail = fail + 1 end
             end
@@ -86,6 +86,10 @@ for _, toc in ipairs(tocs) do
                 if fl == ro and not seen[f] then print("FAIL " .. toc .. ": does not load " .. f); fail = fail + 1 end
                 if fl ~= ro and seen[f] then print("FAIL " .. toc .. ": must not load " .. f); fail = fail + 1 end
             end
+            -- objective locations (tools/gen_obj_spots.py): the client's own flavor only; retail marks quests itself
+            local spots = "Data/ObjSpots_" .. fl .. ".lua"
+            if fl == ro and fl ~= "retail" and not seen[spots] then print("FAIL " .. toc .. ": does not load " .. spots); fail = fail + 1 end
+            if (fl ~= ro or fl == "retail") and seen[spots] then print("FAIL " .. toc .. ": must not load " .. spots); fail = fail + 1 end
             -- the dungeon and raid routes (tools/wiki/gen_dungeons.py; generated, gitignored): every client its own
             local f = "Guides/Imported_Dungeons_" .. fl .. ".lua"
             if fl == ro and not seen[f] then print("FAIL " .. toc .. ": does not load " .. f); fail = fail + 1 end

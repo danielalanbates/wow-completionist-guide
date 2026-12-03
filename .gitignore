@@ -17,6 +17,8 @@ CREDENTIALS*
 # (includes Guides/Imported_Dungeons_<flavor>.lua, the dungeon and raid routes of tools/wiki/gen_dungeons.py)
 CompletionRoute/Guides/Imported_*.lua
 CompletionRoute/Data/Imported_*.lua
+# objective locations (community quest database facts; regenerate: tools/gen_obj_spots.py)
+CompletionRoute/Data/ObjSpots_*.lua
 # offline measurement only, never part of the build (tools/measure/README.md)
 tools/measure/questie
 tools/measure/out

@@ -202,6 +202,9 @@ RULES = (
     R("Data/QuestReq_*.lua", "community-facts", "ids only: which quests need a profession, skill or specialization, "
       "from community quest databases (ATTRIBUTION.md)", "community quest database (GPL-3.0) and AllTheThings (MIT)",
       "tools/gen_quest_req.py", "generated"),
+    R("Data/ObjSpots_*.lua", "community-facts", "ids and coordinates only: where the objectives are for quests whose "
+      "guide has no objective step, from a community quest database (ATTRIBUTION.md)",
+      "community quest database (GPL-3.0)", "tools/gen_obj_spots.py", "generated"),
     # ---- own data -------------------------------------------------------------------------------------------------
     R("Data/RouteOrder_*.lua", "own-data", OWN, "baked step orders computed from the addon's own travel graph over "
       "the shipped wiki quest guides; a row for a guide that only a Questie- or WoW-Pro-derived file registers fails the gate",
