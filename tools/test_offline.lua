@@ -777,20 +777,15 @@ do
     NS.db.profile.routing.window = 10
     for _, h in ipairs(NS.wowHandlers.ADDON_LOADED) do h("ADDON_LOADED", "CompletionRoute") end
     assert(NS.db.profile.routing.window == 10, "a window of 10 chosen after the one-time step was changed again")
-    -- keys of a developer verification run count only with devRun (tools/queue_verify.py writes both)
-    CompletionRouteDB = { autoVerifyAll = "resume", autoSweep = "resume", autoQuitAfter = 1770, autoDemo = true, autoFarmTest = true, autoVerifyQuit = true }
+    -- keys that old developer builds left in the saved variables are removed at load
+    CompletionRouteDB = { autoVerifyAll = "resume", autoSweep = "resume", autoQuitAfter = 1770, autoDemo = true, autoFarmTest = true, autoVerifyQuit = true, devRun = true }
     CompletionRouteCharDB = {}
     for _, h in ipairs(NS.wowHandlers.ADDON_LOADED) do h("ADDON_LOADED", "CompletionRoute") end
-    for _, k in ipairs(NS.DEV_KEYS) do assert(CompletionRouteDB[k] == nil, "developer key " .. k .. " survived a load without devRun") end
-    assert(NS.devRun == false and CompletionRouteDB.dataFormat == NS.DATA_FORMAT, "devRun / dataFormat after a plain load")
-    CompletionRouteDB = { devRun = true, autoSweep = "resume" }
-    CompletionRouteCharDB = {}
-    for _, h in ipairs(NS.wowHandlers.ADDON_LOADED) do h("ADDON_LOADED", "CompletionRoute") end
-    assert(NS.devRun == true and CompletionRouteDB.devRun == nil and CompletionRouteDB.autoSweep == "resume", "devRun must keep the armed keys for that one login")
-    NS.devRun = false
+    for _, k in ipairs(NS.DEV_KEYS) do assert(CompletionRouteDB[k] == nil, "old developer key " .. k .. " survived a load") end
+    assert(CompletionRouteDB.dataFormat == NS.DATA_FORMAT, "dataFormat after a plain load")
     CompletionRouteDB, CompletionRouteCharDB, NS.db = savedDB, savedChar, savedNS
     NS.db.profile.routing.assumeAllTaxi = true
-    print("taxi migration OK: once to known, classic characters keep only their own flight paths (also after a downgrade and back); live window 10/12 -> 24 once; developer keys need devRun")
+    print("taxi migration OK: once to known, classic characters keep only their own flight paths (also after a downgrade and back); live window 10/12 -> 24 once; old developer keys removed")
 end
 
 -- roads: authored polylines become graph vertices; a detour road beats the straight line only when cheaper,
@@ -935,7 +930,7 @@ do
     local required = { "guides", "load", "icon", "why", "next", "skip", "undo", "reset", "arrow", "beacon", "demo",
                        "chars", "accountwide", "forget", "options", "route", "order", "taxi", "teleports",
                        "hearth", "switch", "scan", "verify", "verifyfeatures",
-                       "verifyall", "autoverify", "log", "stats", "debug", "test", "list", "batch", "prof",
+                       "verifyall", "log", "stats", "debug", "test", "list", "batch", "prof",
                        "skipstep", "unskip", "skipped", "marks", "auto" }
     local missing = {}
     for _, c in ipairs(required) do if not handled[c] then missing[#missing + 1] = c end end

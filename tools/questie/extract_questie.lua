@@ -222,6 +222,14 @@ for q, r in pairs(data.quest) do
         end
         idx = idx + 1
     end
+    -- lead-ins and either-or quests (owner, 2026-12-03: sent to The Hunter's Path after the taming quests were done):
+    -- gone <quest> <other> = once <other> is in the log or done, <quest> is no longer offered
+    local closers = { r[qk.nextQuestInChain], r[qk.breadcrumbForQuestId] }
+    for _, other in ipairs(list(r[qk.exclusiveTo])) do closers[#closers + 1] = other end
+    for k = 1, #closers + 2 do
+        local other = tonumber(closers[k])
+        if other and other > 0 and other ~= q then w("gone", q, other) end
+    end
     -- who may take it at all: req <quest> <skill line or 0> <skill value> <specialization spell or 0> <quest sort or 0>
     local rs, sp, so = r[qk.requiredSkill], r[qk.requiredSpecialization], r[qk.zoneOrSort]
     local skill = type(rs) == "table" and tonumber(rs[1]) or 0

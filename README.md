@@ -76,8 +76,7 @@ completion**: it walks to each step through the real router, performs the step's
 world, and lets `Progress.Refresh()` auto-advance exactly as it does in the client. Every guide,
 every flavor, in minutes, with no subscription and no server — see [docs/VPLAYER.md](docs/VPLAYER.md).
 Why a private server is *not* the answer: [docs/LOCAL_SERVER.md](docs/LOCAL_SERVER.md).
-In-game runs (the real API, the real frames) are driven by `tools/run_flavor_verify.py` and charted in
-`docs/verification.sqlite`.
+In-game checks are done by a person playing; nothing drives the game client (docs/BLIZZARD_RULES.md).
 
 ## Install
 

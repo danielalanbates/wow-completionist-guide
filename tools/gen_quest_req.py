@@ -77,6 +77,24 @@ def levels(rows_dir, flavor):
     return lvl, events
 
 
+def gone(rows_dir, flavor):
+    """{quest: quests that close it once taken or done} from the `gone` rows."""
+    out = {}
+    community = FLAVORS[flavor][0]
+    if community:
+        with open(rows_dir / f"q_{community}.tsv", encoding="utf-8") as f:
+            for ln in f:
+                if ln.startswith("gone\t"):
+                    q, other = (int(float(v)) for v in ln.rstrip("\n").split("\t")[1:3])
+                    out.setdefault(q, set()).add(other)
+    return out
+
+
+def gone_block(table):
+    return "NS.QuestGone = {\n" + "".join(
+        f'[{q}]="{",".join(map(str, sorted(v)))}",\n' for q, v in sorted(table.items())) + "}\n"
+
+
 def collect(rows_dir, flavor):
     community, collection = FLAVORS[flavor]
     out = {}
@@ -89,7 +107,7 @@ def collect(rows_dir, flavor):
     return out
 
 
-def write(path, flavor, req, lvl, events):
+def write(path, flavor, req, lvl, events, closed=()):
     day = datetime.date.today().isoformat()
     body = "".join(f'[{q}]="{s}:{v}:{sp}",\n' for q, (s, v, sp) in sorted(req.items()))
     path.write_text(
@@ -99,18 +117,28 @@ def write(path, flavor, req, lvl, events):
         "-- NS.QuestLevel[quest] = required level * 1000 + quest level; NS.QuestEvent[quest] = holiday or world event.\n"
         "local _, NS = ...\nNS.QuestReq = {\n" + body + "}\nNS.QuestLevel = {\n"
         + "".join(f"[{q}]={v},\n" for q, v in sorted(lvl.items())) + "}\nNS.QuestEvent = {\n"
-        + "".join(f"[{q}]=true,\n" for q in sorted(events)) + "}\n", encoding="utf-8")
+        + "".join(f"[{q}]=true,\n" for q in sorted(events)) + "}\n" + gone_block(dict(closed)), encoding="utf-8")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("rows_dir", type=Path)
     ap.add_argument("--out", type=Path, default=ROOT / "CompletionRoute" / "Data")
+    ap.add_argument("--gone-only", action="store_true", help="only replace the NS.QuestGone table of files already built")
     a = ap.parse_args()
     for flavor in FLAVORS:
+        if a.gone_only:
+            path = a.out / f"QuestReq_{flavor}.lua"
+            community = FLAVORS[flavor][0]
+            if path.exists() and community and (a.rows_dir / f"q_{community}.tsv").exists():
+                text = path.read_text(encoding="utf-8").split("NS.QuestGone = {")[0]
+                table = gone(a.rows_dir, flavor)
+                path.write_text(text + gone_block(table), encoding="utf-8")
+                print(f"{flavor}: {len(table)} quests can be closed by another")
+            continue
         req = collect(a.rows_dir, flavor)
         lvl, events = levels(a.rows_dir, flavor)
-        write(a.out / f"QuestReq_{flavor}.lua", flavor, req, lvl, events)
+        write(a.out / f"QuestReq_{flavor}.lua", flavor, req, lvl, events, gone(a.rows_dir, flavor))
         eng = sum(1 for s, _, sp in req.values() if sp)
         print(f"{flavor}: {len(req)} quests need a trade ({eng} need a specialization); {len(lvl)} levels, {len(events)} event quests")
 

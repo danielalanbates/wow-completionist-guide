@@ -974,5 +974,26 @@ do
     t("plan: no errors", #errs == 0, errs[1])
 end
 
+-- a quest the giver no longer offers (optional lead-in taken the other way, either-or quests)
+do
+    local C, U = NS.Cond, NS.Util
+    local on, done, gone = U.IsOnQuest, U.IsQuestComplete, NS.QuestGone
+    local LOG, DONE = {}, {}
+    U.IsOnQuest = function(q) return LOG[q] or false end
+    U.IsQuestComplete = function(q) return DONE[q] or false end
+    NS.QuestGone = { [6065] = "6061,6066" }
+    local step = { action = "A", qid = { 6065 } }
+    t("gone: a lead-in is offered while the quest it leads to is untouched", C.StepApplies(step))
+    DONE[6061] = true
+    t("gone: not offered once that quest is done", not C.StepApplies(step))
+    DONE[6061], LOG[6066] = nil, true
+    t("gone: not offered while the other version is in the log", not C.StepApplies(step))
+    LOG[6065] = true
+    t("gone: a quest already in the log is never hidden", C.StepApplies(step))
+    LOG, DONE = {}, { [6061] = true }
+    t("gone: a line naming several versions stays while one is open", C.StepApplies({ action = "A", qid = { 6065, 7000 } }))
+    U.IsOnQuest, U.IsQuestComplete, NS.QuestGone = on, done, gone
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

@@ -1816,16 +1816,6 @@ NS:On("PLAYER_READY", function()
     NS:After(25, function() if NS.RunVerify then pcall(NS.RunVerify, true) end end)
     -- feature matrix for the SQL chart; silent, results live in CompletionRouteDB.featureVerify
     NS:After(30, function() if NS.RunFeatureVerify then pcall(NS.RunFeatureVerify, true) end end)
-    -- File-driven verification pathway: set CompletionRouteDB.autoVerifyAll = true in the
-    -- SavedVariables before launching and the client sweeps every guide by itself, then clears
-    -- the flag. Far more reliable than typing a slash command through synthetic keystrokes.
-    -- Developer runs only: every auto* key below is dropped at load unless devRun came with it (Core/Init.lua).
-    NS:After(40, function()
-        if CompletionRouteDB and CompletionRouteDB.autoDemo and NS.Beacon then
-            CompletionRouteDB.autoDemo = nil
-            pcall(NS.Beacon.Demo)
-        end
-    end)
     -- Probe: the client's truth about map instances and which transit edges resolved, written to
     -- CompletionRouteDB.probe so an offline reader can compare with tools/maps_<flavor>.lua (no typing needed).
     NS:After(42, function()
@@ -1852,44 +1842,6 @@ NS:On("PLAYER_READY", function()
             CompletionRouteDB.probe = probe
         end)
         if not ok then CompletionRouteDB.probe = { error = tostring(err) } end
-    end)
-    -- same file-driven pathway for the route sweep and for a clean self-quit (flushes SavedVariables)
-    -- file-driven circuit self test (arm CompletionRouteDB.autoFarmTest = true before launching)
-    NS:After(50, function()
-        if CompletionRouteDB and CompletionRouteDB.autoFarmTest and NS.Farm and NS.Farm.SelfTest then
-            CompletionRouteDB.autoFarmTest = nil
-            pcall(NS.Farm.SelfTest)
-        end
-    end)
-    NS:After(45, function()
-        if CompletionRouteDB and CompletionRouteDB.autoSweep and NS.RunRouteSweep then
-            local resume = CompletionRouteDB.autoSweep == "resume"
-            CompletionRouteDB.autoSweep = nil
-            -- one bulk run at a time (the verifyall armed with it starts 10 s earlier): wait for it to end
-            local function start()
-                if NS.bulkRun then NS:After(5, start) return end
-                pcall(NS.RunRouteSweep, nil, resume)
-            end
-            start()
-        end
-    end)
-    if CompletionRouteDB and tonumber(CompletionRouteDB.autoQuitAfter) then
-        local secs = tonumber(CompletionRouteDB.autoQuitAfter)
-        CompletionRouteDB.autoQuitAfter = nil
-        -- Quit()/ForceQuit()/Logout() are protected in the world (taint popup), so only mark the run as
-        -- finished; the driver (tools/verify_ingame.py) quits the client from outside.
-        NS:After(secs, function() CompletionRouteDB.verifyRunDone = date("%Y-%m-%d %H:%M:%S") NS:Print("verification run complete - safe to quit") end)
-    end
-    NS:After(35, function()
-        if CompletionRouteDB and CompletionRouteDB.autoVerifyAll and NS.RunVerifyAll then
-            local resume = CompletionRouteDB.autoVerifyAll == "resume"
-            CompletionRouteDB.autoVerifyAll = nil
-            pcall(NS.RunVerifyAll, function()
-                if CompletionRouteDB.autoVerifyQuit then
-                    if ForceQuit then ForceQuit() elseif Quit then Quit() end
-                end
-            end, resume)
-        end
     end)
 end)
 

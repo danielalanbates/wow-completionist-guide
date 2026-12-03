@@ -89,7 +89,7 @@ NS.deepcopy, NS.filldefaults = deepcopy, fill
 -- the saved-variable layout (2: marks by step key, questSkip); tools/sync_progress.lua FORMAT must know it
 NS.DATA_FORMAT = 2
 -- saved-variable keys only a developer run may act on (see ADDON_LOADED below)
-NS.DEV_KEYS = { "autoVerifyAll", "autoSweep", "autoQuitAfter", "autoVerifyQuit", "autoDemo", "autoFarmTest" }
+NS.DEV_KEYS = { "autoVerifyAll", "autoSweep", "autoQuitAfter", "autoVerifyQuit", "autoDemo", "autoFarmTest", "devRun", "verifyRunDone" }
 
 -- ---------------------------------------------------------------------------
 -- Tiny event bus + WoW event frame
@@ -144,18 +144,11 @@ NS:RegisterEvent("ADDON_LOADED", function(_, name)
     -- the layout of this file, for tools that rewrite it from outside the game (tools/sync_progress.lua refuses a file
     -- of a later layout than it knows)
     CompletionRouteDB.dataFormat = NS.DATA_FORMAT
-    -- Developer runs: tools/queue_verify.py arms a login that sweeps every guide by itself (autoVerifyAll, autoSweep,
-    -- autoQuitAfter, autoVerifyQuit, autoDemo, autoFarmTest; read in Core/Progress.lua and Core/Sweep.lua).  Those keys
-    -- count only together with devRun, which the same tool writes for that one login.  Without it they are dropped, so
-    -- keys left in a saved-variables file by an old verification run never start a sweep on a player's login.
-    NS.devRun = CompletionRouteDB.devRun == true
-    CompletionRouteDB.devRun = nil
     -- autoAdvance: a setting of the first builds that nothing reads any more (steps complete themselves); dropped
     -- from the saved profile so it does not look like it does something
     CompletionRouteDB.profile.autoAdvance = nil
-    if not NS.devRun then
-        for _, k in ipairs(NS.DEV_KEYS) do CompletionRouteDB[k] = nil end
-    end
+    -- keys that earlier developer builds read at login; nothing reads them now, so they are removed
+    for _, k in ipairs(NS.DEV_KEYS) do CompletionRouteDB[k] = nil end
     -- the live window grew from 12 to 24 steps (routing tier B); a saved profile still on the old default follows it,
     -- once, so a player who later sets 12 on the Options slider keeps it
     local routing = CompletionRouteDB.profile.routing

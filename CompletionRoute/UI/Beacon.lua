@@ -618,7 +618,6 @@ B._test = { cleanName = cleanName, patterns = TITLE_PATTERNS, plateMarks = plate
 -- Turns on nameplates, picks a real unit standing near you (your target, else the closest
 -- nameplate), builds a one-step guide that wants exactly that unit, and loads it. The marker
 -- should appear over that unit's head, and the unit gets a raid symbol.
--- Also armable from disk: CompletionRouteDB.autoDemo = true (see tools/queue_verify.py --demo).
 -- ---------------------------------------------------------------------------
 function B.Demo()
     if InCombatLockdown() then NS:Error("demo: not in combat, please") return end

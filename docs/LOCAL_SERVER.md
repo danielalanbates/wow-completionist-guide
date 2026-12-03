@@ -49,7 +49,7 @@ The virtual player cannot prove that Blizzard's own API still answers the way we
 frames draw.  For that:
 
 * **Retail stays free.**  The Starter Edition has no time limit and caps at level 20 — but the client,
-  the addon, every API we call and every frame we draw are the real thing.  `run_flavor_verify.py`
+  the addon, every API we call and every frame we draw are the real thing.  (the removed in-game driver)
   still works there; only the sweep's *content* is limited by what a level-20 character can reach.
 * **Era / TBC Anniversary / MoP Classic go dark** when the subscription ends.  Everything already
   verified on them is recorded in `docs/verification.sqlite` (`ingame_sweeps`, `feature_runs`), and
