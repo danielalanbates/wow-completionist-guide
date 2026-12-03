@@ -757,13 +757,28 @@ do
     NS.db.global = NS.db.global or {}
     NS.db.global.roadTrace = { [0] = { { { -20000, 20000 }, { -20025, 20000 }, { -20050, 20000 }, { -20075, 20000 }, { -20100, 20000 } } } }
     local before = NS.TravelGraph.roadCount
+    -- off by default: saved points must not enter the graph (a few thousand of them lagged the game, 2026-12-02)
+    assert(not NS.db.profile.routing.learnRoads, "learned paths must be off by default")
+    NS.TravelGraph.RebuildRoads()
+    assert(NS.TravelGraph.roadCount == before, "recorded trace entered the graph with learning off")
+    NS.db.profile.routing.learnRoads = true
     NS.TravelGraph.RebuildRoads()
     assert(NS.TravelGraph.roadCount == before + 5, "recorded trace did not enter the graph")
     local segs, pts = NS.Roads.Stats()
     assert(segs == 1 and pts == 5)
     NS.db.global.roadTrace = {}
+    NS.db.profile.routing.learnRoads = false
     NS.TravelGraph.RebuildRoads()
-    print("road recorder OK: traces feed the graph")
+    -- a search that finds no path is remembered: the arrow asks 20 times a second
+    local fp, calls, cur = NS.TravelGraph.FindPath, 0, NS.Progress.current
+    NS.TravelGraph.FindPath = function() calls = calls + 1 return nil end
+    NS.Progress.current = NS.Guide.ParseLine("R Nowhere|M|50,50|Z|1429; Elwynn Forest|", 1)
+    NS.Router.Invalidate()
+    for _ = 1, 50 do NS.Router.CurrentPath() end
+    NS.TravelGraph.FindPath, NS.Progress.current = fp, cur
+    NS.Router.Invalidate()
+    assert(calls == 1, "a failed path search was repeated " .. calls .. " times in 50 frames")
+    print("road recorder OK: traces feed the graph only when switched on; a failed search is not repeated")
 end
 
 -- picking a guide must SHOW the guide window (it read as "the guide was deleted" when hidden)

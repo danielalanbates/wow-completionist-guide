@@ -255,7 +255,9 @@ function R.CurrentPath(force)
     end
     local now = GetTime()
     local moved = (not cache.wx) or math.abs(cache.wx - wx) + math.abs(cache.wy - wy) > 40
-    if not force and cache.step == step and cache.path and (now - cache.at < 3 or not moved) and (now - cache.at < 20) then
+    -- a search that found nothing is kept too (cache.path == nil): the arrow asks 20 times a second, and "no route" must
+    -- not be searched again that often
+    if not force and cache.step == step and (now - cache.at < 3 or not moved) and (now - cache.at < 20) then
         return cache.path, target
     end
     local ok, path = pcall(TG.FindPath, wx, wy, inst, target.wx, target.wy, target.inst, {})
@@ -263,7 +265,7 @@ function R.CurrentPath(force)
     cache.step, cache.path, cache.at, cache.wx, cache.wy = step, path, now, wx, wy
     return path, target
 end
-function R.Invalidate() cache.step = nil cache.path = nil end
+function R.Invalidate() cache.step = nil cache.path = nil cache.wx = nil end
 NS:On("STEP_CHANGED", R.Invalidate)
 
 -- ---------------------------------------------------------------------------
