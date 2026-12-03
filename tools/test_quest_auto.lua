@@ -336,7 +336,7 @@ local function scenario(flavor, family)
     setup(flavor, family)
     local QA, P, S = NS.QuestAuto, NS.Progress, NS.Skip
     local LE = listEvent(family)
-    t(tag .. "defaults: pause key Shift, reward choice off, auto accept+turn-in on", QA.Key() == "SHIFT" and NS.defaults.profile.autoChooseReward == false
+    t(tag .. "defaults: pause key Shift, reward choice on, auto accept+turn-in on", QA.Key() == "SHIFT" and NS.defaults.profile.autoChooseReward == true
         and NS.defaults.profile.autoAccept == true and NS.defaults.profile.autoTurnin == true)
     t(tag .. "setup: the guide's next quests are in the window", inWindow(201) and inWindow(202) and inWindow(203) and inWindow(204))
     t(tag .. "setup: 299 is outside the window, 209 is not open yet", not inWindow(299) and not inWindow(209))
@@ -479,48 +479,24 @@ local function scenario(flavor, family)
     c = fire("QUEST_COMPLETE")
     t(tag .. "complete: one choice -> GetQuestReward(1)", one(c, "GetQuestReward 1"), show(c))
     NS.QuestAuto.ResetState()
+    NS.db.profile.autoChooseReward = false
     dialog(201, "Alpha", { choices = { { link = "item:1001", usable = true }, { link = "item:1002", usable = true } } })
     n0 = #NS.printed
     c = fire("QUEST_COMPLETE")
     local hintLine = printedSince(n0, "choose your reward")
-    t(tag .. "complete: a reward choice stops, dialog left open, one chat line", none(c) and hintLine ~= nil and #NS.printed == n0 + 1, show(c) .. " " .. tostring(hintLine))
+    t(tag .. "complete (auto choose off): a reward choice stops, dialog left open, one chat line", none(c) and hintLine ~= nil and #NS.printed == n0 + 1, show(c) .. " " .. tostring(hintLine))
     c = fire("QUEST_COMPLETE")
     t(tag .. "complete: the same reward page again: no second hint", none(c) and #NS.printed == n0 + 1, #NS.printed - n0)
+    -- on (owner, 2026-12-03): an upgrade, else the most valuable; which one is tools/test_gear.lua's job
     NS.db.profile.autoChooseReward = true
     NS.QuestAuto.ResetState()
+    n0 = #NS.printed
     c = fire("QUEST_COMPLETE")
-    t(tag .. "complete (auto choose on): a clear upgrade is taken", one(c, "GetQuestReward 1"), show(c))
-    NS.QuestAuto.ResetState()
-    dialog(201, "Alpha", { choices = { { link = "item:1001", usable = true }, { link = "item:1003", usable = true } } })
-    c = fire("QUEST_COMPLETE")
-    t(tag .. "complete (auto choose on): two close upgrades -> stops", none(c), show(c))
-    NS.QuestAuto.ResetState()
-    dialog(201, "Alpha", { choices = { { link = "item:1004", usable = false }, { link = "item:1001", usable = true } } })
-    c = fire("QUEST_COMPLETE")
-    t(tag .. "complete (auto choose on): an item the class cannot use never wins", one(c, "GetQuestReward 2"), show(c))
+    t(tag .. "complete (auto choose on): a reward is taken and said", #c == 1 and tostring(c[1]):find("GetQuestReward") ~= nil and printedSince(n0, "Auto turn-in") ~= nil, show(c))
     NS.QuestAuto.ResetState()
     dialog(201, "Alpha", { choices = { { link = nil, usable = true }, { link = "item:1001", usable = true } } })
     c = fire("QUEST_COMPLETE")
-    t(tag .. "complete (auto choose on): item data not loaded -> stops", none(c), show(c))
-    -- the hands: an empty off hand next to a two-hand weapon is not a free slot (it once counted as a +100% upgrade and
-    -- took a shield over better gloves)
-    wear({ [1] = "item:900", [16] = "item:2001", [10] = "item:2010" })
-    NS.QuestAuto.ResetState()
-    dialog(201, "Alpha", { choices = { { link = "item:2003", usable = true }, { link = "item:2011", usable = true } } })
-    c = fire("QUEST_COMPLETE")
-    t(tag .. "complete (auto choose on): two-hand user, shield or better gloves -> the gloves, never the shield", one(c, "GetQuestReward 2"), show(c))
-    NS.QuestAuto.ResetState()
-    dialog(201, "Alpha", { choices = { { link = "item:2003", usable = true }, { link = "item:2002", usable = true } } })
-    c = fire("QUEST_COMPLETE")
-    t(tag .. "complete (auto choose on): two-hand user, shield or one-hand sword (both below the two-hander) -> stops", none(c), show(c))
-    wear({ [1] = "item:900", [16] = "item:2002", [10] = "item:2010" })
-    NS.QuestAuto.ResetState()
-    dialog(201, "Alpha", { choices = { { link = "item:2003", usable = true }, { link = "item:2011", usable = true } } })
-    n0 = #NS.printed
-    c = fire("QUEST_COMPLETE")
-    t(tag .. "complete (auto choose on): one-hand weapon, empty off hand: the shield cannot be weighed -> stops with a hint",
-        none(c) and printedSince(n0, "cannot be weighed: empty off hand") ~= nil, show(c) .. " " .. tostring(NS.printed[n0 + 1]))
-    wear({ [1] = "item:900" })
+    t(tag .. "complete (auto choose on): item data not loaded -> waits, takes nothing", none(c), show(c))
     NS.db.profile.autoChooseReward = false
 
     -- the pause key
@@ -857,6 +833,7 @@ do
     t("/cr auto on turns both on", p.autoAccept == true and p.autoTurnin == true)
     SlashCmdList.COMPLETIONROUTE("auto key ctrl")
     t("/cr auto key ctrl", p.autoModifier == "CTRL" and QA.Key() == "CTRL")
+    p.autoChooseReward = false
     SlashCmdList.COMPLETIONROUTE("auto reward")
     t("/cr auto reward toggles the reward choice", p.autoChooseReward == true)
     local n0 = #NS.printed

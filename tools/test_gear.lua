@@ -1,0 +1,99 @@
+-- CompletionRoute :: tools/test_gear.lua
+-- Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
+-- Licensed under PolyForm Noncommercial 1.0.0 + 10% commercial-revenue rider (see LICENSE). https://batesai.org help@batesai.org
+-- Auto equip and quest reward choice (UI/ItemScore.lua, owner 2026-12-03).  Run: luajit tools/test_gear.lua
+package.path = "./?.lua;" .. package.path
+local ADDON, NS = "CompletionRoute", {}
+dofile("tools/stubs.lua")
+local LEVEL, CLASS = 20, "HUNTER"
+function UnitLevel() return LEVEL end
+function UnitClass() return CLASS, CLASS end
+local function load(path) assert(loadfile("CompletionRoute/" .. path))(ADDON, NS) end
+for _, f in ipairs({ "Core/Init.lua", "Core/Util.lua", "UI/ItemScore.lua" }) do load(f) end
+CompletionRouteDB, CompletionRouteCharDB = nil, nil
+for _, h in ipairs(NS.wowHandlers.ADDON_LOADED) do h("ADDON_LOADED", "CompletionRoute") end
+local said = {}
+NS.Print = function(_, m) said[#said + 1] = tostring(m) end
+NS.player = NS.player or {}
+NS.player.class = CLASS
+
+-- link = { loc, class, sub, ilvl, minLevel, bind, price, quality }
+local ITEMS = {
+    worn_leather = { "INVTYPE_CHEST", 4, 2, 10 }, leather_up = { "INVTYPE_CHEST", 4, 2, 15, 1, 1, 30 },
+    mail_up = { "INVTYPE_CHEST", 4, 3, 25, 1, 1, 90 }, cloth_up = { "INVTYPE_CHEST", 4, 1, 30, 1, 1, 80 },
+    leather_boe = { "INVTYPE_CHEST", 4, 2, 40, 1, 2 }, leather_high = { "INVTYPE_CHEST", 4, 2, 50, 35, 1 },
+    worn_cloak = { "INVTYPE_CLOAK", 4, 1, 5 }, cloak_up = { "INVTYPE_CLOAK", 4, 1, 12, 1, 1, 10 },
+    worn_ring_a = { "INVTYPE_FINGER", 4, 0, 20 }, worn_ring_b = { "INVTYPE_FINGER", 4, 0, 8 }, ring = { "INVTYPE_FINGER", 4, 0, 12, 1, 1, 5 },
+    worn_bow = { "INVTYPE_RANGED", 2, 2, 10 }, bow_up = { "INVTYPE_RANGED", 2, 2, 14, 1, 1, 40 }, gun = { "INVTYPE_RANGEDRIGHT", 2, 3, 30, 1, 1, 50 },
+    trinket = { "INVTYPE_TRINKET", 4, 0, 60, 1, 1, 70 }, potion = { "", 0, 0, 5, 1, 0, 500 },
+    heirloom = { "INVTYPE_SHOULDER", 4, 2, 5, 1, 1, 0, 7 }, shoulder = { "INVTYPE_SHOULDER", 4, 2, 30, 1, 1 },
+}
+C_Item.GetItemInfo = function(link)
+    local i = ITEMS[link]
+    if not i then return nil end
+    return link, link, i[8] or 2, i[4], i[5] or 1, "x", "y", 1, i[1], 0, i[7] or 0, i[2], i[3], i[6] or 1
+end
+C_Item.GetItemStats = function() return {} end
+local WORN, BAG, BOUND, equipped = {}, {}, {}, {}
+GetInventoryItemLink = function(_, slot) return WORN[slot] end
+C_Container.GetContainerNumSlots = function(bag) return bag == 0 and #BAG or 0 end
+C_Container.GetContainerItemInfo = function(_, slot) local l = BAG[slot] return l and { hyperlink = l, isBound = BOUND[l] or false } end
+C_Item.EquipItemByName = function(link, slot) equipped[#equipped + 1] = link .. "@" .. slot end
+
+local passed, failed = 0, 0
+local function t(name, cond, detail)
+    if cond then passed = passed + 1 print("ok   " .. name)
+    else failed = failed + 1 print("FAIL " .. name .. (detail and (" :: " .. tostring(detail)) or "")) end
+end
+local AE, IS = NS.AutoEquip, NS.ItemScore
+
+t("armor type: a hunter below 40 wears leather", AE.ArmorType() == 2, AE.ArmorType())
+LEVEL = 40 t("armor type: a hunter at 40 wears mail", AE.ArmorType() == 3) LEVEL = 20
+
+WORN = { [5] = "worn_leather", [15] = "worn_cloak", [11] = "worn_ring_a", [12] = "worn_ring_b", [18] = "worn_bow", [3] = "heirloom" }
+local function up(l, bound) local slot, gain = AE.Upgrade({ link = l, loc = ITEMS[l][1], class = ITEMS[l][2], sub = ITEMS[l][3],
+    level = ITEMS[l][4], minLevel = ITEMS[l][5] or 1, bind = ITEMS[l][6] or 1 }, bound ~= false) return slot, gain end
+t("upgrade: higher item level of the class's armor", up("leather_up") == 5)
+t("upgrade: never another armor type, even with a higher level", up("mail_up") == nil and up("cloth_up") == nil)
+t("upgrade: never something that would bind on equip", up("leather_boe", false) == nil and up("leather_boe", true) == 5)
+t("upgrade: not above the character's level", up("leather_high") == nil)
+t("upgrade: a cloak whatever its cloth", up("cloak_up") == 15)
+t("upgrade: a ring replaces the weaker ring", up("ring") == 12)
+t("upgrade: a weapon of the same kind only", up("bow_up") == 18 and up("gun") == nil)
+t("upgrade: trinkets are left alone", up("trinket") == nil)
+t("upgrade: never over an heirloom", up("shoulder") == nil)
+
+BAG = { "mail_up", "leather_up", "potion", "cloak_up", "leather_boe" }
+AE.Run()
+t("auto equip: the biggest gain first, one at a time", #equipped == 1 and equipped[1] == "cloak_up@15", table.concat(equipped, " "))
+AE.Run()
+t("auto equip: then the next", equipped[2] == "leather_up@5", table.concat(equipped, " "))
+AE.Run()
+t("auto equip: nothing else qualifies (mail, bind-on-equip)", #equipped == 2, table.concat(equipped, " "))
+t("auto equip: says what it did", said[1] and said[1]:find("Equipped cloak_up", 1, true) ~= nil, said[1])
+equipped = {} BAG = { "bow_up" }
+NS.db.profile.autoEquip = false
+AE.Run() t("auto equip: off means off", #equipped == 0)
+NS.db.profile.autoEquip = true
+InCombatLockdown = function() return true end
+AE.Run() t("auto equip: never in combat", #equipped == 0)
+InCombatLockdown = function() return false end
+for _, h in ipairs(NS.wowHandlers.MERCHANT_SHOW) do h("MERCHANT_SHOW") end
+AE.Run() t("auto equip: not while a vendor is open", #equipped == 0)
+for _, h in ipairs(NS.wowHandlers.MERCHANT_CLOSED) do h("MERCHANT_CLOSED") end
+AE.Run() t("auto equip: again after it closes", equipped[1] == "bow_up@18", equipped[1])
+
+local function pick(...) local c = {} for _, l in ipairs({ ... }) do c[#c + 1] = { link = l, usable = true } end return IS.PickReward(c) end
+local i, how = pick("potion", "leather_up")
+t("reward: an upgrade beats a more valuable item", i == 2 and how == "upgrade", tostring(i) .. " " .. tostring(how))
+i, how = pick("leather_up", "cloak_up")
+t("reward: the bigger item level gain", i == 2 and how == "upgrade", i)
+local v
+i, how, v = pick("cloth_up", "mail_up", "trinket")
+t("reward: no upgrade -> worth the most to a vendor", i == 2 and how == "value" and v == 90, tostring(i) .. " " .. tostring(v))
+i, how, v = IS.PickReward({ { link = "mail_up", usable = true, count = 1 }, { link = "ring", usable = false, count = 30 } })
+t("reward: vendor value counts the stack, and an unusable item can be the valuable one", i == 2 and v == 150, v)
+t("reward: unknown item -> wait", pick("leather_up", "nosuch") == nil)
+
+print(("\n%d passed, %d failed"):format(passed, failed))
+os.exit(failed == 0 and 0 or 1)

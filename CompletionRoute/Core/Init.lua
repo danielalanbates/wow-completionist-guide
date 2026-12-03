@@ -57,12 +57,13 @@ NS.defaults = {
         -- guide list (UI/GuideMenu.lua): level is nil while the list follows your own level
         guideList = { onlyLevel = false, groupByLevel = false },
         batchSteps = true,      -- Core/Progress.lua: list everything doable in the same spot under the current step
+        autoEquip = true,       -- UI/ItemScore.lua: wear higher item level pieces of the class's armor type
         xpOnly = true,          -- Core/AutoRoute.lua: the Quests route offers only quests that still give experience
         contribute = false,     -- Core/Contribute.lua: note where steps are done (the box on the guide window)
         textSize = 2,           -- points added to the addon's small text (Core/Util.lua U.Font); half of it to the rest
-        -- Core/QuestAuto.lua: accept / turn in only the quests of the guide's live window; autoChooseReward takes a turn-in
-        -- reward only when UI/ItemScore.lua sees a clear upgrade; holding autoModifier (SHIFT | CTRL | ALT | NONE) pauses it
-        autoAccept = true, autoTurnin = true, autoChooseReward = false, autoModifier = "SHIFT",
+        -- Core/QuestAuto.lua: accept / turn in only the quests of the guide's live window; autoChooseReward takes the
+        -- reward UI/ItemScore.lua PickReward names (an upgrade, else vendor value); autoModifier (SHIFT|CTRL|ALT|NONE) pauses
+        autoAccept = true, autoTurnin = true, autoChooseReward = true, autoModifier = "SHIFT",
         -- UI/Minimap.lua: the round button on the minimap's edge, and where on the edge it sits (degrees, 0 = east,
         -- counter-clockwise; dragging it saves the angle)
         minimapButton = true, minimapAngle = 200,

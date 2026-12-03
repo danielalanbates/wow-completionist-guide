@@ -299,6 +299,36 @@ talk:SetScript("OnEnter", function(self)
 end)
 talk:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
+-- Owner, 2026-12-03: wear better pieces automatically (UI/ItemScore.lua); its own row
+local equip = CreateFrame("CheckButton", "CompletionRouteGuideMenuAutoEquip", f, "UICheckButtonTemplate")
+equip:SetSize(24, 24); equip:SetPoint("TOPLEFT", 14, -179 - TOTAL_H)
+local equipLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+equipLabel:SetPoint("LEFT", equip, "RIGHT", 2, 0); equipLabel:SetText("Auto equip upgrades")
+equip:SetScript("OnClick", function(self) if NS.AutoEquip then NS.AutoEquip.Set(self:GetChecked() and true or false) end end)
+equip:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Auto equip upgrades")
+    GameTooltip:AddLine("Wears bag items with a higher item level in your class's armor type (and better neck, rings, cloak, or a weapon of the same kind). Never anything that would bind to you; not in combat.", 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+equip:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
+-- Owner, 2026-12-03: pick the quest reward (UI/ItemScore.lua PickReward), beside Auto equip
+local reward = CreateFrame("CheckButton", "CompletionRouteGuideMenuReward", f, "UICheckButtonTemplate")
+reward:SetSize(24, 24); reward:SetPoint("TOPLEFT", GROUP_X, -179 - TOTAL_H)
+local rewardLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+rewardLabel:SetPoint("LEFT", reward, "RIGHT", 2, 0); rewardLabel:SetText("Auto pick rewards")
+reward:SetScript("OnClick", function(self) if NS.db then NS.db.profile.autoChooseReward = self:GetChecked() and true or false end end)
+reward:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Auto pick rewards")
+    GameTooltip:AddLine("At a turn-in, takes the reward that is an upgrade; if none is, the one worth the most to a vendor. Works with Auto quest dialogue; hold Shift to choose yourself.", 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+reward:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
 function M.UpdateLevelControls()
     if not NS.db then return end
     local v = M.ViewLevel()
@@ -314,15 +344,19 @@ function M.UpdateLevelControls()
     markLabel:SetText(canMark and "Mark target NPCs" or "|cff808080Mark NPCs (game blocks)|r")
     steps:SetChecked((NS.Progress and NS.Progress.BatchStepsOn and NS.Progress.BatchStepsOn()) and true or false)
     talk:SetChecked((NS.QuestAuto and NS.QuestAuto.DialogueOn and NS.QuestAuto.DialogueOn()) and true or false)
+    equip:SetChecked((NS.AutoEquip and NS.AutoEquip.On()) and true or false)
+    reward:SetChecked((NS.db.profile.autoChooseReward) and true or false)
     if M.scroll then      -- the default list has one more row of tick boxes than the Advanced one
         M.scroll:ClearAllPoints()
-        M.scroll:SetPoint("TOPLEFT", 12, (prefs.advanced and -162 or -184) - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
+        M.scroll:SetPoint("TOPLEFT", 12, (prefs.advanced and -162 or -207) - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
     end
     if xpOnly.SetShown then
         steps:SetShown(not prefs.advanced); stepsLabel:SetShown(not prefs.advanced)
         talk:SetShown(not prefs.advanced); talkLabel:SetShown(not prefs.advanced)
         xpOnly:SetShown(not prefs.advanced); xpLabel:SetShown(not prefs.advanced)
         mark:SetShown(not prefs.advanced); markLabel:SetShown(not prefs.advanced)
+        equip:SetShown(not prefs.advanced); equipLabel:SetShown(not prefs.advanced)
+        reward:SetShown(not prefs.advanced); rewardLabel:SetShown(not prefs.advanced)
     end
     onlyLevel:SetChecked(prefs.onlyLevel and true or false)
     groupLevel:SetChecked(prefs.groupByLevel and true or false)

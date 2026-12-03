@@ -529,21 +529,33 @@ function QA.OnComplete(evt)
     local n = tonumber(safe(api("GetNumQuestChoices"))) or 0
     if n > 1 then
         local why, reason = "reward choice", nil
-        if prof().autoChooseReward and NS.ItemScore and NS.ItemScore.ClearWinner then
+        if prof().autoChooseReward and NS.ItemScore and NS.ItemScore.PickReward then
             local choices = {}
             for i = 1, n do
-                local _, _, _, _, usable = safe(api("GetQuestItemInfo"), "choice", i)
-                choices[i] = { link = safe(api("GetQuestItemLink"), "choice", i), usable = usable }
+                local _, _, count, _, usable = safe(api("GetQuestItemInfo"), "choice", i)
+                choices[i] = { link = safe(api("GetQuestItemLink"), "choice", i), usable = usable, count = count }
             end
-            local pick, res = NS.ItemScore.ClearWinner(choices)
+            local pick, how, amount = NS.ItemScore.PickReward(choices)
             if pick then
                 remember(key)
                 safe(api("GetQuestReward"), pick)
-                NS:Print(("Auto turn-in: took %s, a clear upgrade (+%.0f%%)."):format(tostring(choices[pick].link), res or 0))
+                if how == "upgrade" then
+                    NS:Print(("Auto turn-in: took %s, an upgrade (+%d item levels)."):format(tostring(choices[pick].link), amount))
+                else
+                    NS:Print(("Auto turn-in: no upgrade, took %s, worth the most to a vendor (%s)."):format(
+                        tostring(choices[pick].link), U.FmtMoney and U.FmtMoney(amount) or tostring(amount)))
+                end
                 return note(evt, q, "turn in, reward " .. pick, nil, title)
             end
-            reason = tostring(res)
+            reason = tostring(how)
             why = "reward choice: " .. reason
+            -- the client is still loading the items: look again while this reward page is open
+            QA.rewardTries = (QA.rewardTries == nil or QA.rewardTries.q ~= q) and { q = q, n = 0 } or QA.rewardTries
+            if QA.rewardTries.n < 6 and NS.After then
+                QA.rewardTries.n = QA.rewardTries.n + 1
+                NS:After(0.5, function() if turnInQuest(evt) == q then QA.OnComplete(evt) end end)
+                return note(evt, q, nil, why, title)
+            end
         end
         -- the dialog stays open: one line says why nothing was clicked
         hint("choice:" .. q, ("Auto turn-in: choose your reward for %s (%d choices%s)."):format(title or tostring(q), n,
@@ -599,6 +611,8 @@ end
 -- asked for on 2026-12-02: turned on once for profiles that had it off; unticking it stays unticked
 function QA.FirstRun()
     local p = prof()
+    -- owner, 2026-12-03: reward picking built in (upgrade, else vendor value); on once, unticking it stays unticked
+    if p and not p.rewardRuleAsked then p.rewardRuleAsked = true p.autoChooseReward = true end
     if p and not p.dialogueAsked then
         p.dialogueAsked = true
         QA.SetDialogue(true)
