@@ -443,6 +443,42 @@ local function travelTo(s)
     return ok and v or nil
 end
 
+-- Lead-up quests the dungeon's own guide misses (owner: every quest leading up to the dungeon).  A prerequisite no
+-- step of the guide accepts is taken from the quest data, and so are its own prerequisites; only then is the quest pool
+-- parsed.  An "any one of" list that the guide already covers needs nothing more.
+local function addLeadUps(units, steps, g)
+    local have, want = {}, {}
+    for _, s in ipairs(steps) do if s.action == "A" and s.qid then for _, q in ipairs(s.qid) do have[q] = true end end end
+    local function need(pre)
+        if not pre or #pre == 0 then return end
+        if pre.andor ~= "and" then
+            for _, q in ipairs(pre) do if have[q] then return end end
+        end
+        for _, q in ipairs(pre) do
+            if not have[q] and not U.IsQuestComplete(q) then
+                want[#want + 1] = q
+                have[q] = true
+                if pre.andor ~= "and" then return end
+            end
+        end
+    end
+    for _, s in ipairs(steps) do if s.action == "A" then need(s.pre) end end
+    if #want == 0 then return end
+    local byQ = {}
+    for _, u in ipairs(A.Pool("Quests")) do if u.q then byQ[u.q] = u end end
+    local i = 1
+    while i <= #want and i <= 40 do
+        local u = byQ[want[i]]
+        if u then
+            -- a copy: the quest pool prunes and marks its own units
+            units[#units + 1] = { key = "d" .. g.id .. "/q" .. u.q, cat = "Dungeons", q = u.q, steps = u.steps,
+                guide = g, pre = u.pre, lvl = u.lvl, lvlExact = u.lvlExact }
+            for _, s in ipairs(u.steps) do if s.action == "A" then need(s.pre) end end
+        end
+        i = i + 1
+    end
+end
+
 -- A dungeon's units: its quests before the entrance, one unit each, then everything from the entrance on as one unit.
 local dungeonUnits = {}
 function A.DungeonUnits(g)
@@ -460,6 +496,7 @@ function A.DungeonUnits(g)
     end
     local units = {}
     addUnits(units, {}, pre, g, "Dungeons", false, "d" .. g.id .. "/q")
+    addLeadUps(units, byIndex, g)
     local inside
     if #rest > 0 then inside = { key = "d" .. g.id .. "/run", cat = "Dungeons", steps = rest, guide = g, pre = {}, inside = true } end
     c = { gather = units, inside = inside }
