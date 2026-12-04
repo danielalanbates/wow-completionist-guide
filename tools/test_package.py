@@ -90,6 +90,10 @@ def make_base(tmp):
     files = subprocess.run([GIT, "-C", str(ROOT), "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
                             pr.ADDON, "LICENSE", ".gitignore"], check=True, capture_output=True, text=True).stdout
     for rel in sorted(set(files.split("\0")) - {""}):
+        if rel.startswith(pr.ADDON + "/"):
+            r = pr.rule_for(rel[len(pr.ADDON) + 1:])
+            if r and r.origin == "generated":
+                continue            # committed data: the fixture uses the small stand-ins below instead
         src = ROOT / rel
         if src.is_file() and not src.is_symlink():
             (base / rel).parent.mkdir(parents=True, exist_ok=True)
