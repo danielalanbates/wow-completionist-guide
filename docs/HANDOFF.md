@@ -1,5 +1,12 @@
 # Handoff for the next AI (written 2026-11-10, 16:30 Pacific)
 
+**2026-12-03 late:** (1) item use is recorded (`Core/Contribute.lua`, kind u); one-count objectives were never recorded
+before (step ticked off before the 0.3 s poll). (2) A database-only quest taken after the route started was missing from
+`AutoRoute` `unitIndex`, so it did not count as field work. (3) `extract_questie.lua` now reads QuestieDB's
+`Forever/traces` (not the inferred relations): re-run `fetch_questie.sh`, then `gen_obj_spots.py forever`.
+`Data/QuestReq_forever.lua` was NOT regenerated from the new rows. No server exists: sharing is manual
+(`/cr contribute export`).
+
 **2026-12-03 night (2):** home-location suggestion (`AutoRoute.HomeStep`); the route follows the player
 (`Progress.FollowPlayer`, `AutoRoute.WithAccepts` / `Follow`; distances are constants at the top of each block).
 

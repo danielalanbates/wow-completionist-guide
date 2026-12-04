@@ -118,15 +118,24 @@ end
 
 -- corrections, oldest expansion first (a later one wins), whole-field replacement as the client does
 local chain = {Classic = {"Era"}, TBC = {"Era", "Tbc"}, Wotlk = {"Era", "Tbc", "Wotlk"}, Cata = {"Era", "Tbc", "Wotlk", "Cata"},
-               MoP = {"Era", "Tbc", "Wotlk", "Cata", "MoP"}, Forever = {"Forever/legacy", "Forever/generated", "Forever"}}   -- generated: the version's new content
+               MoP = {"Era", "Tbc", "Wotlk", "Cata", "MoP"}, Forever = {"Forever/legacy", "Forever/generated", "Forever/traces", "Forever"}}
+-- generated: the version's new content; traces: what players' logs show about it (quest objectives, where creatures
+-- and objects are).  Same order as the database's own loader (src/config.lua).  The inferred quest relations
+-- (foreverQuestRelationTraces.lua) are left out: a wrong one would hide a quest.
 local prefix = {Era = "classic", Tbc = "tbc", Wotlk = "wotlk", Cata = "cata", MoP = "mop", Forever = "forever",
                 ["Forever/legacy"] = "classic", ["Forever/generated"] = "forever"}
 local applied, failed = 0, {}
 for _, c in ipairs(chain[exp]) do
     for _, what in ipairs({{"Quest", data.quest}, {"NPC", data.npc}, {"Object", data.object}, {"Item", data.item}}) do
-        local path = c == "Forever/generated"
-            and string.format("%s/src/corrections/%s/foreverBase%s.lua", dir, c, what[1] == "NPC" and "Npc" or what[1])
-            or string.format("%s/src/corrections/%s/%s%sFixes.lua", dir, c, prefix[c], what[1])
+        local kind = what[1] == "NPC" and "Npc" or what[1]
+        local path
+        if c == "Forever/generated" then
+            path = string.format("%s/src/corrections/%s/foreverBase%s.lua", dir, c, kind)
+        elseif c == "Forever/traces" then
+            path = string.format("%s/src/corrections/%s/forever%sTraces.lua", dir, c, kind)
+        else
+            path = string.format("%s/src/corrections/%s/%s%sFixes.lua", dir, c, prefix[c], what[1])
+        end
         local before = {}
         for k in pairs(modules) do before[k] = true end
         local ok, err = run(path)

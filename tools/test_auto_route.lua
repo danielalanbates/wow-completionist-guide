@@ -1000,6 +1000,27 @@ do
     for i = #G.list, 1, -1 do table.remove(G.list, i) end
     for i, id in ipairs(keep) do G.list[i] = id end
     A.Invalidate()
+    -- (owner, 2026-12-03: "ceasing operations didn't pop up ... before returning to town") a quest only the database
+    -- has, taken after the route was already running, is work out here too
+    U.LogQuests = function() local o = {} for q in pairs(LOG) do o[#o + 1] = q end table.sort(o) return o end
+    local extra = NS.ExtraQuests
+    NS.ExtraQuests = { [9500] = "1429,74.0,51.0,1429,20.0,50.0" }
+    setup(false, "late")
+    LOG[9002], LOG[9003] = "complete", "complete"      -- the guide's own field work is finished
+    LOG[9500] = "log"                                  -- and a new quest was just taken
+    stand(0.60, 0.50)
+    local late = A.Plan(P.guide)
+    t("late quest: counts as work out here", not late.goBack and #late.field == 1 and late.field[1].q == 9500,
+        #late.field .. " field, goBack " .. tostring(late.goBack))
+    P.Refresh()
+    t("late quest: shown before the hand-ins in town", P.current and P.current.qid and P.current.qid[1] == 9500,
+        P.current and (P.current.action .. " " .. P.current.title))
+    NS.ExtraQuests = extra
+    U.LogQuests = saveLog
+    PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy = home[1], home[2], home[3], home[4]
+    for i = #G.list, 1, -1 do table.remove(G.list, i) end
+    for i, id in ipairs(keep) do G.list[i] = id end
+    A.Invalidate()
     t("plan: no errors", #errs == 0, errs[1])
 end
 

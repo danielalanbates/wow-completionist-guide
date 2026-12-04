@@ -26,6 +26,7 @@ not allow it), so the gap is closed with first-hand data: where players actually
 | a quest is accepted (client event) | `A:<quest id>` | 3 | the player stands at the giver |
 | a quest is turned in (client event) | `T:<quest id>` | 3 | the player stands at the ender |
 | an objective of one of the guide's next steps ticks up | `C:<quest id>:<objective>` | 2 | where the mob, item or object was |
+| a quest item is used and the quest log gives credit within 15 s (`C.USE_WINDOW`) | `C:<quest id>:<objective>` (the guide step's own key when it has one) | 4 | where the player stood when they used it; one use is enough to place the objective |
 | the forward arrow is clicked on the step on screen | the step's key | 1 | the player may be anywhere near |
 | a creature the player or the pet hurt dies (combat log: `UNIT_DIED`, or `PARTY_KILL` by the player) | `N:<npc id>` | 1 | the player may be at range |
 | a creature's corpse is looted (the loot window's source is a `Creature` or `Vehicle` GUID) | `N:<npc id>` | 2 | the player stands at the corpse |
