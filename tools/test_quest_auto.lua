@@ -924,6 +924,56 @@ for _, fl in ipairs(FLAVORS) do
         cpu[#cpu + 1] = fl .. ": no " .. path .. " (generated, gitignored) - CPU not measured"
     end
 end
+-- abandon quests that give no XP: only grey, unstarted, plain ones; off unless both boxes are ticked
+do
+    local NS = harness("forever", "gossip")
+    local QA = NS.QuestAuto
+    local log = {
+        { isHeader = true, title = "Mulgore" }, { questID = 1, title = "Old Errand", level = 3 }, { questID = 2, title = "Fresh", level = 12 },
+        { questID = 3, title = "Started", level = 3 }, { questID = 4, title = "Done", level = 3 }, { questID = 5, title = "Elite", level = 3 },
+        { isHeader = true, title = "Hunter" }, { questID = 6, title = "Taming", level = 3 },
+    }
+    local dropped, selected = {}, nil
+    local saved = {}
+    for k, v in pairs(C_QuestLog) do saved[k] = v end
+    local auto = NS.Auto
+    NS.Auto = { XPOnly = function() return NS.db.profile.xpOnly ~= false end, Pool = function() return {} end, GreenRange = function() return 5 end }
+    local uc, level = UnitClass, NS.Util.PlayerLevel
+    UnitClass = function() return "Hunter", "HUNTER" end
+    NS.Util.PlayerLevel = function() return 15 end
+    C_QuestLog.GetNumQuestLogEntries = function() return #log end
+    C_QuestLog.GetInfo = function(i) return log[i] end
+    C_QuestLog.GetQuestObjectives = function(q) return q == 3 and { { numFulfilled = 1 } } or { { numFulfilled = 0 } } end
+    C_QuestLog.GetQuestTagInfo = function(q) return q == 5 and { tagID = 1 } or nil end
+    C_QuestLog.CanAbandonQuest = function() return true end
+    C_QuestLog.SetSelectedQuest = function(q) selected = q end
+    C_QuestLog.GetSelectedQuest = function() return 0 end
+    C_QuestLog.SetAbandonQuest = function() end
+    C_QuestLog.AbandonQuest = function() dropped[#dropped + 1] = selected end
+    local state = NS.Util.QuestLogState
+    NS.Util.QuestLogState = function(q) return 1, q == 4 end
+    NS.db.profile.autoAbandonGrey, NS.db.profile.xpOnly = false, true
+    t("abandon: nothing while the box is off", QA.DropGrey() == nil and #dropped == 0)
+    NS.db.profile.autoAbandonGrey, NS.db.profile.xpOnly = true, false
+    t("abandon: nothing while XP quests only is unticked", QA.DropGrey() == nil and #dropped == 0)
+    NS.db.profile.xpOnly = true
+    local list = QA.GreyQuests()
+    t("abandon: only the grey, unstarted, plain quest", #list == 1 and list[1].q == 1, #list)
+    local why = {}
+    for _, i in ipairs({ 3, 4, 5, 6, 8 }) do
+        local r = log[i]
+        why[#why + 1] = QA.KeepReason({ q = r.questID, level = r.level, header = i == 8 and "Hunter" or "Mulgore" })
+    end
+    t("abandon: says why the others stay", table.concat(why, "; ") == "still gives XP; you have started it; ready to hand in; group, dungeon or special quest; class quest",
+        table.concat(why, "; "))
+    QA.DropGrey()
+    t("abandon: abandons it", #dropped == 1 and dropped[1] == 1, table.concat(dropped, ","))
+    for k in pairs(C_QuestLog) do C_QuestLog[k] = nil end
+    for k, v in pairs(saved) do C_QuestLog[k] = v end
+    UnitClass, NS.Util.PlayerLevel, NS.Auto, NS.Util.QuestLogState = uc, level, auto, state
+    NS.db.profile.autoAbandonGrey = nil
+end
+
 for _, line in ipairs(cpu) do print("cpu  " .. line) end
 
 print(("%d passed, %d failed"):format(passed, failed))

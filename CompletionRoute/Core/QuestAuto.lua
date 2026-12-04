@@ -599,6 +599,158 @@ end
 NS:On("PROGRESS_REFRESHED", function() stale = false end)
 
 -- ---------------------------------------------------------------------------
+-- Abandon quests that no longer give XP (owner, 2026-12-03)
+-- ---------------------------------------------------------------------------
+-- Only with "Only quests that give XP" ticked AND this box ("Abandon no-XP quests", off by default).  "No XP" is the
+-- same rule as that box: grey.  Abandoning cannot be undone, so anything that might still matter is kept.
+local function logRows()
+    local rows, header = {}, nil
+    local C = C_QuestLog
+    if C and C.GetNumQuestLogEntries and C.GetInfo then
+        for i = 1, (safe(C.GetNumQuestLogEntries)) or 0 do
+            local info = safe(C.GetInfo, i)
+            if info and info.isHeader then header = info.title
+            elseif info and not info.isHidden and info.questID then
+                rows[#rows + 1] = { q = info.questID, index = i, title = info.title, header = header,
+                    level = (info.level and info.level > 0) and info.level or info.difficultyLevel, group = info.suggestedGroup }
+            end
+        end
+    elseif GetNumQuestLogEntries and GetQuestLogTitle then
+        for i = 1, (GetNumQuestLogEntries()) or 0 do
+            local title, level, group, isHeader, _, _, _, id = GetQuestLogTitle(i)
+            if isHeader then header = title
+            elseif id and id > 0 then rows[#rows + 1] = { q = id, index = i, title = title, header = header, level = level, group = group } end
+        end
+    end
+    return rows
+end
+
+local function isGrey(playerLevel, questLevel)
+    return questLevel and questLevel > 0 and playerLevel - questLevel > NS.Auto.GreenRange(playerLevel)
+end
+
+-- why a quest stays, or nil: it may be abandoned
+function QA.KeepReason(row)
+    local U = NS.Util
+    local level, q = U.PlayerLevel(), row.q
+    local cap = NS.Recommend and NS.Recommend.LevelCap and safe(NS.Recommend.LevelCap)
+    if cap and level >= cap then return "at the level cap" end
+    if not (row.level and row.level > 0) then return "level unknown" end
+    if not isGrey(level, row.level) then return "still gives XP" end
+    local _, complete = U.QuestLogState(q)
+    if complete then return "ready to hand in" end
+    if row.header and row.header == (safe(api("UnitClass"), "player")) then return "class quest" end
+    for _, name in ipairs(NS.Professions and NS.Professions.NAMES or {}) do
+        if row.header and row.header:lower() == name then return "profession quest" end
+    end
+    if NS.QuestReq and NS.QuestReq[q] then return "profession quest" end
+    local tag = C_QuestLog and C_QuestLog.GetQuestTagInfo and safe(C_QuestLog.GetQuestTagInfo, q) or safe(api("GetQuestTagInfo"), q)
+    if tag and tag ~= 0 then return "group, dungeon or special quest" end
+    if row.group and row.group ~= 0 and row.group ~= 1 and row.group ~= "" then return "group quest" end
+    local objs = C_QuestLog and C_QuestLog.GetQuestObjectives and safe(C_QuestLog.GetQuestObjectives, q)
+    if type(objs) ~= "table" then return "objectives not loaded" end
+    for _, o in ipairs(objs) do
+        if o.finished or (o.numFulfilled or 0) > 0 then return "you have started it" end
+    end
+    if NS.QuestRare and NS.QuestRare[q] then return "started by an item" end
+    for _, u in ipairs(NS.Auto.Pool("Quests")) do
+        if u.q == q then
+            for _, s in ipairs(u.steps) do
+                if s.class then return "class quest" end
+                if (s.action == "A" or s.action == "a") and s.item then return "started by an item" end
+            end
+        end
+    end
+    for _, d in ipairs(NS.Skip and safe(NS.Skip.Dependents, q) or {}) do
+        local data = NS.QuestLevel and NS.QuestLevel[d]
+        local dl = data and ((data % 1000 > 0) and data % 1000 or math.floor(data / 1000))
+        if not isGrey(level, dl) then return "leads to a quest that still gives XP" end
+    end
+    if C_QuestLog and C_QuestLog.CanAbandonQuest and safe(C_QuestLog.CanAbandonQuest, q) == false then return "cannot be abandoned" end
+    return nil
+end
+
+function QA.GreyQuests()
+    local out = {}
+    for _, row in ipairs(logRows()) do
+        if not QA.KeepReason(row) then out[#out + 1] = row end
+    end
+    return out
+end
+
+local dropping, dropRefused
+function QA.AbandonOn()
+    local p = prof()
+    return (p and p.autoAbandonGrey and NS.Auto and NS.Auto.XPOnly()) and true or false
+end
+-- Abandon one; the quest log change that follows brings the next.
+function QA.DropGrey()
+    if dropRefused or not QA.AbandonOn() then return nil end
+    if InCombatLockdown and InCombatLockdown() then return nil end
+    for _, f in ipairs({ "QuestFrame", "GossipFrame" }) do
+        if _G[f] and _G[f].IsShown and _G[f]:IsShown() then return nil end       -- not while talking to someone
+    end
+    local row = QA.GreyQuests()[1]
+    if not row then return nil end
+    local C = C_QuestLog
+    dropping = true
+    if C and C.SetSelectedQuest and C.SetAbandonQuest and C.AbandonQuest then
+        local was = safe(C.GetSelectedQuest)
+        pcall(C.SetSelectedQuest, row.q) pcall(C.SetAbandonQuest) pcall(C.AbandonQuest)
+        if was and was > 0 and was ~= row.q then pcall(C.SetSelectedQuest, was) end
+    elseif SelectQuestLogEntry and SetAbandonQuest and AbandonQuest then
+        local was = GetQuestLogSelection and GetQuestLogSelection()
+        pcall(SelectQuestLogEntry, row.index) pcall(SetAbandonQuest) pcall(AbandonQuest)
+        if was and was > 0 then pcall(SelectQuestLogEntry, was) end
+    else
+        dropping = false
+        return nil
+    end
+    dropping = false
+    if dropRefused then return nil end
+    note("abandon", row.q, "abandon", "no XP", row.title)
+    NS:Print(("Abandoned %s (level %d): it no longer gives XP worth having. /cr abandon off stops this."):format(
+        tostring(row.title or row.q), row.level))
+    return row
+end
+
+local function dropSoon() if NS.Throttle then NS:Throttle("abandongrey", 3, function() QA.DropGrey() end) end end
+local function turnOn()
+    prof().autoAbandonGrey = true
+    dropRefused = nil
+    NS:Print("Abandon no-XP quests is on: grey quests you have not started are abandoned. Class, profession, group, item and chain quests are kept.")
+    dropSoon()
+end
+-- ticking the box with quests it would abandon at once asks first
+function QA.SetAbandonGrey(on)
+    if not on then prof().autoAbandonGrey = false NS:Print("Abandon no-XP quests is off.") return end
+    local rows = QA.GreyQuests()
+    if #rows == 0 or not (StaticPopupDialogs and StaticPopup_Show) then turnOn() return end
+    local names = {}
+    for i = 1, math.min(#rows, 8) do names[i] = tostring(rows[i].title or rows[i].q) end
+    if #rows > 8 then names[#names + 1] = ("and %d more"):format(#rows - 8) end
+    StaticPopupDialogs.COMPLETIONROUTE_ABANDON = {
+        text = "These quests give no XP worth having and will be abandoned. This cannot be undone.\n\n%s",
+        button1 = "Abandon them", button2 = "Cancel", OnAccept = turnOn, timeout = 0, whileDead = true, hideOnEscape = true,
+        preferredIndex = 3,
+        OnHide = function() if NS.GuideMenu and NS.GuideMenu.Refresh then pcall(NS.GuideMenu.Refresh) end end,
+    }
+    StaticPopup_Show("COMPLETIONROUTE_ABANDON", table.concat(names, "\n"))
+end
+for _, e in ipairs({ "PLAYER_LEVEL_UP", "QUEST_LOG_UPDATE", "QUEST_FINISHED", "PLAYER_REGEN_ENABLED" }) do
+    NS:RegisterEvent(e, function() if QA.AbandonOn() then dropSoon() end end)
+end
+-- a client that will not let an add-on abandon says so: stop for the session
+local function onRefused(_, addon)
+    if dropping and not dropRefused then
+        dropRefused = true
+        NS:Print("This game version does not let add-ons abandon quests; that is off for this session.")
+    end
+end
+NS:RegisterEvent("ADDON_ACTION_FORBIDDEN", onRefused)
+NS:RegisterEvent("ADDON_ACTION_BLOCKED", onRefused)
+
+-- ---------------------------------------------------------------------------
 -- /cr auto, options and the bug report
 -- ---------------------------------------------------------------------------
 -- one switch for both (the guides window's tick box)

@@ -43,7 +43,7 @@ The EULA also says the platform may scan memory for unauthorized programs and ac
 
 **Do**
 - Use only the in-game add-on API, from inside the add-on.
-- Keep every action something the player asked for and can switch off (auto accept, turn-in, equip, reward each have a toggle).
+- Keep every action something the player asked for and can switch off (auto accept, turn-in, equip, reward and abandon each have a toggle; anything that cannot be undone is off by default).
 - Call protected functions only from a real click on a secure button; never work around a blocked call.
 - Verify offline (`tools/`, [VPLAYER.md](VPLAYER.md)) or have a person play.
 

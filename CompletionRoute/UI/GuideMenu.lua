@@ -329,6 +329,21 @@ boe:SetScript("OnEnter", function(self)
 end)
 boe:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
+-- Owner, 2026-12-03: abandon quests that give no XP, while "Only quests that give XP" is ticked
+local drop = CreateFrame("CheckButton", "CompletionRouteGuideMenuAbandon", f, "UICheckButtonTemplate")
+drop:SetSize(24, 24); drop:SetPoint("TOPLEFT", GROUP_X, -202 - TOTAL_H)
+local dropLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+dropLabel:SetPoint("LEFT", drop, "RIGHT", 2, 0); dropLabel:SetText("Abandon no-XP quests")
+drop:SetScript("OnClick", function(self) if NS.QuestAuto then NS.QuestAuto.SetAbandonGrey(self:GetChecked() and true or false) end end)
+drop:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Abandon no-XP quests")
+    GameTooltip:AddLine("With \"Only quests that give XP\" ticked, abandons grey quests you have not started. Keeps class, profession, group and item quests and ones leading to quests that still give XP. Cannot be undone.", 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+drop:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
 -- Owner, 2026-12-03: pick the quest reward (UI/ItemScore.lua PickReward), beside Auto equip
 local reward = CreateFrame("CheckButton", "CompletionRouteGuideMenuReward", f, "UICheckButtonTemplate")
 reward:SetSize(24, 24); reward:SetPoint("TOPLEFT", GROUP_X, -179 - TOTAL_H)
@@ -362,6 +377,7 @@ function M.UpdateLevelControls()
     equip:SetChecked((NS.AutoEquip and NS.AutoEquip.On()) and true or false)
     reward:SetChecked((NS.db.profile.autoChooseReward) and true or false)
     boe:SetChecked((NS.AutoEquip and NS.AutoEquip.BoE()) and true or false)
+    drop:SetChecked(NS.db.profile.autoAbandonGrey and true or false)
     if M.scroll then      -- the default list has one more row of tick boxes than the Advanced one
         M.scroll:ClearAllPoints()
         M.scroll:SetPoint("TOPLEFT", 12, (prefs.advanced and -162 or -230) - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
