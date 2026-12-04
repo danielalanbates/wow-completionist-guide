@@ -4,9 +4,10 @@
 on the owner's clients, what the generators write by default and what the route bake covers is the set a player gets
 from a public release: the project's own code and data, Warcraft Wiki data (CC BY-SA 4.0), Blizzard client data via
 wago.tools, players' own location contributions merged in the open data repository (CC BY-SA 4.0; none merged yet,
-`docs/CONTRIBUTE.md`), and the bundled libraries under their own licences. Nothing derived from Questie or from any other addon
-is generated, loaded, installed, baked or packaged. Packaging adds nothing and removes nothing: a packaged TOC is the
-source TOC with the version stamped in.
+`docs/CONTRIBUTE.md`), facts (ids and map points) from the open databases listed in `CREDITS.md`, and the bundled
+libraries under their own licences. No guide files or guide text of another addon are loaded or packaged. Packaging adds
+nothing and removes nothing: a packaged TOC is the source TOC with the version stamped in. Since 2026-12-04 the shipped
+generated data is committed.
 
 `tools/package_release.py` builds the add-on that players download and proves the above with a gate.
 
@@ -41,8 +42,8 @@ not finish). `dist/` is gitignored.
 
 ## What a build contains
 
-1. Every file the six TOCs load (and the files their XML includes load), read from the checkout: git-tracked code and
-   data, plus the gitignored generated data (`Guides/Imported_*.lua`, `Data/RouteOrder_*.lua`).
+1. Every file the six TOCs load (and the files their XML includes load), read from the checkout: code and data,
+   including the committed generated data (`Guides/Imported_*.lua`, `Data/RouteOrder_*.lua` and the like).
 2. Always: `Textures/`, `Guides/WIKI_DATA_LICENSE.md`, `Libs/*/LICENSE*`.
 3. Written by the packager: `LICENSE.txt` (the repository LICENSE: the GNU General Public License, version 3), `ATTRIBUTION.md` (from `tools/release/ATTRIBUTION.md`: Warcraft
    Wiki source, licence, changes and the ShareAlike note, then the wiki, Blizzard-data and library files in this
