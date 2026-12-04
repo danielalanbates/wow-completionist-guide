@@ -805,6 +805,7 @@ end
 -- The game names it: "Quest <id>" titles show the live quest name.
 local LOG_GUIDE = { id = "log", name = "Quest log", type = "Quests" }
 local logSeen = setmetatable({}, { __mode = "k" })      -- pool -> { [quest] = true }
+local unitIndex = setmetatable({}, { __mode = "k" })     -- pool -> { [quest] = unit }
 local function logUnit(q)
     local row = NS.ExtraQuests and NS.ExtraQuests[q]
     if not row then return nil end
@@ -858,7 +859,13 @@ function A.AddLogQuests(pool)
     for _, q in ipairs(U.LogQuests()) do
         if not seen[q] then
             local u = logUnit(q)
-            if u then seen[q] = true pool[#pool + 1] = u end
+            if u then
+                seen[q] = true
+                pool[#pool + 1] = u
+                -- the index may be built already: without this a quest taken later is not counted as work out here
+                -- (owner, 2026-12-03: Ceasing Operations was passed over for the walk back to town)
+                if unitIndex[pool] then unitIndex[pool][q] = u end
+            end
         end
     end
     return pool
@@ -872,7 +879,6 @@ end
 -- (within TURNIN_YARDS) or no farther than the next step, whether or not it is in the loaded pick or batch.
 A.TURNIN_YARDS = 250
 local TURNIN = { T = true, t = true }
-local unitIndex = setmetatable({}, { __mode = "k" })     -- pool -> { [quest] = unit }
 local handIns = {}                                        -- [quest] = { from = source step or false, step = our copy }
 
 local function turnInStep(g, q)
