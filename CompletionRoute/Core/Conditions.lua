@@ -118,6 +118,18 @@ function C.NeedsRareItem(qid)
     return not U.HasItem(item)
 end
 
+-- A guide may list an "objective" the quest does not have (the wiki lists a provided item too): once the quest is in
+-- the log and the client says how many objectives it has, a step numbered past them can never tick and is dropped
+-- (owner, 2026-12-03: the arrow darted between two places for the Wildmane Cleansing's one objective).
+function C.NoSuchObjective(step)
+    if step.action ~= "C" or not (step.qid and tonumber(step.qo)) then return false end
+    local q = step.qid[1]
+    if not (U.IsOnQuest(q) and C_QuestLog and C_QuestLog.GetQuestObjectives) then return false end
+    local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+    local count = ok and type(objs) == "table" and #objs or 0
+    return count > 0 and tonumber(step.qo) > count
+end
+
 -- Whether a step should be shown at all for this character
 -- `atLevel` asks the question for another level (Core/Progress.lua: would this step open at its level gate?)
 function C.StepApplies(step, atLevel)
@@ -127,6 +139,7 @@ function C.StepApplies(step, atLevel)
     if step.prof and not C.ProfMatch(step.prof) then return false end
     if NS.QuestReq and step.qid and not C.TradeMatch(step.qid[1]) then return false end
     if NS.QuestRare and step.qid and C.NeedsRareItem(step.qid[1]) then return false end
+    if C.NoSuchObjective(step) then return false end
     -- one guide line may name several versions of a quest: it goes only when all of them are closed
     if NS.QuestGone and step.qid and step.action ~= "L" then
         local open = false

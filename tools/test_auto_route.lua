@@ -963,6 +963,17 @@ do
     A.RETURN_SAVES, NS.Print, GetTime = saves, realPrint, gt
     stand(0.60, 0.50)
     NS.db.profile.townTrips = nil
+    -- the hand-in right behind, the work far ahead: hand in first; with the work close, finish it first
+    A.nearTown, A.going = nil, nil
+    setup(false, "near")
+    stand(0.30, 0.50)                                    -- 350 yd from the hand-in, 1560 yd from the work
+    t("plan: a hand-in close by is not passed over for work far off", A.Plan(P.guide).goBack, tostring(A.nearTown))
+    stand(0.45, 0.50)
+    t("plan: ...and the choice holds while walking to it", A.Plan(P.guide).goBack)
+    A.nearTown = nil
+    stand(0.62, 0.50)
+    t("plan: with the work nearer, it comes first", not A.Plan(P.guide).goBack)
+    stand(0.60, 0.50)
     t("plan: the tour is a round trip", math.abs(A.Tour({ 0, 0 }, { { 10, 0 }, { 5, 0 } }, { 0, 0 }) - 20) < 1e-9)
     PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy = home[1], home[2], home[3], home[4]
     U.LogQuests = logq
@@ -1110,6 +1121,19 @@ do
         type(first) == "table" and first.key)
     NS.ExtraQuests, NS.ExtraObjectives, U.ItemCount, C_QuestLog.GetQuestObjectives, U.LogQuests = eq, eo, count, objs, logq
     LOG[98424] = nil
+end
+
+-- an objective number the quest does not have; and hand-ins close by before work far off
+do
+    local objs, on = C_QuestLog.GetQuestObjectives, U.IsOnQuest
+    C_QuestLog.GetQuestObjectives = function() return { { finished = false } } end
+    U.IsOnQuest = function(q) return q == 760 end
+    local one = { action = "C", qid = { 760 }, qo = "1" }
+    local two = { action = "C", qid = { 760 }, qo = "2" }
+    t("objectives: a step numbered past the quest's objectives is dropped", NS.Cond.StepApplies(one) and not NS.Cond.StepApplies(two))
+    U.IsOnQuest = function() return false end
+    t("objectives: kept while the quest is not in the log", NS.Cond.StepApplies(two))
+    C_QuestLog.GetQuestObjectives, U.IsOnQuest = objs, on
 end
 
 -- close spots of one quest: the one on screen stays (owner: "darting between them")

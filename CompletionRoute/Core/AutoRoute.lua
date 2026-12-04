@@ -1133,6 +1133,9 @@ A.RETURN_SAVES, A.RETURN_SHARE, A.TOWN_YARDS, A.NEW_MAX = 300, 0.10, 250, 15
 -- A choice to go back is kept until the saving falls below KEEP_GOING of what it took to make it, so walking does not
 -- flip the arrow back and forth; and it is announced at most every SAY_EVERY seconds.
 A.KEEP_GOING, A.SAY_EVERY = 0.5, 600
+-- Hand-ins nearby are not passed by for work much farther off: field work this much farther than the nearest town
+-- thing waits for it (owner, 2026-12-03: sent 1.2k yd away with quests to hand in close by).
+A.FIELD_SLACK = 300
 local function gap(a, b) return math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2) end
 -- length of a short round: start -> every point -> finish
 function A.Tour(start, points, finish)
@@ -1222,6 +1225,11 @@ function A.Plan(g)
     for _, at in ipairs(town) do local d = gap(me, at) if not hd or d < hd then hub, hd = at, d end end
     plan.hub = hub
     if hd <= A.TOWN_YARDS then A.going = nil return plan end      -- already there
+    local fd
+    for _, p in ipairs(fieldPts) do local d = gap(me, p) if not fd or d < fd then fd = d end end
+    -- held once chosen until the field work is the nearer of the two again, so walking does not flip the arrow
+    if fd and fd > hd + (A.nearTown and 0 or A.FIELD_SLACK) then A.nearTown, plan.goBack = true, true return plan end
+    A.nearTown = nil
     -- Finish everything out here first (owner, 2026-12-03, three reports: "still telling me to go back to town when i
     -- have quests to do").  The travel comparison below runs only when town trips are switched on (/cr town on).
     if not A.TownTrips() then A.going, plan.goBack = nil, false return plan end
