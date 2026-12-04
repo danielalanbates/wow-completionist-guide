@@ -69,4 +69,12 @@ INSERT INTO issues VALUES
  ('2026-12-03','Outside script rewrote saved variables between game versions','fixed','removed');
 INSERT INTO runs VALUES
  ('2026-12-03','test_auto_route (dangerous zones, no quests available)','all','pass','194 checks; walk check not confirmed in game');
+-- 2026-12-04: ready for releases built from a clone (Muse + CurseForge)
+INSERT INTO runs VALUES
+ ('2026-12-04','release.sh dry run from a fresh clone, no game folder (macOS)','all','pass','all checks; gate PASS; 133 files, 10.8 MB zip; nothing sent'),
+ ('2026-12-04','test_subzones before the fix','era,tbc','fail','compared a tag the add-on does not read and an added faction; coordinates and notes were identical');
+INSERT INTO issues VALUES
+ ('2026-12-04','Credits said no community database data ships','fixed','map points from QuestieDB and AllTheThings do ship; notices corrected'),
+ ('2026-12-04','CurseForge project, upload token and project number','open','needs the owner'),
+ ('2026-12-04','Release scripts never run on Muse or any Linux machine','open','first run: docs/MUSE.md');
 COMMIT;
