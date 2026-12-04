@@ -6,4 +6,6 @@
 - Batch mode, turn-ins first, "set your home" suggestions, two-step quests, objective markers and a crossbones arrow.
 - Optional auto accept, turn-in, reward choice and equip (each with its own switch).
 - Quests the giver no longer offers (optional lead-ins) are left out.
+- Contribute also records where a quest item was used.
+- WoW Forever: objective places for more new quests.
 - Free software: GPL-3.0-or-later.

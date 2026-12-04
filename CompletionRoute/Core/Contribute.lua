@@ -13,6 +13,7 @@
 --     clients only; the player may be at range)
 --   * a creature's corpse is looted                              (kind l, weight 2, key N:<npc id>)
 --   * a game object is looted: chest, treasure, herb, ore        (kind g, weight 3, key O:<object id>)
+--   * a quest item is used and the game gives quest credit for it (kind u, weight 4: where the item was used)
 --   * the loot holds an item one of the guide's next steps names (its L or U tag): key I:<item id>, weight of the
 --     loot it came from
 -- A rare creature (UnitClassification "rare" or "rareelite") gets a flag beside its record (contrib.rare), not a key
@@ -39,7 +40,7 @@ C.CELL = 0.2            -- map-% grid the samples are merged on (positions are s
 C.MAX_CELLS = 80        -- per key: the lightest cell goes when a new one would exceed this
 C.RADIUS = 1.5          -- map-% : cells closer than this to a cluster's centre belong to it
 C.MIN_R = 0.3           -- smallest circle drawn / reported
-C.WEIGHT = { m = 1, o = 2, a = 3, k = 1, l = 2, g = 3 }
+C.WEIGHT = { m = 1, o = 2, a = 3, k = 1, l = 2, g = 3, u = 4 }
 C.THROTTLE = 5          -- seconds: one sample per creature, object or item key at most this often
 C.MAX_LINKS = 6         -- per step key: creatures and objects learned to belong to that step
 local ACCEPT = { A = true, a = true }
@@ -123,11 +124,13 @@ end
 local areasCache, worldCache = {}, {}
 local function forget(key) areasCache[key] = nil worldCache[key] = nil end
 
--- one sample at the player's position; rare = true flags the key (a rare creature)
-function C.Record(key, kind, rare)
+-- one sample at the player's position, or at `at` = { map, x, y } (where an item was used); rare = true flags the key
+-- (a rare creature)
+function C.Record(key, kind, rare, at)
     if not key or not enabled() then return false end
     if (UnitOnTaxi and UnitOnTaxi("player")) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")) then return false end
-    local map, x, y = U.PlayerPos()
+    local map, x, y
+    if at then map, x, y = at.map, at.x, at.y else map, x, y = U.PlayerPos() end
     if not map or not x or not y or x <= 0 or y <= 0 or x >= 1 or y >= 1 then return false end
     local t = store(true)
     if not t then return false end
@@ -319,7 +322,7 @@ function C.SetEnabled(on)
     if on and not NS.db.global.contribSeen then
         NS.db.global.contribSeen = true
         NS:Print("Contribute is on: the addon notes where you stand when you accept or turn in a quest, when an objective "
-            .. "ticks, when you click the forward arrow, and when you kill or loot a creature, open a treasure or gather "
+            .. "ticks, when you use a quest item and get credit for it, when you click the forward arrow, and when you kill or loot a creature, open a treasure or gather "
             .. "a node (not in dungeons). Only map positions and game ids are kept, in your saved variables. "
             .. "/cr contribute shows what was collected; /cr contribute export gives a text to share.")
     end
@@ -363,22 +366,28 @@ end)
 
 -- 3. objective progress on the quests of the guide's next steps: where the count went up is where the thing is
 local seen = {}      -- [key] = fulfilled count last seen
+local watched = {}   -- [key] = { quest, objective }: the next steps at the last look
+local function look(key, w)
+    if not U.IsOnQuest(w[1]) then return end
+    local ok, have = pcall(U.QuestObjective, w[1], w[2])
+    have = ok and tonumber(have) or nil
+    if not have then return end
+    if seen[key] and have > seen[key] then C.Record(key, "o") end
+    seen[key] = have
+end
 local function pollObjectives()
     if not enabled() or not (NS.Progress and NS.Progress.Pending) then return end
     local ok, pending = pcall(NS.Progress.Pending, 20)
     if not ok or not pending then return end
+    local current = {}
     for _, s in ipairs(pending) do
         local q = s.qid and s.qid[1]
-        if q and not ACCEPT[s.action] and not TURNIN[s.action] and U.IsOnQuest(q) then
-            local key = C.KeyFor(s)
-            local okq, have = pcall(U.QuestObjective, q, tonumber(s.qo) or 1)
-            have = okq and tonumber(have) or nil
-            if have then
-                if seen[key] and have > seen[key] then C.Record(key, "o") end
-                seen[key] = have
-            end
-        end
+        if q and not ACCEPT[s.action] and not TURNIN[s.action] then current[C.KeyFor(s)] = { q, tonumber(s.qo) or 1 } end
     end
+    -- a one-count objective's step is already ticked off by now (owner, 2026-12-03: three cleansings left no record)
+    for key, w in pairs(watched) do if not current[key] then look(key, w) end end
+    for key, w in pairs(current) do look(key, w) end
+    watched = current
 end
 C.PollObjectives = pollObjectives
 NS:RegisterEvent("QUEST_LOG_UPDATE", function() NS:Throttle("contribute-objectives", 0.3, pollObjectives) end)
@@ -642,6 +651,121 @@ C.OnLoot = onLoot
 -- LOOT_OPENED.  The second read of the same loot adds nothing (the throttle per key; a link is made once).
 NS:RegisterEvent("LOOT_READY", onLoot)
 NS:RegisterEvent("LOOT_OPENED", onLoot)
+
+-- ---------------------------------------------------------------------------
+-- What is recorded: using a quest item
+-- ---------------------------------------------------------------------------
+-- Owner, 2026-12-03: "when a quest item is used and contribute is on it needs to update the backend as well".  Where
+-- the player stood when they used it is kept once the game gives quest credit within C.USE_WINDOW seconds, under the
+-- objective's key; a use that earns nothing leaves no record.  The counts are read from the quest log itself, not from
+-- the guide's steps, so it does not matter what the route is showing.
+C.USE_WINDOW = 15      -- seconds from the use to the credit (channelled items take a while)
+local QUEST_CLASS = 12 -- the item class "Quest"
+local useSpells        -- [spell id] = item id, for the usable quest items carried; nil = look again
+local use              -- the use waiting for credit: { spell, item, before, steps, map, x, y, at }
+
+local function itemSpell(item)
+    local f = (C_Item and C_Item.GetItemSpell) or GetItemSpell
+    if not f then return nil end
+    local ok, _, id = pcall(f, item)
+    return ok and tonumber(id) or nil
+end
+local function questClass(item)
+    local f = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    if not f then return false end
+    local ok, _, _, _, _, _, class = pcall(f, item)
+    return ok and class == QUEST_CLASS
+end
+-- the item class "Quest", or an item a coming step names (food to feed someone with is not of that class)
+local function usable()
+    if useSpells then return useSpells end
+    useSpells = {}
+    local slots = (C_Container and C_Container.GetContainerNumSlots) or GetContainerNumSlots
+    local idAt = (C_Container and C_Container.GetContainerItemID) or GetContainerItemID
+    if not (slots and idAt) then return useSpells end
+    local named = wantSets().items
+    for bag = 0, 4 do
+        for slot = 1, slots(bag) or 0 do
+            local item = idAt(bag, slot)
+            if item and (named[item] or questClass(item)) then
+                local spell = itemSpell(item)
+                if spell then useSpells[spell] = item end
+            end
+        end
+    end
+    return useSpells
+end
+-- credit as the client counts it: [quest][objective] = fulfilled * 2, plus 1 when finished
+local function credit()
+    local out = {}
+    if not (C_QuestLog and C_QuestLog.GetQuestObjectives) then return out end
+    for _, q in ipairs(U.LogQuests()) do
+        local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+        if ok and type(objs) == "table" then
+            local c = {}
+            for i, o in ipairs(objs) do c[i] = (tonumber(o.numFulfilled) or 0) * 2 + (o.finished and 1 or 0) end
+            out[q] = c
+        end
+    end
+    return out
+end
+-- the guide's own step for that objective, so the record is found under the same key; else the objective's number
+local function useKey(q, i, item, steps)
+    local plain
+    for _, s in ipairs(steps) do
+        if s.qid and s.qid[1] == q and not ACCEPT[s.action] and not TURNIN[s.action] then
+            local qo = tonumber(s.qo)
+            if qo == i then return C.KeyFor(s) end
+            if not qo and s.item == item and s.action ~= "l" and s.action ~= "B" then plain = plain or s end
+        end
+    end
+    return plain and C.KeyFor(plain) or ("C:" .. q .. ":" .. i)
+end
+local function useStarted(spell)
+    if not enabled() or not spell or U.IsSecret(spell) then return end
+    local item = usable()[spell]
+    if not item then return end
+    local steps, P = {}, NS.Progress
+    if P then
+        steps[1] = P.current
+        for _, fn in ipairs({ { P.Upcoming, 6 }, { P.Pending, 20 } }) do
+            local ok, list = false, nil
+            if fn[1] then ok, list = pcall(fn[1], fn[2]) end
+            if ok and list then for _, s in ipairs(list) do steps[#steps + 1] = s end end
+        end
+    end
+    use = { spell = spell, item = item, before = credit(), steps = steps }
+end
+local function useCredit()
+    if not use or not use.at then return end
+    local now = (GetTime and GetTime()) or 0
+    if now - use.at > C.USE_WINDOW or not enabled() then use = nil return end
+    local got
+    for q, c in pairs(credit()) do
+        local before = use.before[q]
+        if before then
+            for i, v in ipairs(c) do
+                if v > (before[i] or 0) and C.Record(useKey(q, i, use.item, use.steps), "u", false, use) then got = true end
+            end
+        end
+    end
+    if got then use = nil end   -- one use, one credit
+end
+-- the counts are noted when the cast is sent, before the server can answer it; the spot when it succeeds
+NS:RegisterEvent("UNIT_SPELLCAST_SENT", function(_, unit, _, _, spell) if unit == "player" then useStarted(spell) end end)
+NS:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spell)
+    if unit ~= "player" or not enabled() or U.IsSecret(spell) then return end
+    if not (use and use.spell == spell and not use.at) then useStarted(spell) end
+    if not (use and use.spell == spell) then return end
+    local map, x, y = U.PlayerPos()
+    if not map then use = nil return end
+    use.map, use.x, use.y, use.at = map, x, y, (GetTime and GetTime()) or 0
+    NS:Throttle("contribute-use", 0.5, useCredit)      -- in case the credit came first
+end)
+NS:RegisterEvent("QUEST_LOG_UPDATE", useCredit)
+local function bagsChanged() useSpells = nil end
+NS:RegisterEvent("BAG_UPDATE_DELAYED", bagsChanged)
+for _, e in ipairs({ "STEP_CHANGED", "PROGRESS_REFRESHED", "GUIDE_LOADED" }) do NS:On(e, bagsChanged) end
 
 -- ---------------------------------------------------------------------------
 -- Circles on the world map: the current step's learned areas, and those of what it names
