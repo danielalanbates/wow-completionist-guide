@@ -611,6 +611,75 @@ t("twenty candidate circles: sixteen drawn", #PINS.world == C.MAX_CIRCLES and C.
 C.Clear()
 t("clear empties the creature, object and item keys and the links", C.Stats() == 0 and C.LinksFor("C:504:1") == nil)
 t("clear empties the rare flags", C.IsRare("N:777") == false and C.IsRare("N:6400") == false and C.StatsByKind().rare == 0)
+-- ===========================================================================
+-- Using a quest item (owner, 2026-12-03), and one-count objectives
+-- ===========================================================================
+do
+    local U = NS.Util
+    C.Clear()
+    C.SetEnabled(true)
+    W.inst = false
+    local timers, after = {}, C_Timer.After
+    C_Timer.After = function(_, fn) timers[#timers + 1] = fn end
+    local function run() local q = timers timers = {} for _, fn in ipairs(q) do fn() end end
+    local logq, getobj, item, container = U.LogQuests, C_QuestLog.GetQuestObjectives, C_Item, C_Container
+    local count = { 0, 0 }
+    U.LogQuests = function() return { 700 } end
+    C_QuestLog.GetQuestObjectives = function() return { { numFulfilled = count[1], finished = count[1] >= 1 },
+        { numFulfilled = count[2], finished = count[2] >= 5 } } end
+    -- slot 1: a quest totem (spell 11), slot 2: food (spell 22, not a quest item)
+    C_Container = { GetContainerNumSlots = function(bag) return bag == 0 and 2 or 0 end,
+        GetContainerItemID = function(_, slot) return slot == 1 and 5415 or 4540 end }
+    C_Item = { GetItemSpell = function(id) if id == 5415 then return "Cleanse", 11 end return "Eat", 22 end,
+        GetItemInfoInstant = function(id) return id, "", "", "", 0, id == 5415 and 12 or 0, 0 end }
+    local stepNow = { action = "C", qid = { 700 }, qo = "1", item = 5415 }
+    P.Pending = function() return { stepNow } end
+    P.current = stepNow
+    fire("BAG_UPDATE_DELAYED")
+    local function use(spell)
+        fire("UNIT_SPELLCAST_SENT", "player", "", "cast", spell)
+        fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", spell)
+        run()
+    end
+
+    stand(43.4, 51.4) use(11)
+    t("use: nothing until the game gives credit", #C.Areas("C:700:1") == 0)
+    stand(60, 60) W.now = W.now + 3 count[1] = 1
+    P.Pending = function() return {} end P.current = nil      -- the step is ticked off at once
+    fire("QUEST_LOG_UPDATE") run()
+    local a = C.Areas("C:700:1")
+    t("use: the credit records where the item was used, not where you are now",
+        #a == 1 and math.abs(a[1].x - 43.4) < 0.2 and math.abs(a[1].y - 51.4) < 0.2, a[1] and (a[1].x .. "," .. a[1].y))
+    t("use: one use is enough to place the objective", a[1] and a[1].w >= NS.Contribute.WEIGHT.u and a[1].w >= 4, a[1] and a[1].w)
+    count[2] = 1 fire("QUEST_LOG_UPDATE") run()
+    t("use: one use, one credit", #C.Areas("C:700:2") == 0)
+
+    C.Clear() count = { 0, 0 }
+    stand(20, 20) use(11) W.now = W.now + C.USE_WINDOW + 1 count[2] = 1 fire("QUEST_LOG_UPDATE") run()
+    t("use: credit long after the use is not its doing", C.Stats() == 0, C.Stats())
+    count = { 0, 0 } use(22) count[2] = 1 fire("QUEST_LOG_UPDATE") run()
+    t("use: eating food is not a quest item use", C.Stats() == 0, C.Stats())
+    count = { 0, 0 } C.SetEnabled(false) use(11) count[1] = 1 fire("QUEST_LOG_UPDATE") run()
+    t("use: nothing while Contribute is off", C.Stats() == 0, C.Stats())
+    C.SetEnabled(true)
+
+    -- a one-count objective with no item: the route ticks the step before the recorder looks
+    C.Clear() count = { 0, 0 }
+    W.quests[700] = "log"
+    local one = { action = "C", qid = { 700 }, qo = "1" }
+    P.Pending = function() return { one } end
+    stand(30, 30) C.PollObjectives()
+    count[1] = 1
+    P.Pending = function() return {} end
+    stand(31, 30) C.PollObjectives()
+    t("one count: recorded although its step is already ticked off", #C.Areas("C:700:1") == 1)
+
+    U.LogQuests, C_QuestLog.GetQuestObjectives, C_Item, C_Container, C_Timer.After = logq, getobj, item, container, after
+    P.Pending = realPending
+    W.quests[700] = nil
+    C.Clear()
+end
+
 C.SetEnabled(false)
 t("off again: the combat log is let go", C.combatLogOn == false)
 
