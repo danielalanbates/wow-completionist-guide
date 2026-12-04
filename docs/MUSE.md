@@ -51,6 +51,6 @@ sh tools/release.sh 2.0.0-beta1 --write    # upload: only when the owner asked
 
 | Muse cannot | Because | So |
 |---|---|---|
-| rebuild guide data | needs the wiki cache and database downloads kept on the Mac; those tools are untested on Linux | never hand-edit `Guides/Imported_*.lua` or the generated `Data/*_<flavor>.lua` files |
+| rebuild guide data | needs the wiki cache and database downloads, which are not in git; those tools are untested on Linux | never hand-edit `Guides/Imported_*.lua` or the generated `Data/*_<flavor>.lua` files |
 | test in game | there is no game there | the owner tests every beta |
 | check for the owner's account and character names | that list is read from the WoW folder on the Mac | add terms to `tools/release/personal_terms.local.txt` (gitignored) if needed |

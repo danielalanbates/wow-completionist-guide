@@ -548,9 +548,9 @@ def main():
         for p in sorted((main_co / pr.ADDON).rglob("Imported_*.lua")) + sorted((main_co / pr.ADDON).rglob("RouteOrder_*.lua")) \
                 + sorted((main_co / pr.ADDON).rglob("QuestDeps_*.lua")) + sorted((main_co / pr.ADDON).rglob("QuestIndex_*.lua")):
             rel = p.relative_to(main_co / pr.ADDON)
-            if not (wt / pr.ADDON / rel).exists():
-                os.symlink(p, wt / pr.ADDON / rel)
-                linked += 1
+            (wt / pr.ADDON / rel).unlink(missing_ok=True)     # swap the worktree's own copy, if any, for a link
+            os.symlink(p, wt / pr.ADDON / rel)
+            linked += 1
         code, res, man, _ = env.run(wt)
         check(code == 1 and has(res, "symlink", "Guides/Imported_Wiki_era.lua") and has(res, "symlink", "Data/RouteOrder_era.lua"),
               f"worktree with {linked} generated-data links into its main checkout fails by default (every symlink fails)")
