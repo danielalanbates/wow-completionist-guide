@@ -40,6 +40,16 @@ Blizzard Entertainment. Files built only from these tables:
 
 @BLIZZARD_FILES@
 
+## Map points from open databases
+
+Some quest steps take only their map point (ids and coordinates; no text, code or artwork) from an open database. The
+step's note says which:
+
+* `(location: cmangos/classic-db ...)`, `(location: cmangos/tbc-db ...)`: cmangos, https://github.com/cmangos (GPL-3.0).
+* `(location: TrinityCore ...)`: TrinityCore, https://github.com/TrinityCore/TrinityCore (GPL-2.0).
+* `(location: community quest database ...)`: QuestieDB, https://github.com/Questie/QuestieDB (GPL-3.0).
+* `(location: community database ...)`: AllTheThings, https://github.com/ATTWoWAddon/AllTheThings (MIT, notice below).
+
 ## Player contributions (CC BY-SA 4.0)
 
 A step whose note says "(location: player contributions, N players)" takes its map point from positions that
@@ -57,7 +67,8 @@ header; a file with no such step holds no contributed data.
 `Data/ATTItems_*.lua` holds item ids and where each is obtained, from AllTheThings
 (https://github.com/ATTWoWAddon/AllTheThings, MIT licence). `Data/QuestReq_*.lua` holds only ids: which quests need a
 profession, skill level or specialization, from AllTheThings and the community quest database
-(https://github.com/Questie/QuestieDB, GPL-3.0). No text, code or artwork of either is included. The AllTheThings notice:
+(https://github.com/Questie/QuestieDB, GPL-3.0). `Data/ObjSpots_*.lua` holds only ids and coordinates of quest
+objectives, from QuestieDB. No text, code or artwork of either project is included. The AllTheThings notice:
 
 > MIT License. Copyright (c) 2026 AllTheThings WoW Addon.
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
@@ -76,6 +87,6 @@ profession, skill level or specialization, from AllTheThings and the community q
 
 ## Not included
 
-No guide content from any other add-on, free or commercial, and no Questie data are in this package. The add-on
-does not read other add-ons' guides either. Player contributions come from this add-on's own players, not from
-another add-on's database.
+No guide text from any other add-on is in this package, and nothing from any commercial guide. Facts taken from
+other projects are listed above. The add-on does not read other add-ons' guides. Player contributions come from this
+add-on's own players.

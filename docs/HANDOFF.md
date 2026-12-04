@@ -1,5 +1,11 @@
 # Handoff for the next AI (written 2026-11-10, 16:30 Pacific)
 
+**2026-12-04 (ready for Muse and CurseForge):** the shipped generated data is now committed; `tools/release.sh` builds
+and uploads alpha/beta files from a clone (docs/MUSE.md); the CurseForge webhook is not used; credits corrected
+(community-database map points do ship). After a data rebuild, run the packager gate and commit the data. Open: the
+owner creates the CurseForge project and token and the project number goes into the TOCs; first run on Muse (Linux
+untested); first upload (CurseForge's WoW Forever version unconfirmed). Not confirmed in game.
+
 **2026-12-03 late:** (1) item use is recorded (`Core/Contribute.lua`, kind u); one-count objectives were never recorded
 before (step ticked off before the 0.3 s poll). (2) A database-only quest taken after the route started was missing from
 `AutoRoute` `unitIndex`, so it did not count as field work. (3) `extract_questie.lua` now reads QuestieDB's

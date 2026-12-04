@@ -2,7 +2,7 @@
 # Completionist's Guide :: tools/publish_curseforge.py
 # Copyright (c) 2026 Daniel Bates / Bates LLC.
 # SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org  help@batesai.org
-"""Send a build made by tools/package_release.py to CurseForge (docs/DISTRIBUTION.md).  Run on the owner's machine.
+"""Send a build made by tools/package_release.py to CurseForge (docs/DISTRIBUTION.md).  Run on the owner's Mac or Muse computer.
 
     python3 tools/publish_curseforge.py dist/2.0.0-beta1                  dry run: check the zip, show what would be sent
     python3 tools/publish_curseforge.py dist/2.0.0-beta1 --write          upload
