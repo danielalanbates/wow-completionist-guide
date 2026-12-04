@@ -96,8 +96,9 @@ CC BY-SA 4.0. Only places a maintainer played or two or more players agree on ar
 neither the wiki nor a quest pin places. A file with such steps names the repository and the commit of the merged
 data in its header. The achievement and quest-line files repeat that line when they take such a step or its point.
 
-**Nothing else.** No step takes its text or its map point from another add-on's data. A step for which the wiki, a
-quest pin (on Retail) and player contributions give no point names its zone only, or has no location and says so.
+**No other text.** No step takes its text from another add-on or from a database named below. The emulator and
+community databases give map points only, and only for a step the sources before them leave without one. A step that
+none of these place names its zone only, or has no location and says so.
 Its note then repeats what the wiki says about where: a sentence from the NPC's, object's or quest's wiki page (the
 quest page's Objectives line, or one or two sentences of its Notes or Description that name a place or a direction;
 quest text is Blizzard's, as the quest log shows it and the wiki records it), never a whole description.
@@ -108,3 +109,10 @@ Some quest steps in the wiki files carry a note "(location: <repository> spawn o
 is the world position of that NPC or object in an open emulator world database (cmangos classic-db / tbc-db,
 TrinityCore TDB; GPL), converted onto the client's map. Only ids and coordinates, which are facts, are taken; no text
 from those databases is included. Sources and commits: `CREDITS.md` and `docs/EMU_DATA.md` in the project repository.
+
+## Community database points
+
+Steps whose note says `(location: community quest database spawn of ...)` take their map point from a GPL-3.0 community
+quest database. Steps whose note says `(location: community database ...)` take it from an MIT-licensed community
+collection database. Only ids and coordinates are taken: no text, code or artwork. Both projects are named, with their
+licences, in `ATTRIBUTION.md` in the download and `CREDITS.md` in the project repository.

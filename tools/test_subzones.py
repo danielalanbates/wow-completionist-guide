@@ -5,6 +5,7 @@
 # https://batesai.org  help@batesai.org
 """tools/gen_subzones.py: subzone centres from WorldMapOverlay, on a tiny synthetic DB2 set, plus known places on the
 real tables when they are present (skipped otherwise).   python3 tools/test_subzones.py"""
+import re
 import csv, sys, tempfile
 from pathlib import Path
 
@@ -119,10 +120,15 @@ def subzone_gap(fl, dfile=None):
     if not wf.exists() or not df.exists():
         return None
     qid = lambda ln: (ln.strip()[:1], ln.split("|QID|", 1)[1].split("|", 1)[0]) if "|QID|" in ln else None
+    # AFTER is a tag Core/Guide.lua does not read, and a dungeon route (one per faction) may add FACTION to its copy
+    norm = lambda ln: re.sub(r"\|AFTER\|[^|]*", "", ln.strip())
+    nofac = lambda ln: re.sub(r"\|FACTION\|(?:Alliance|Horde)", "", ln)
     dl = df.read_text(encoding="utf-8").splitlines()
-    dset, dq = {ln.strip() for ln in dl}, {qid(ln) for ln in dl}
+    dset, dq = {norm(ln) for ln in dl}, {qid(ln) for ln in dl}
+    dfree = {nofac(ln) for ln in dset}
     return [ln.strip() for ln in wf.read_text(encoding="utf-8").splitlines()
-            if "(location: Blizzard map data for " in ln and qid(ln) in dq and ln.strip() not in dset]
+            if "(location: Blizzard map data for " in ln and qid(ln) in dq and norm(ln) not in dset
+            and not ("|FACTION|" not in ln and norm(ln) in dfree)]
 
 
 check(subzone_gap("era", "/nonexistent") is None, "missing dungeon file is skipped")

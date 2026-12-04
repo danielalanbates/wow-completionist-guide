@@ -24,8 +24,8 @@ links into the main checkout: read through them), --db PATH (also write the data
 into that SQLite file), --repo DIR, --out DIR, --tmp DIR.
 
 There is one build (2026-11-11): what the six TOCs list, what tools/install.sh installs, what the generators write and
-what this packager packages are the same set. What ships: the git-tracked code under CompletionRoute/ plus the locally
-generated data (gitignored Imported_*.lua, QuestDeps_*.lua, QuestIndex_*.lua and RouteOrder_*.lua), limited to what the six TOCs load
+what this packager packages are the same set. What ships: the git-tracked code under CompletionRoute/ plus the
+generated data (Imported_*.lua and the Data/*_<flavor>.lua families; committed since 2026-12-04), limited to what the six TOCs load
 (plus their XML includes, Textures/ and licence files), plus LICENSE.txt, ATTRIBUTION.md and README.md written here.
 RULES below gives every shippable path its category, licence, source and generator; the generators were read to fill
 it in. A packaged TOC is the source TOC with the version stamped in, nothing else. Files derived from another add-on's
@@ -109,7 +109,7 @@ class Rule:
     licence: str
     source: str
     generator: str
-    origin: str         # tracked (in git) | generated (gitignored, built locally) | packager (written here)
+    origin: str         # tracked (hand-written or small, in git) | generated (made by tools/, committed) | packager (written here)
     why: str = ""       # never-shipped rules: why the file never ships
 
 
