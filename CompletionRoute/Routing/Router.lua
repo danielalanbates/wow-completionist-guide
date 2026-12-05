@@ -332,6 +332,21 @@ end
 
 -- What should the arrow show?
 -- returns rec = { mode, wx, wy, inst, text, item, spell, eta, dist, step }
+-- Clear far-distance arrow text: tell Accept / Turn in / counted objectives apart instead of "Go to <quest>" for all of them.
+local function farText(step, fly)
+    local t = step.title or ""
+    local a = step.action
+    if a == "A" or a == "a" or a == "!" then return (fly and "Fly to accept " or "Go accept ") .. t end
+    if a == "T" or a == "t" then return (fly and "Fly to turn in " or "Go turn in ") .. t end
+    local verb = fly and "Fly to " or "Go to "
+    local now = step.qid and NS.Progress and NS.Progress.nowText
+    if (a == "C" or a == "K" or a == "l") and type(now) == "string" and now:find(": %d+/%d+") then
+        if t ~= "" and now:lower():sub(1, #t) == t:lower() then return verb .. now end
+        return verb .. t .. " (" .. now .. ")"
+    end
+    return verb .. t
+end
+
 R.NEAR_YARDS = 100
 function R.Recommendation()
     -- dead first: this overrides the guide entirely, and works even with no guide loaded
@@ -393,7 +408,7 @@ function R.Recommendation()
     if rec.locSource == "zone" then rec.text = "Travel to " .. tostring(U.MapName and U.MapName(step.zone) or "the zone") .. " (no exact spot)" end
     if not path or not path.legs[1] then
         rec.mode = "walk"
-        if rec.locSource ~= "zone" then rec.text = "Go to " .. step.title end
+        if rec.locSource ~= "zone" then rec.text = farText(step, false) end
         return rec
     end
     rec.eta = path.cost
@@ -421,7 +436,7 @@ function R.Recommendation()
                                               .. (leg.pickup and " (pick up the flight path)" or (nxt.discover and " (new path)" or ""))
             else rec.text = nxt.title or ((U.CanFly() and "Fly to " or "Go to ") .. (leg.to.name or "transport")) end
         elseif rec.locSource ~= "zone" then
-            rec.text = (U.CanFly() and "Fly to " or "Go to ") .. step.title
+            rec.text = farText(step, U.CanFly())
         end
         rec.dist = leg.dist
     elseif leg.mode == "taxi" then

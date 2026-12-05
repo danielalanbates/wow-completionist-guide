@@ -1617,7 +1617,7 @@ function P.FindTogether(cur)
     -- quests not taken yet, at the same camp
     for _, s in ipairs(loaded) do
         local q = s.qid and s.qid[1]
-        if s ~= cur and q and s.action == "A" and not U.IsOnQuest(q) and not U.IsQuestComplete(q)
+        if s ~= cur and q and s.action == "A" and not P.OnOwnLog(s) and not U.IsQuestComplete(q)
             and not (accDone and NS.Account.OtherDidQuest({ q })) then
             local d = stepYards(s, at)
             if d and d <= P.HUB_YARDS then

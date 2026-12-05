@@ -1024,6 +1024,7 @@ local function grid(pool)
 end
 -- the accept steps within GRAB_YARDS the character can take now, nearest first
 function A.AcceptsHere(g)
+    P = P or NS.Progress
     local _, _, _, inst, px, py = U.PlayerPos()
     if not px then return {} end
     local QA = NS.QuestAuto
@@ -1041,7 +1042,7 @@ function A.AcceptsHere(g)
                 local u = e[1]
                 if d <= A.GRAB_YARDS and not u.dead and not U.IsOnQuest(u.q) and not U.IsQuestComplete(u.q) then
                     local st = A.UnitState(u)
-                    if type(st) == "table" and ACCEPT[st.action] and A.Offer(u) then
+                    if type(st) == "table" and ACCEPT[st.action] and not P.OnOwnLog(st) and not P.IsDone(st) and A.Offer(u) then
                         local c = grabbed[st]
                         if not c or c.guide ~= g.id then
                             c = {}
