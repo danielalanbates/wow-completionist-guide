@@ -473,7 +473,7 @@ local function recordBindHere()
     end
 end
 TG.RecordBindHere = recordBindHere
-NS:RegisterEvent("HEARTHSTONE_BOUND", function() NS:After(1, recordBindHere) end)
+NS:RegisterEvent("HEARTHSTONE_BOUND", function() recordBindHere() NS:After(1, recordBindHere) end)
 -- learn the hearth spot whenever we are resting AT our bind location (inn name == bind name)
 NS:RegisterEvent("PLAYER_UPDATE_RESTING", function()
     if IsResting and IsResting() then

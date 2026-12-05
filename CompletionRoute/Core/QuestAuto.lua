@@ -92,7 +92,8 @@ function QA.Enabled(kind)
     if not p then return false end
     if kind == "accept" then return p.autoAccept and true or false end
     if kind == "turnin" then return p.autoTurnin and true or false end
-    return (p.autoAccept or p.autoTurnin) and true or false
+    if kind == "bind" then return p.autoBind and true or false end
+    return (p.autoAccept or p.autoTurnin or p.autoBind) and true or false
 end
 function QA.Key()
     local k = prof() and prof().autoModifier
@@ -243,6 +244,20 @@ function QA.QuestLog()
     return 0, nil
 end
 
+local function isQuestRepeatable(q)
+    if not q then return false end
+    local CQ = type(C_QuestLog) == "table" and C_QuestLog or {}
+    if safe(CQ.IsRepeatableQuest, q) then return true end
+    local CI = api("C_QuestInfoSystem")
+    local cls = (type(CI) == "table" and safe(CI.GetQuestClassification, q)) or safe(CQ.GetQuestClassification, q)
+    local EC = type(Enum) == "table" and Enum.QuestClassification
+    if cls ~= nil and type(EC) == "table" then
+        if (EC.Recurring ~= nil and cls == EC.Recurring) or (EC.Calling ~= nil and cls == EC.Calling) then return true end
+    end
+    if NS.QuestRepeat and NS.QuestRepeat[q] then return true end
+    return false
+end
+
 -- May this quest be accepted?  offer = what the dialog says about it: { daily, weekly, repeatable, money (copper) }.
 function QA.CanAccept(q, offer, w)
     if not QA.Enabled("accept") then return false, "off" end
@@ -251,9 +266,13 @@ function QA.CanAccept(q, offer, w)
     if not q then return false, "unknown quest" end
     local why = removedWhy(q)
     if why then return false, why end
+    if U.IsQuestComplete(q) then return false, "already completed" end
     local e = w.quests[q]
     if not e then
         if not w.any then return false, "not in window" end
+        if NS.Account and NS.Account.Enabled() and NS.Account.OtherDidQuest and NS.Account.OtherDidQuest({ q }) then
+            return false, "done by another character"
+        end
         -- the same filter the route uses: level, XP only, holiday quests
         if not (NS.Auto and NS.Auto.Offer({ q = q, cat = "Quests" })) then return false, "filtered out" end
         e = {}
@@ -261,7 +280,8 @@ function QA.CanAccept(q, offer, w)
     if w.noAccept[q] then return false, "step skipped" end
     offer = offer or {}
     if (tonumber(offer.money) or 0) > 0 then return false, "costs gold" end
-    if (offer.daily or offer.weekly or offer.repeatable) and not e.daily then return false, "repeatable" end
+    if offer.repeatable or isQuestRepeatable(q) then return false, "repeatable" end
+    if (offer.daily or offer.weekly) and not e.daily then return false, "repeatable" end
     local n, cap = QA.QuestLog()
     if cap and n >= cap then return false, "log full" end
     return true
@@ -274,8 +294,10 @@ function QA.CanTurnIn(q, w)
     if not q then return false, "unknown quest" end
     local why = removedWhy(q)
     if why then return false, why end
-    if not (w.quests[q] or w.any) then return false, "not in window" end
+    local e = w.quests[q]
+    if not (e or w.any) then return false, "not in window" end
     if w.noTurnin[q] then return false, "step skipped" end
+    if (isQuestRepeatable(q) or U.IsQuestComplete(q)) and not (e and e.daily) then return false, "repeatable" end
     return true
 end
 
@@ -295,8 +317,12 @@ local function freqDaily(f)
     local E = type(Enum) == "table" and Enum.QuestFrequency
     if type(E) == "table" and E.Daily ~= nil then
         return f == E.Daily or f == E.Weekly or (E.ResetByScheduler ~= nil and f == E.ResetByScheduler)
+            or (E.Default ~= nil and f ~= E.Default)
     end
-    if LE_QUEST_FREQUENCY_DAILY ~= nil then return f == LE_QUEST_FREQUENCY_DAILY or f == LE_QUEST_FREQUENCY_WEEKLY end
+    if LE_QUEST_FREQUENCY_DAILY ~= nil then
+        return f == LE_QUEST_FREQUENCY_DAILY or f == LE_QUEST_FREQUENCY_WEEKLY
+            or (LE_QUEST_FREQUENCY_DEFAULT ~= nil and f ~= LE_QUEST_FREQUENCY_DEFAULT)
+    end
     return false
 end
 
@@ -338,8 +364,10 @@ function QA.ReadGossip()
             out.active[#out.active + 1] = { q = posId(i.questID), title = i.title, complete = i.isComplete and true or false, sel = i.questID }
         end
         for _, i in ipairs(safe(C.GetAvailableQuests) or {}) do
-            out.available[#out.available + 1] = { q = posId(i.questID), title = i.title, daily = freqDaily(i.frequency),
-                repeatable = i.repeatable and true or false, ignored = i.isIgnored and true or false, sel = i.questID }
+            local q = posId(i.questID)
+            out.available[#out.available + 1] = { q = q, title = i.title, daily = freqDaily(i.frequency),
+                repeatable = (i.repeatable or i.isRepeatable or isQuestRepeatable(q)) and true or false,
+                ignored = i.isIgnored and true or false, sel = i.questID }
         end
         return out
     end
@@ -374,10 +402,84 @@ function QA.ReadGreeting()
     end
     for i = 1, tonumber(safe(nAv)) or 0 do
         local _, frequency, isRepeatable, _, q = safe(api("GetAvailableQuestInfo"), i)
-        out.available[#out.available + 1] = { q = posId(q), title = safe(api("GetAvailableTitle"), i), daily = freqDaily(frequency),
-            repeatable = (isRepeatable == true or isRepeatable == 1), sel = i }
+        local qid = posId(q)
+        out.available[#out.available + 1] = { q = qid, title = safe(api("GetAvailableTitle"), i), daily = freqDaily(frequency),
+            repeatable = (isRepeatable == true or isRepeatable == 1 or isQuestRepeatable(qid)), sel = i }
     end
     return out
+end
+
+-- An active "set your home" step at the player's current innkeeper, or nil.
+local function homeHere(s, P)
+    if not (s and s.action == "h") or s.bindDone then return false end
+    if P.IsDone and P.IsDone(s) then return false end
+    if s.homeInn and GetBindLocation and GetBindLocation() == s.homeInn then return false end
+    local map, _, _, pinst, pwx, pwy = U.PlayerPos()
+    if pwx and NS.Router and NS.Router.StepWorld then
+        local ok, tx, ty, ti = pcall(NS.Router.StepWorld, s)
+        if ok and tx then
+            return ti == pinst and math.sqrt((tx - pwx) ^ 2 + (ty - pwy) ^ 2) <= 250
+        end
+    end
+    if s.homeInn and GetSubZoneText and GetSubZoneText() == s.homeInn then return true end
+    if s == P.current and (not s.zone or map == s.zone) then return true end
+    return false
+end
+
+function QA.ActiveHomeStep()
+    local P = NS.Progress
+    if not (P and P.guide) then return nil end
+    if homeHere(P.current, P) then return P.current end
+    if P.CurrentSteps then
+        for _, e in ipairs(P.CurrentSteps() or {}) do
+            if homeHere(e.step, P) then return e.step end
+        end
+    end
+    for _, s in ipairs(P.order or {}) do
+        if homeHere(s, P) then return s end
+    end
+    return nil
+end
+
+-- Find the innkeeper "Make this inn your home" gossip option: returns selectFn, label or nil.
+local function isBinderOption(opt)
+    if type(opt) ~= "table" then return false end
+    if opt.icon == 132057 then return true end
+    if type(opt.icon) == "string" and opt.icon:lower():find("bindergossipicon", 1, true) then return true end
+    if type(opt.type) == "string" and opt.type:lower() == "binder" then return true end
+    if type(opt.name) == "string" then
+        local n = opt.name:lower()
+        if n:find("make this inn your home", 1, true) or n:find("bind your hearthstone", 1, true) then return true end
+    end
+    return false
+end
+
+function QA.ReadBinder()
+    local C = C_GossipInfo
+    if type(C) == "table" and C.GetOptions and (C.SelectOption or C.SelectOptionByIndex) then
+        for i, opt in ipairs(safe(C.GetOptions) or {}) do
+            if isBinderOption(opt) then
+                if opt.gossipOptionID and C.SelectOption then
+                    local id = opt.gossipOptionID
+                    return function() return C.SelectOption(id) end, opt.name
+                elseif C.SelectOptionByIndex then
+                    local idx = opt.orderIndex ~= nil and opt.orderIndex or i
+                    return function() return C.SelectOptionByIndex(idx) end, opt.name
+                end
+            end
+        end
+    end
+    local getOpts, selOpt = api("GetGossipOptions"), api("SelectGossipOption")
+    if getOpts and selOpt then
+        local opts = { safe(getOpts) }
+        for k = 1, #opts, 2 do
+            if type(opts[k + 1]) == "string" and opts[k + 1]:lower() == "binder" then
+                local idx = (k + 1) / 2
+                return function() return selOpt(idx) end, opts[k]
+            end
+        end
+    end
+    return nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -385,6 +487,7 @@ end
 -- ---------------------------------------------------------------------------
 local offered = {}      -- q -> { daily, repeatable } as the list showed it (QUEST_DETAIL may not say "repeatable")
 local busy = {}         -- the list event that last acted: { key, at }
+local pendingBind       -- { guid, step, at } when GOSSIP_SHOW selected the innkeeper binder option
 local function clearBusy() busy.key = nil end
 local function isBusy(key) return busy.key == key and now() - busy.at < QA.BUSY_S end
 local function markBusy(key) busy.key, busy.at = key, now() end
@@ -437,7 +540,20 @@ local function onList(evt, list, guid, w)
         end
         if #full > 0 then fullHint(guid, full[1], #full - 1) end
     end
-    return note(evt, nil, nil, "nothing of the window here")
+    return false
+end
+
+local function tryBind(evt, guid, step)
+    if not (step and QA.Enabled("bind")) then return false end
+    local key = "bind:" .. guid
+    if seen(key) then return false end
+    local selectBind, label = QA.ReadBinder()
+    if not selectBind then return false end
+    remember(key)
+    pendingBind = { guid = guid, step = step, at = now() }
+    markBusy(evt .. ":" .. guid)
+    safe(selectBind)
+    return note(evt, nil, "pick bind", nil, step.homeInn or label or step.title)
 end
 
 function QA.OnList(evt)
@@ -445,12 +561,16 @@ function QA.OnList(evt)
     local guid = npcGUID() or "?"
     if QA.Paused(guid) then return note(evt, nil, nil, "paused") end
     if isBusy(evt .. ":" .. guid) then return note(evt, nil, nil, "busy") end
+    local hStep = evt == "GOSSIP_SHOW" and QA.Enabled("bind") and QA.ActiveHomeStep() or nil
+    if hStep and NS.Progress and NS.Progress.current == hStep and tryBind(evt, guid, hStep) then return true end
     local list
     if evt == "QUEST_GREETING" then list = QA.ReadGreeting() else list = QA.ReadGossip() end
+    local w = list and QA.Window() or nil
+    if list and w and onList(evt, list, guid, w) then return true end
+    if hStep and tryBind(evt, guid, hStep) then return true end
     if not list then return note(evt, nil, nil, "no quest list API on this client") end
-    local w = QA.Window()
     if not w then return note(evt, nil, nil, "no route") end
-    return onList(evt, list, guid, w)
+    return note(evt, nil, nil, "nothing of the window here")
 end
 
 -- QUEST_DETAIL: the quest text of an offered quest.  Payload: questStartItemID (documented; may be nil).
@@ -468,8 +588,9 @@ function QA.OnDetail(evt, startItem)
     local CQ = type(C_QuestLog) == "table" and C_QuestLog or {}
     if q and (safe(CQ.IsWorldQuest, q) or safe(CQ.IsQuestTask, q)) then return note(evt, q, nil, "world quest", title) end
     local seenOffer = q and offered[q] or {}
-    local offer = { daily = safe(api("QuestIsDaily")) and true or seenOffer.daily, weekly = safe(api("QuestIsWeekly")) and true or false,
-                    repeatable = (q and safe(CQ.IsRepeatableQuest, q)) and true or seenOffer.repeatable,
+    local offer = { daily = safe(api("QuestIsDaily")) and true or seenOffer.daily,
+                    weekly = safe(api("QuestIsWeekly")) and true or false,
+                    repeatable = (safe(api("QuestIsRepeatable")) or isQuestRepeatable(q) or seenOffer.repeatable) and true or false,
                     money = tonumber(safe(api("GetQuestMoneyToGet"))) or 0 }
     local ok, why = QA.CanAccept(q, offer, w)
     if not ok then
@@ -586,12 +707,33 @@ function QA.OnConfirm(evt, _, title, q)
     return note(evt, q, "accept shared", nil, title)
 end
 
+-- CONFIRM_BINDER: the innkeeper confirmation popup to set your Hearthstone here.
+function QA.OnConfirmBinder(evt, area)
+    clearBusy()
+    if not QA.Enabled("bind") then return false end
+    local guid = npcGUID()
+    if QA.Paused(guid) then return note(evt, nil, nil, "paused", area) end
+    local step = QA.ActiveHomeStep()
+    local fromUs = pendingBind and (now() - pendingBind.at <= 10)
+        and (not guid or not pendingBind.guid or pendingBind.guid == "?" or pendingBind.guid == guid)
+    if not (step or fromUs) then return note(evt, nil, nil, "not a home step", area) end
+    local key = "confirmbind:" .. tostring(guid or area or "inn")
+    if seen(key) then return note(evt, nil, nil, "already bound", area) end
+    remember(key)
+    pendingBind = nil
+    safe(api("ConfirmBinder"))
+    safe(api("StaticPopup_Hide"), "CONFIRM_BINDER")
+    if NS.After then NS:After(0, function() safe(api("StaticPopup_Hide"), "CONFIRM_BINDER") end) end
+    return note(evt, nil, "confirm bind", nil, area or (step and (step.homeInn or step.title)))
+end
+
 NS:RegisterEvent("GOSSIP_SHOW", function(evt) QA.OnList(evt) end)
 NS:RegisterEvent("QUEST_GREETING", function(evt) QA.OnList(evt) end)
 NS:RegisterEvent("QUEST_DETAIL", function(evt, item) QA.OnDetail(evt, item) end)
 NS:RegisterEvent("QUEST_PROGRESS", function(evt) QA.OnProgress(evt) end)
 NS:RegisterEvent("QUEST_COMPLETE", function(evt) QA.OnComplete(evt) end)
 NS:RegisterEvent("QUEST_ACCEPT_CONFIRM", function(evt, who, title, q) QA.OnConfirm(evt, who, title, q) end)
+NS:RegisterEvent("CONFIRM_BINDER", function(evt, area) QA.OnConfirmBinder(evt, area) end)
 for _, e in ipairs({ "GOSSIP_CLOSED", "QUEST_FINISHED" }) do NS:RegisterEvent(e, clearBusy) end
 for _, e in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do
     NS:RegisterEvent(e, function() stale = true clearBusy() end)
@@ -779,8 +921,8 @@ NS:On("PLAYER_READY", QA.FirstRun)
 local function onoff(v) return v and "|cff00ff00on|r" or "|cff888888off|r" end
 function QA.PrintStatus()
     local p = prof()
-    NS:Print(("Auto accept %s, auto turn in %s, choose reward %s. Only quests in the guide's next steps; %s"):format(
-        onoff(p.autoAccept), onoff(p.autoTurnin), onoff(p.autoChooseReward),
+    NS:Print(("Auto accept %s, auto turn in %s, choose reward %s, set home %s. Only quests in the guide's next steps; %s"):format(
+        onoff(p.autoAccept), onoff(p.autoTurnin), onoff(p.autoChooseReward), onoff(p.autoBind),
         QA.Key() == "NONE" and "no pause key." or ("hold " .. QA.KEY_LABEL[QA.Key()] .. " to do a quest giver yourself.")))
     local e = QA.last
     if e then
@@ -794,13 +936,14 @@ function QA.Command(rest)
     if w1 == "accept" then p.autoAccept = not p.autoAccept
     elseif w1 == "turnin" or w1 == "turn-in" then p.autoTurnin = not p.autoTurnin
     elseif w1 == "reward" then p.autoChooseReward = not p.autoChooseReward
-    elseif w1 == "on" then p.autoAccept, p.autoTurnin = true, true
-    elseif w1 == "off" then p.autoAccept, p.autoTurnin = false, false
+    elseif w1 == "home" or w1 == "bind" then p.autoBind = not p.autoBind
+    elseif w1 == "on" then p.autoAccept, p.autoTurnin, p.autoBind = true, true, true
+    elseif w1 == "off" then p.autoAccept, p.autoTurnin, p.autoBind = false, false, false
     elseif w1 == "key" then
         if not KEY_WORD[w2] then NS:Print("Usage: /cr auto key shift|ctrl|alt|none") return end
         p.autoModifier = KEY_WORD[w2]
     elseif w1 ~= "" and w1 ~= "status" then
-        NS:Print("Usage: /cr auto [accept|turnin|reward|on|off|key <shift|ctrl|alt|none>]")
+        NS:Print("Usage: /cr auto [accept|turnin|reward|home|on|off|key <shift|ctrl|alt|none>]")
         return
     end
     QA.PrintStatus()
@@ -810,7 +953,8 @@ end
 function QA.Snapshot()
     local p = prof() or {}
     local out = { accept = p.autoAccept and true or false, turnin = p.autoTurnin and true or false,
-                  reward = p.autoChooseReward and true or false, key = QA.Key(), recent = {} }
+                  reward = p.autoChooseReward and true or false, bind = p.autoBind and true or false,
+                  key = QA.Key(), recent = {} }
     for i = math.max(1, #QA.recent - 7), #QA.recent do
         local e = QA.recent[i]
         out.recent[#out.recent + 1] = ("%s q=%s %s"):format(e.evt, tostring(e.q), e.act or ("no: " .. tostring(e.why)))
@@ -821,7 +965,7 @@ end
 -- for tools/test_quest_auto.lua: forget every conversation (memory, pause, busy, hints)
 function QA.ResetState()
     acted, actedN, hinted, offered = {}, 0, {}, {}
-    pause.guid, busy.key, stale = nil, nil, false
+    pause.guid, busy.key, pendingBind, stale = nil, nil, nil, false
     QA.recent, QA.last = {}, nil
 end
 function QA.MarkStale() stale = true end

@@ -749,6 +749,10 @@ function GF.ShowDetail(step)
         end
     end
     if step.item then lines[#lines + 1] = "|cff7ddf8fItem:|r " .. U.ItemName(step.item) end
+    if step.action == "h" and NS.QuestAuto and NS.QuestAuto.Enabled and NS.QuestAuto.Enabled("bind") then
+        local k = NS.QuestAuto.KEY_LABEL and NS.QuestAuto.KEY_LABEL[NS.QuestAuto.Key and NS.QuestAuto.Key() or "SHIFT"] or "Shift"
+        lines[#lines + 1] = "|cff7ddf8fInnkeeper:|r Auto-binds when you talk to the innkeeper (hold " .. k .. " to do it yourself)."
+    end
     if step.loot then
         for _, l in ipairs(step.loot) do
             lines[#lines + 1] = ("|cff7ddf8fNeeds:|r %s x%d (have %d)"):format(U.ItemName(l.id), l.qty, U.ItemCount(l.id))

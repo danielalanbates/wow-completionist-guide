@@ -360,9 +360,8 @@ function P.IsDone(step)
     if charSkipped()[k] then return true end
     -- a stored tick on the turn-in of a quest still in the log is stale: nothing was handed in
     if charDone()[k] and not ((step.action == "T" or step.action == "t") and P.OnOwnLog(step)) then return true end
-    -- opt-in: a step another character already finished counts as done for this one - but never a step of a quest
-    -- sitting in this character's own log
-    if NS.Account and NS.Account.Enabled() and P.guide and not P.OnOwnLog(step) then
+    -- opt-in: a step or quest another character already finished counts as done for this one, even if picked up
+    if NS.Account and NS.Account.Enabled() and P.guide then
         if NS.Account.OtherDid(P.guide.id, k) then return true end
         -- quest IDs line up across guides; step keys only line up inside one guide
         if step.qid and NS.Account.OtherDidQuest(step.qid) then return true end
@@ -1571,11 +1570,13 @@ function P.FindTogether(cur)
                 yards = missing[i].d < 1e9 and missing[i].d or nil })
         end
     end
+    local accDone = NS.Account and NS.Account.Enabled() and NS.Account.OtherDidQuest
     local circles = clientYards(at)
     for _, q in ipairs(U.LogQuests()) do
         local u = idx and idx[q]
         local steps = (u and u.steps) or byQ[q]
-        if not (NS.Skip and NS.Skip.IsRemoved(q)) and (not u or NS.Auto.Offer(u)) then
+        if not (NS.Skip and NS.Skip.IsRemoved(q)) and not U.IsQuestComplete(q)
+            and not (accDone and NS.Account.OtherDidQuest({ q })) and (not u or NS.Auto.Offer(u)) then
             local _, complete = U.QuestLogState(q)
             local listed, circle = false, circles[q]
             for _, s in ipairs(steps or {}) do
@@ -1616,7 +1617,8 @@ function P.FindTogether(cur)
     -- quests not taken yet, at the same camp
     for _, s in ipairs(loaded) do
         local q = s.qid and s.qid[1]
-        if s ~= cur and q and s.action == "A" and not U.IsOnQuest(q) and not U.IsQuestComplete(q) then
+        if s ~= cur and q and s.action == "A" and not U.IsOnQuest(q) and not U.IsQuestComplete(q)
+            and not (accDone and NS.Account.OtherDidQuest({ q })) then
             local d = stepYards(s, at)
             if d and d <= P.HUB_YARDS then
                 local e = P.StepEntry(s, q)
@@ -1646,7 +1648,16 @@ end
 NS:RegisterEvent("GET_ITEM_INFO_RECEIVED", function() if P.awaitingName then P.awaitingName = nil refreshSoon() end end)
 NS:On("PROFESSIONS_CHANGED", refreshSoon)   -- Core/Professions.lua: a skill went up, or a recipe or rank was learned
 NS:RegisterEvent("HEARTHSTONE_BOUND", function()
-    for _, s in ipairs(P.Pending(15)) do if s.action == "h" then s.bindDone = true break end end
+    local touched, now = {}, GetTime and GetTime() or 0
+    local function mark(s)
+        if s and s.action == "h" and not touched[s] then
+            touched[s] = true
+            s.bindDone, s.boundAt = true, now
+        end
+    end
+    mark(P.current)
+    for _, s in ipairs(P.order or {}) do mark(s) end
+    for _, s in ipairs(P.Pending(15)) do mark(s) end
     refreshSoon()
 end)
 NS:RegisterEvent("CONFIRM_BINDER", function() end)
