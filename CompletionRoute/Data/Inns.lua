@@ -29,7 +29,7 @@ NS.InnData = {
     ["Telaar"] = { "Nagrand", 54.3, 74.9 }, ["Sylvanaar"] = { "Blade's Edge Mountains", 36.7, 65.4 }, ["Wildhammer Stronghold"] = { "Shadowmoon Valley", 37.6, 57.5 },
     -- Horde
     ["Valley of Trials"] = { "Durotar", 43.2, 68.6 }, ["Razor Hill"] = { "Durotar", 52.5, 41.9 }, ["Orgrimmar"] = { "Orgrimmar", 53.7, 74.9 }, ["Valley of Strength"] = { "Orgrimmar", 53.7, 74.9 },
-    ["Sen'jin Village"] = { "Durotar", 55.6, 74.6 }, ["The Crossroads"] = { "The Barrens", 51.5, 30.3 }, ["Camp Taurajo"] = { "The Barrens", 44.5, 59.1 },
+    ["Sen'jin Village"] = { "Durotar", 55.6, 74.6 }, ["The Crossroads"] = { "The Barrens", 51.5, 30.3 }, ["Crossroads"] = { "The Barrens", 51.5, 30.3 }, ["Camp Taurajo"] = { "The Barrens", 44.5, 59.1 },
     ["Ratchet"] = { "The Barrens", 62.6, 37.4 }, ["Bloodhoof Village"] = { "Mulgore", 47.4, 59.7 }, ["Camp Narache"] = { "Mulgore", 45.0, 76.5 },
     ["Thunder Bluff"] = { "Thunder Bluff", 45.4, 64.0 }, ["Sun Rock Retreat"] = { "Stonetalon Mountains", 47.4, 63.6 }, ["Splintertree Post"] = { "Ashenvale", 73.4, 60.9 },
     ["Shadowprey Village"] = { "Desolace", 25.7, 71.0 }, ["Freewind Post"] = { "Thousand Needles", 45.7, 51.5 }, ["Camp Mojache"] = { "Feralas", 75.6, 43.7 },
@@ -55,9 +55,12 @@ for _, n in ipairs({ "Northshire Abbey", "Northshire Valley", "Goldshire", "Stor
     "Darkshire", "Kharanos", "Ironforge", "The Commons", "Thelsamar", "Menethil Harbor", "Southshore", "Refuge Pointe", "Aerie Peak",
     "Dolanaar", "Darnassus", "Craftsmen's Terrace", "Auberdine", "Astranaar", "Theramore Isle", "Nijel's Point", "Feathermoon Stronghold",
     "Talrendis Point", "Azure Watch", "Blood Watch", "The Exodar", "Honor Hold", "Telredor", "Allerian Stronghold", "Telaar", "Sylvanaar",
-    "Wildhammer Stronghold" }) do NS.InnFaction[n] = "Alliance" end
-for _, n in ipairs({ "Valley of Trials", "Razor Hill", "Orgrimmar", "Valley of Strength", "Sen'jin Village", "The Crossroads",
+    "Wildhammer Stronghold",
+    "The Lion's Pride Inn", "Lion's Pride Inn", "The Slaughtered Lamb", "The Gilded Rose", "The Blue Recluse", "The Pig and Whistle Tavern",
+    "Scarlet Raven Tavern", "The Deepwater Tavern", "Thunderbrew Distillery", "The Stonefire Tavern", "The Stoutlager Inn", "Farstrider Lodge" }) do NS.InnFaction[n] = "Alliance" end
+for _, n in ipairs({ "Valley of Trials", "Razor Hill", "Orgrimmar", "Valley of Strength", "Sen'jin Village", "The Crossroads", "Crossroads",
     "Camp Taurajo", "Bloodhoof Village", "Camp Narache", "Thunder Bluff", "Sun Rock Retreat", "Splintertree Post", "Shadowprey Village",
     "Freewind Post", "Camp Mojache", "Brackenwall Village", "Deathknell", "Brill", "Undercity", "The Trade Quarter", "The Sepulcher",
     "Tarren Mill", "Hammerfall", "Kargath", "Grom'gol Base Camp", "Sunstrider Isle", "Falconwing Square", "Silvermoon City",
-    "Tranquillien" }) do NS.InnFaction[n] = "Horde" end
+    "Tranquillien",
+    "Gallows' End Tavern", "The Wyvern's Tail", "The Broken Tusk", "The Crossroads Inn" }) do NS.InnFaction[n] = "Horde" end
