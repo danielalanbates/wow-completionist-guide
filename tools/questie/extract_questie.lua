@@ -251,6 +251,9 @@ for q, r in pairs(data.quest) do
     -- levels: lvl <quest> <required level> <quest level> <quest sort or 0>
     local rl, ql = tonumber(r[qk.requiredLevel]) or 0, tonumber(r[qk.questLevel]) or 0
     if rl > 0 or ql > 0 or so < 0 then w("lvl", q, rl, ql, so) end
+    -- repeatable / daily / weekly / monthly quests (specialFlags bit 0 or questFlags DAILY/WEEKLY/MONTHLY)
+    local qf, sf = tonumber(r[qk.questFlags]) or 0, tonumber(r[qk.specialFlags]) or 0
+    if (sf & 1) ~= 0 or (qf & (4096 | 32768 | 65536)) ~= 0 then w("repeat", q) end
     -- two-step quests (owner, 2026-12-03: "get an item, then do something with it"): items needed but not objectives.
     -- part <quest> <item>; psrc <quest> <item> <c|g> <entry> = where that item comes from
     for _, i in ipairs(list(r[qk.requiredSourceItems])) do

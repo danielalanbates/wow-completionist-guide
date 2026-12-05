@@ -197,7 +197,6 @@ end
 local function otherDid(u)
     local Acc = NS.Account
     if not (u.q and Acc and Acc.Enabled and Acc.OtherDidQuest) or not Acc.Enabled() then return false end
-    if U.IsOnQuest(u.q) then return false end     -- in this character's own log: not done for them
     return Acc.OtherDidQuest({ u.q }) and true or false
 end
 -- The loaded unit is finished although a step is left, because other characters did its quests (a batch: every
@@ -946,7 +945,7 @@ function A.TurnInsFirst(upcoming)
     local ready = {}
     for _, q in ipairs(U.LogQuests()) do
         local _, complete = U.QuestLogState(q)
-        if complete and not (NS.Skip and NS.Skip.IsRemoved(q)) then
+        if complete and not (NS.Skip and NS.Skip.IsRemoved(q)) and not U.IsQuestComplete(q) and not otherDid({ q = q }) then
             local s = turnInStep(g, q)
             if s and not P.IsDone(s) then
                 local d = yards(s)
@@ -1208,7 +1207,7 @@ function A.Plan(g)
     local fieldPts, ready, town = {}, {}, {}
     for _, q in ipairs(U.LogQuests()) do
         local _, complete = U.QuestLogState(q)
-        if not (NS.Skip and NS.Skip.IsRemoved(q)) then
+        if not (NS.Skip and NS.Skip.IsRemoved(q)) and not U.IsQuestComplete(q) and not otherDid({ q = q }) then
             if complete then
                 local at = pointOf(turnInStep(g, q), inst)
                 if at then ready[#ready + 1] = { q = q, at = at } end
@@ -1353,7 +1352,11 @@ function A.HomeStep()
                     coords = { { x = inn.x, y = inn.y } }, zone = inn.map, zoneName = U.MapName(inn.map) }
                 homeSteps[inn.name] = s
             end
-            if P.IsDone(s) then return nil end
+            if s.bindDone and hx and math.sqrt((hx - inn.wx) ^ 2 + (hy - inn.wy) ^ 2) > A.HOME_FAR
+                and (not GetTime or GetTime() - (s.boundAt or 0) >= 5) then
+                s.bindDone, s.boundAt = nil, nil
+            end
+            if P.IsDone(s) or s.bindDone then return nil end
             return s
         end
     end

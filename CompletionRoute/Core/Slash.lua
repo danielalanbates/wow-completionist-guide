@@ -64,8 +64,8 @@ SlashCmdList.COMPLETIONROUTE = function(msg)
         else NS:Print("Usage: /cr unskip <questID|all>   (/cr skipped lists them)") end
     elseif cmd == "skipped" then NS.Skip.List()
     elseif cmd == "auto" then
-        -- /cr auto [accept|turnin|reward|on|off|key <shift|ctrl|alt|none>]: auto accept / turn-in of the guide's own
-        -- quests (Core/QuestAuto.lua, docs/QUEST_AUTO.md); no argument shows the settings and the last decision
+        -- /cr auto [accept|turnin|reward|home|on|off|key <shift|ctrl|alt|none>]: auto accept / turn-in / inn-bind
+        -- (Core/QuestAuto.lua, docs/QUEST_AUTO.md); no argument shows the settings and the last decision
         NS.QuestAuto.Command(rest)
     elseif cmd == "undo" or cmd == "back" or cmd == "prev" then P.Undo()
     elseif cmd == "reset" then P.Reset() NS:Print("Guide progress reset.")

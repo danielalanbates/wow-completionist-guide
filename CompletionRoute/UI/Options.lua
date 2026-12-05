@@ -209,7 +209,7 @@ local ad = auto:CreateFontString(nil, "ARTWORK", U.Font("Small"))
 ad:SetPoint("TOPLEFT", at, "BOTTOMLEFT", 0, -6); ad:SetWidth(560); ad:SetJustifyH("LEFT")
 ad:SetText("With the Quests guide, any quest the NPC has that suits your level; with other guides, the quests of the next steps. Never a quest you skipped.\n"
     .. "Quests that cost gold, repeatable quests the guide does not ask for, and turn-ins with a reward choice are left to you.\n"
-    .. "Slash: /cr auto [accept|turnin|reward|on|off|key shift|ctrl|alt|none]")
+    .. "Slash: /cr auto [accept|turnin|reward|home|on|off|key shift|ctrl|alt|none]")
 -- the page's controls hang under the description, which grows with the text size
 local autoBody = CreateFrame("Frame", nil, auto)
 autoBody:SetPoint("TOPLEFT", ad, "BOTTOMLEFT", -16, -10); autoBody:SetSize(600, 200)
@@ -220,6 +220,8 @@ check("Auto turn in the guide's quests", function() return P().autoTurnin end, f
     "Completes the quest when the game says it can be completed. A turn-in with a reward choice stays open for you.")
 check("Auto choose the quest reward: an upgrade if there is one, else the one worth the most to a vendor (needs auto turn-in; hold Shift to choose yourself)", function() return P().autoChooseReward end, function(v) P().autoChooseReward = v end,
     "Off: every reward choice is yours. On: only when one usable item beats what you wear by 10% or more and clearly beats the others.")
+check("Auto set home at an inn when the step asks for it", function() return P().autoBind end, function(v) P().autoBind = v end,
+    "When talking to an innkeeper for a \"Set your home\" step, picks the bind option and confirms it. Hold the pause key to do it yourself.")
 
 -- the pause key: the client's menu dropdown (Retail 11.0+), the classic UIDropDownMenu, or a button that cycles the keys
 local function keyChoice(label)

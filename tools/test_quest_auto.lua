@@ -142,6 +142,12 @@ local function installClient(flavor, family)
         end
         SelectGossipAvailableQuest = function(i) log("SelectGossipAvailableQuest #" .. i) end
         SelectGossipActiveQuest = function(i) log("SelectGossipActiveQuest #" .. i) end
+        GetGossipOptions = function()
+            local v = {}
+            for _, o in ipairs(D.gossipOpts or {}) do v[#v + 1] = o.name v[#v + 1] = o.type or "gossip" end
+            return unpack(v)
+        end
+        SelectGossipOption = function(i) log("SelectGossipOption #" .. i) end
     else
         Enum = { QuestFrequency = { Default = 0, Daily = 1, Weekly = 2, ResetByScheduler = 3 } }
         C_GossipInfo = {
@@ -158,10 +164,14 @@ local function installClient(flavor, family)
                 for _, x in ipairs(D.active) do o[#o + 1] = { title = x.title, questID = x.q, isComplete = x.complete or false } end
                 return o
             end,
+            GetOptions = function() return D.gossipOpts or {} end,
+            SelectOption = function(id) log("C_GossipInfo.SelectOption " .. id) end,
+            SelectOptionByIndex = function(i) log("C_GossipInfo.SelectOptionByIndex " .. i) end,
             SelectAvailableQuest = function(id) log("C_GossipInfo.SelectAvailableQuest " .. id) end,
             SelectActiveQuest = function(id) log("C_GossipInfo.SelectActiveQuest " .. id) end,
         }
     end
+    ConfirmBinder = function() log("ConfirmBinder") end
     -- QUEST_GREETING (every client has it; the fake can withhold the quest ids and the "complete" flag)
     GetNumAvailableQuests = function() return #D.offers end
     GetAvailableTitle = function(i) return D.offers[i] and D.offers[i].title end
@@ -836,13 +846,16 @@ do
     p.autoChooseReward = false
     SlashCmdList.COMPLETIONROUTE("auto reward")
     t("/cr auto reward toggles the reward choice", p.autoChooseReward == true)
+    p.autoBind = false
+    SlashCmdList.COMPLETIONROUTE("auto home")
+    t("/cr auto home toggles inn binding", p.autoBind == true)
     local n0 = #NS.printed
     SlashCmdList.COMPLETIONROUTE("auto")
     t("/cr auto prints the settings", NS.printed[n0 + 1] and NS.printed[n0 + 1]:find("Auto accept", 1, true) ~= nil, NS.printed[n0 + 1])
     p.autoModifier = "BOGUS"
     t("an unknown saved key falls back to Shift", QA.Key() == "SHIFT")
     local snap = QA.Snapshot()
-    t("bug report snapshot carries the settings", snap.accept == true and snap.turnin == true and snap.reward == true and snap.key == "SHIFT")
+    t("bug report snapshot carries the settings", snap.accept == true and snap.turnin == true and snap.reward == true and snap.bind == true and snap.key == "SHIFT")
     -- /cr bug (Core/BugReport.lua) carries the settings and the last decisions
     QA.OnDetail("QUEST_DETAIL")
     assert(loadfile("CompletionRoute/Core/BugReport.lua"))("CompletionRoute", NS)
@@ -972,6 +985,195 @@ do
     for k, v in pairs(saved) do C_QuestLog[k] = v end
     UnitClass, NS.Util.PlayerLevel, NS.Auto, NS.Util.QuestLogState = uc, level, auto, state
     NS.db.profile.autoAbandonGrey = nil
+end
+
+-- Auto set home at an inn (action == "h"): gossip binder selection + CONFIRM_BINDER across modern and legacy gossip APIs
+for _, fl in ipairs(FLAVORS) do
+    for _, fam in ipairs({ "gossip", "old" }) do
+        local NS = harness(fl, fam)
+        local QA = NS.QuestAuto
+        local tag = fl .. "/" .. fam .. " bind: "
+        local realBind = GetBindLocation
+        local bindLoc = "Thunder Bluff"
+        GetBindLocation = function() return bindLoc end
+        local elwynn = NS.Util.MapIDByName("Elwynn Forest") or 1429
+        place(elwynn, 0.437, 0.658)
+        NS.Guide.Register({
+            id = "t:inn_auto", name = "Inn Auto", type = "Quests", zone = elwynn, minlevel = 1, maxlevel = 20,
+            text = ("h Goldshire|M|43.7,65.8|Z|%d; Elwynn Forest|N|Set your hearth at Lion's Pride Inn.|"):format(elwynn),
+        })
+        NS.Progress.Load("t:inn_auto")
+        NS.db.profile.autoAccept, NS.db.profile.autoTurnin, NS.db.profile.autoBind = true, true, true
+        D.gossipOpts = {
+            { name = "Browse your goods", icon = 132060, type = "vendor", gossipOptionID = 101, orderIndex = 0 },
+            { name = "Make this inn your home.", icon = 132057, type = "binder", gossipOptionID = 102, orderIndex = 1 },
+        }
+        newNPC()
+        local c = fire("GOSSIP_SHOW")
+        local wantSel = fam == "gossip" and "C_GossipInfo.SelectOption 102" or "SelectGossipOption #2"
+        t(tag .. "picks the binder gossip option", one(c, wantSel), show(c))
+        D.popups = {}
+        c = fire("CONFIRM_BINDER", "Goldshire")
+        flush()
+        t(tag .. "confirms binder and hides popup", one(c, "ConfirmBinder") and D.popups[1] == "CONFIRM_BINDER", show(c))
+        bindLoc = "Goldshire"
+        fire("HEARTHSTONE_BOUND")
+        flush()
+        t(tag .. "HEARTHSTONE_BOUND marks current h step done", NS.Progress.current == nil, NS.Progress.current and NS.Progress.current.title)
+
+        -- Pause key stops both GOSSIP_SHOW and CONFIRM_BINDER
+        NS.Progress.Reset()
+        NS.Progress.Load("t:inn_auto")
+        bindLoc = "Thunder Bluff"
+        newNPC()
+        D.mods.SHIFT = true
+        t(tag .. "Shift pauses binder gossip", none(fire("GOSSIP_SHOW")))
+        D.mods.SHIFT = false
+        t(tag .. "Shift pause persists to CONFIRM_BINDER", none(fire("CONFIRM_BINDER", "Goldshire")))
+
+        -- Wrong inn (> 250 yards away) does not auto-bind
+        place(elwynn, 0.800, 0.200)
+        newNPC()
+        t(tag .. "far inn is not auto-selected", none(fire("GOSSIP_SHOW")))
+        t(tag .. "far CONFIRM_BINDER is left alone", none(fire("CONFIRM_BINDER", "Goldshire")))
+
+        -- Off switch leaves innkeeper alone
+        place(elwynn, 0.437, 0.658)
+        NS.db.profile.autoBind = false
+        newNPC()
+        t(tag .. "autoBind = false leaves binder alone", none(fire("GOSSIP_SHOW")) and none(fire("CONFIRM_BINDER", "Goldshire")))
+        GetBindLocation = realBind
+    end
+end
+
+-- Crossroads aliases and AutoRoute.HomeStep integration with autoBind + HEARTHSTONE_BOUND
+do
+    local NS = harness("forever", "gossip")
+    local QA = NS.QuestAuto
+    local realBind = GetBindLocation
+    local bindLoc = "Crossroads"
+    GetBindLocation = function() return bindLoc end
+    local barrens = NS.Util.MapIDByName("The Barrens")
+    t("Inns: Crossroads alias exists and is Horde", NS.InnData["Crossroads"] ~= nil and NS.InnFaction["Crossroads"] == "Horde"
+        and NS.InnFaction["The Crossroads Inn"] == "Horde")
+    local wx, wy, inst, name = NS.TravelGraph.HearthWorld()
+    t("TravelGraph: HearthWorld resolves Crossroads alias", wx ~= nil and name == "Crossroads", tostring(name))
+
+    -- AutoRoute.HomeStep suggests The Crossroads for Horde when bound far away, auto-binds, and completes cleanly
+    assert(loadfile("CompletionRoute/Core/AutoRoute.lua"))("CompletionRoute", NS)
+    NS.player.faction = "Horde"
+    bindLoc = "Thunder Bluff"
+    NS.db.char.bind = nil
+    local keep = {}
+    for _, id in ipairs(NS.Guide.list) do keep[#keep + 1] = id end
+    local lines = {}
+    for i = 1, 3 do
+        lines[#lines + 1] = ("A Barrens %d|QID|%d|M|51.5,30.3|Z|%d; The Barrens|"):format(i, 8800 + i, barrens)
+        lines[#lines + 1] = ("C Barrens %d|QID|%d|M|65.0,60.0|Z|%d; The Barrens|"):format(i, 8800 + i, barrens)
+        lines[#lines + 1] = ("T Barrens %d|QID|%d|M|51.5,30.3|Z|%d; The Barrens|"):format(i, 8800 + i, barrens)
+        W.quests[8800 + i] = "log"
+    end
+    NS.Guide.Register({ id = "t:xr_home", name = "XR Home", type = "Quests", zone = barrens, minlevel = 1, maxlevel = 20, text = table.concat(lines, "\n") })
+    for i = #NS.Guide.list, 1, -1 do if NS.Guide.list[i] ~= "t:xr_home" then table.remove(NS.Guide.list, i) end end
+    local realLogQ = NS.Util.LogQuests
+    NS.Util.LogQuests = function() return { 8801, 8802, 8803 } end
+    NS.Auto.Invalidate()
+    place(barrens, 0.515, 0.303)
+    NS.Auto.Start("quests")
+    t("AutoRoute HomeStep offers Crossroads inn", NS.Progress.current and NS.Progress.current.action == "h",
+        NS.Progress.current and NS.Progress.current.title)
+    D.gossipOpts = { { name = "Make this inn your home.", icon = 132057, gossipOptionID = 77 } }
+    newNPC()
+    local c = fire("GOSSIP_SHOW")
+    t("AutoRoute HomeStep: GOSSIP_SHOW picks binder", one(c, "C_GossipInfo.SelectOption 77"), show(c))
+    c = fire("CONFIRM_BINDER", "The Crossroads")
+    t("AutoRoute HomeStep: CONFIRM_BINDER confirms", one(c, "ConfirmBinder"), show(c))
+    bindLoc = "The Crossroads"
+    fire("HEARTHSTONE_BOUND")
+    flush()
+    t("AutoRoute HomeStep: HEARTHSTONE_BOUND completes step and does not re-offer",
+        not (NS.Progress.current and NS.Progress.current.action == "h"),
+        NS.Progress.current and NS.Progress.current.title)
+    NS.Util.LogQuests = realLogQ
+    for i = #NS.Guide.list, 1, -1 do table.remove(NS.Guide.list, i) end
+    for i, id in ipairs(keep) do NS.Guide.list[i] = id end
+    GetBindLocation = realBind
+end
+
+-- Repeat quests & already-done quests in auto:quests (never auto-accepted, repeatable turn-ins skipped)
+do
+    local NS = harness("forever", "gossip")
+    local QA = NS.QuestAuto
+    assert(loadfile("CompletionRoute/Core/AutoRoute.lua"))("CompletionRoute", NS)
+    local keep = {}
+    for _, id in ipairs(NS.Guide.list) do keep[#keep + 1] = id end
+    local elwynn = NS.Util.MapIDByName("Elwynn Forest") or 1429
+    NS.Guide.Register({
+        id = "t:repeat_auto", name = "Repeat Auto", type = "Quests", zone = elwynn, minlevel = 1, maxlevel = 20,
+        text = ("A Normal|QID|9501|M|40,40|Z|%d; Elwynn Forest|\nA DoneOnce|QID|9502|M|40,40|Z|%d; Elwynn Forest|"):format(elwynn, elwynn),
+    })
+    for i = #NS.Guide.list, 1, -1 do if NS.Guide.list[i] ~= "t:repeat_auto" then table.remove(NS.Guide.list, i) end end
+    NS.Auto.Invalidate()
+    place(elwynn, 0.40, 0.40)
+    NS.Auto.Start("quests")
+    NS.db.profile.autoAccept, NS.db.profile.autoTurnin = true, true
+
+    -- 1) C_GossipInfo isRepeatable field (variant of repeatable) + NS.QuestRepeat + already completed + alt done
+    D.offers = {
+        { q = 9503, title = "Repeat Field", isRepeatable = true },
+        { q = 9504, title = "DB Repeat" },
+        { q = 9505, title = "Already Done" },
+        { q = 9506, title = "Alt Done" },
+        { q = 9501, title = "Normal" },
+    }
+    -- patch GetAvailableQuests to pass isRepeatable through for 9503
+    local origGetAvail = C_GossipInfo.GetAvailableQuests
+    C_GossipInfo.GetAvailableQuests = function()
+        local o = origGetAvail()
+        for idx, x in ipairs(D.offers) do if x.isRepeatable then o[idx].isRepeatable = true end end
+        return o
+    end
+    NS.QuestRepeat = { [9504] = true }
+    W.quests[9505] = "done"
+    NS.db.global.chars["Alt-Other"] = { name = "Alt", realm = "Other", quests = { [9506] = true }, done = {}, skipped = {} }
+    NS.Account.SetScope("account")
+    NS.Account.ClearCompletionCaches()
+
+    newNPC()
+    local c = fire("GOSSIP_SHOW")
+    t("repeat/done: gossip skips isRepeatable, QuestRepeat, completed, and alt-done; picks Normal",
+        one(c, "C_GossipInfo.SelectAvailableQuest 9501"), show(c))
+
+    -- 2) Direct QUEST_DETAIL without gossip: refuses QuestRepeat, completed, Recurring classification, alt-done
+    newNPC()
+    dialog(9504, "DB Repeat")
+    t("repeat: QUEST_DETAIL refuses NS.QuestRepeat", none(fire("QUEST_DETAIL")))
+    dialog(9505, "Already Done")
+    t("done: QUEST_DETAIL refuses already-completed quest", none(fire("QUEST_DETAIL")))
+    dialog(9506, "Alt Done")
+    t("account: QUEST_DETAIL refuses alt-done quest in auto:quests", none(fire("QUEST_DETAIL")))
+    Enum.QuestClassification = { Normal = 0, Recurring = 1, Calling = 2 }
+    C_QuestInfoSystem = { GetQuestClassification = function(q) return q == 9507 and 1 or 0 end }
+    dialog(9507, "Recurring")
+    t("repeat: QUEST_DETAIL refuses Recurring classification", none(fire("QUEST_DETAIL")))
+    C_QuestInfoSystem = nil
+
+    -- 3) Repeatable or already-completed turn-in is not auto-turned-in
+    newNPC()
+    D.offers = {}
+    D.active = {
+        { q = 9504, title = "DB Repeat", complete = true },
+        { q = 9505, title = "Already Done", complete = true },
+    }
+    t("repeat: gossip refuses repeatable and already-completed turn-ins", none(fire("GOSSIP_SHOW")))
+    dialog(9504, "DB Repeat", { completable = true })
+    t("repeat: QUEST_PROGRESS refuses NS.QuestRepeat turn-in", none(fire("QUEST_PROGRESS")))
+
+    NS.Account.SetScope("char")
+    NS.db.global.chars["Alt-Other"] = nil
+    NS.QuestRepeat = nil
+    for i = #NS.Guide.list, 1, -1 do table.remove(NS.Guide.list, i) end
+    for i, id in ipairs(keep) do NS.Guide.list[i] = id end
 end
 
 for _, line in ipairs(cpu) do print("cpu  " .. line) end

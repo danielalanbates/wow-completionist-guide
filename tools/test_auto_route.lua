@@ -538,14 +538,20 @@ do
     NS.ObjSpots = nil
     LOG[1003] = "complete" P.Refresh()
     t("no objective data: complete -> the turn-in itself", P.current and P.current.action == "T" and not P.current.standsFor, P.current and P.current.title)
-    -- another character finished it: it still counts for this one while it sits in this one's log
+    -- another character finished it: skipped in wider scopes even if picked up; kept in "This character"
     NS.db.global.chars["Alt-Elsewhere"] = { name = "Alt", realm = "Elsewhere", quests = { [1003] = true }, done = {}, skipped = {} }
     NS.External.gen = NS.External.gen + 1 NS.Account.ClearCompletionCaches()
     LOG[1003] = "log"
     NS.Account.SetScope("account") A.Start("quests")
-    t("account: a quest in this character's log is never passed over because an alt did it",
-        P.current and P.current.qid[1] == 1003, P.current and P.current.title)
-    NS.Account.SetScope("char") LOG[1003] = nil
+    t("account: a quest picked up in this character's log is skipped when an alt already did it",
+        not (P.current and P.current.qid and P.current.qid[1] == 1003), P.current and P.current.title)
+    NS.Account.SetScope("char") A.Start("quests")
+    t("account: switching back to This character brings the log quest back",
+        P.current and P.current.qid and P.current.qid[1] == 1003, P.current and P.current.title)
+    DONE[1003] = true A.Start("quests")
+    t("done: a quest picked up in the log that this character already completed is skipped",
+        not (P.current and P.current.qid and P.current.qid[1] == 1003), P.current and P.current.title)
+    DONE[1003] = nil LOG[1003] = nil
     NS.db.global.chars["Alt-Elsewhere"] = nil
     for i = #G.list, 1, -1 do table.remove(G.list, i) end
     for i, id in ipairs(keep) do G.list[i] = id end
