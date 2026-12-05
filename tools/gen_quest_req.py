@@ -115,6 +115,23 @@ def rare_block(table):
     return "NS.QuestRare = {\n" + "".join(f"[{q}]={v},\n" for q, v in sorted(table.items())) + "}\n"
 
 
+def repeat_quests(rows_dir, flavor):
+    """Quest IDs marked repeatable, daily, weekly or monthly in QuestieDB."""
+    out = set()
+    community = FLAVORS[flavor][0]
+    path = community and (rows_dir / f"q_{community}.tsv")
+    if path and path.exists():
+        with open(path, encoding="utf-8") as f:
+            for ln in f:
+                if ln.startswith("repeat\t"):
+                    out.add(int(ln.rstrip("\n").split("\t")[1]))
+    return out
+
+
+def repeat_block(table):
+    return "NS.QuestRepeat = {\n" + "".join(f"[{q}]=true,\n" for q in sorted(table)) + "}\n"
+
+
 def collect(rows_dir, flavor):
     community, collection = FLAVORS[flavor]
     out = {}
@@ -127,7 +144,7 @@ def collect(rows_dir, flavor):
     return out
 
 
-def write(path, flavor, req, lvl, events, closed=(), rare=()):
+def write(path, flavor, req, lvl, events, closed=(), rare=(), repeat=()):
     day = datetime.date.today().isoformat()
     body = "".join(f'[{q}]="{s}:{v}:{sp}",\n' for q, (s, v, sp) in sorted(req.items()))
     path.write_text(
@@ -137,7 +154,8 @@ def write(path, flavor, req, lvl, events, closed=(), rare=()):
         "-- NS.QuestLevel[quest] = required level * 1000 + quest level; NS.QuestEvent[quest] = holiday or world event.\n"
         "local _, NS = ...\nNS.QuestReq = {\n" + body + "}\nNS.QuestLevel = {\n"
         + "".join(f"[{q}]={v},\n" for q, v in sorted(lvl.items())) + "}\nNS.QuestEvent = {\n"
-        + "".join(f"[{q}]=true,\n" for q in sorted(events)) + "}\n" + gone_block(dict(closed)) + rare_block(dict(rare)),
+        + "".join(f"[{q}]=true,\n" for q in sorted(events)) + "}\n" + gone_block(dict(closed)) + rare_block(dict(rare))
+        + repeat_block(repeat),
         encoding="utf-8")
 
 
@@ -146,6 +164,7 @@ def main():
     ap.add_argument("rows_dir", type=Path)
     ap.add_argument("--out", type=Path, default=ROOT / "CompletionRoute" / "Data")
     ap.add_argument("--gone-only", action="store_true", help="only replace the NS.QuestGone table of files already built")
+    ap.add_argument("--repeat-only", action="store_true", help="only update NS.QuestRepeat in files already built")
     a = ap.parse_args()
     build(a)
     # zone levels come from the tables just written (tools/gen_zone_levels.py appends NS.ZoneLevel)
@@ -156,7 +175,20 @@ def main():
 
 
 def build(a):
+    import re
     for flavor in FLAVORS:
+        if a.repeat_only:
+            path = a.out / f"QuestReq_{flavor}.lua"
+            community = FLAVORS[flavor][0]
+            if path.exists() and community and (a.rows_dir / f"q_{community}.tsv").exists():
+                text = re.sub(r"NS\.QuestRepeat = \{.*?\n\}\n", "", path.read_text(encoding="utf-8"), flags=re.S)
+                zone = re.search(r"NS\.ZoneLevel = \{.*?\n\}\n", text, flags=re.S)
+                if zone:
+                    text = text[:zone.start()] + text[zone.end():]
+                rep = repeat_quests(a.rows_dir, flavor)
+                path.write_text(text + repeat_block(rep) + (zone.group(0) if zone else ""), encoding="utf-8")
+                print(f"{flavor}: {len(rep)} repeatable/daily/weekly quests")
+            continue
         if a.gone_only:
             path = a.out / f"QuestReq_{flavor}.lua"
             community = FLAVORS[flavor][0]
@@ -164,12 +196,14 @@ def build(a):
                 text = path.read_text(encoding="utf-8").split("NS.QuestGone = {")[0]
                 table = gone(a.rows_dir, flavor)
                 rare = rare_starts(a.rows_dir, flavor)
-                path.write_text(text + gone_block(table) + rare_block(rare), encoding="utf-8")
-                print(f"{flavor}: {len(table)} quests can be closed by another; {len(rare)} start from a rare's drop")
+                rep = repeat_quests(a.rows_dir, flavor)
+                path.write_text(text + gone_block(table) + rare_block(rare) + repeat_block(rep), encoding="utf-8")
+                print(f"{flavor}: {len(table)} quests can be closed by another; {len(rare)} start from a rare's drop; {len(rep)} repeat")
             continue
         req = collect(a.rows_dir, flavor)
         lvl, events = levels(a.rows_dir, flavor)
-        write(a.out / f"QuestReq_{flavor}.lua", flavor, req, lvl, events, gone(a.rows_dir, flavor), rare_starts(a.rows_dir, flavor))
+        write(a.out / f"QuestReq_{flavor}.lua", flavor, req, lvl, events, gone(a.rows_dir, flavor), rare_starts(a.rows_dir, flavor),
+              repeat_quests(a.rows_dir, flavor))
         eng = sum(1 for s, _, sp in req.values() if sp)
         print(f"{flavor}: {len(req)} quests need a trade ({eng} need a specialization); {len(lvl)} levels, {len(events)} event quests")
 

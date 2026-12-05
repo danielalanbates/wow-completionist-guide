@@ -35,7 +35,7 @@ Checked in this order; the first one that fails leaves the dialog alone:
 | In the live window | yes | yes |
 | The player did not skip an accept step (for accept) or a turn-in step (for turn-in) of that quest in this guide | yes | yes |
 | Costs no gold (`GetQuestMoneyToGet() == 0`) | yes | yes (on the progress page) |
-| Not a daily, weekly or repeatable, unless its window step is that daily: a `!` step, or the guide is a Dailies or Daily Gold guide | yes | - |
+| Not a daily, weekly or repeatable (`isRepeatable`, `IsRepeatableQuest`, `GetQuestClassification`, `NS.QuestRepeat`), and not already completed (`IsQuestComplete`, or `OtherDidQuest` in `Quests` auto-route) | yes | yes (repeatables) |
 | The quest log has room (`Router.QuestLog()`: count and `C_QuestLog.GetMaxNumQuestsCanAccept`); if not, one chat line per quest giver says so, naming the first quest and how many more ("Bravo and 2 more"), at most once a minute; the quest text that follows does not repeat it | yes | - |
 | Progress page: `IsQuestCompletable()` is true | - | yes |
 | Reward page: 0 or 1 choice. With 2 or more it stops, leaves the dialog open and says so in one chat line, unless `autoChooseReward` is on and `ItemScore.ClearWinner` finds a clear upgrade | - | yes |
@@ -84,12 +84,13 @@ measured at up to about 20 ms; the pending read costs 0.06 to 0.34 ms.
 
 | Event | What it does |
 |---|---|
-| `GOSSIP_SHOW` | Picks one quest from the NPC's gossip lists: a finished window quest to turn in first, else a window quest to accept |
+| `GOSSIP_SHOW` | Picks one quest from the NPC's gossip lists (a finished window quest to turn in first, else a window quest to accept); when an active "Set your home" (`h`) step matches this innkeeper, selects the binder option (`autoBind`) |
 | `QUEST_GREETING` | The same for a quest giver with several quests and no gossip text |
 | `QUEST_DETAIL` | `AcceptQuest()` when the accept rules pass |
 | `QUEST_PROGRESS` | `CompleteQuest()` (goes on to the reward page) when the turn-in rules pass and `IsQuestCompletable()` |
 | `QUEST_COMPLETE` | `GetQuestReward(0)` with no choice, `GetQuestReward(1)` with one, the clear winner when allowed, else stops |
 | `QUEST_ACCEPT_CONFIRM` | A party member started an escort: `ConfirmAcceptQuest()` only if that quest is in the window (then hides the `QUEST_ACCEPT` popup) |
+| `CONFIRM_BINDER` | An innkeeper asked to bind your Hearthstone: `ConfirmBinder()` and hides the `CONFIRM_BINDER` popup when `autoBind` is on and an active `h` step matches this inn |
 | `GOSSIP_CLOSED`, `QUEST_FINISHED` | The dialog moved on: a repeated list event may act again |
 | `QUEST_ACCEPTED`, `QUEST_TURNED_IN`, `QUEST_REMOVED` | The window is read from the pending steps until Progress refreshes |
 

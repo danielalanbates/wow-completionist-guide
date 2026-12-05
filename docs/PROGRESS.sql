@@ -76,5 +76,11 @@ INSERT INTO runs VALUES
 INSERT INTO issues VALUES
  ('2026-12-04','Credits said no community database data ships','fixed','map points from QuestieDB and AllTheThings do ship; notices corrected'),
  ('2026-12-04','CurseForge project, upload token and project number','open','needs the owner'),
- ('2026-12-04','Release scripts never run on Muse or any Linux machine','open','first run: docs/MUSE.md');
+ ('2026-12-04','Release scripts never run on Muse or any Linux machine','open','first run: docs/MUSE.md'),
+ ('2026-12-04','Set-home steps (action h) did not automate innkeeper gossip or CONFIRM_BINDER','fixed','Core/QuestAuto.lua + Core/Init.lua + UI/Options.lua; Progress HEARTHSTONE_BOUND + Inns Crossroads alias'),
+ ('2026-12-04','Auto quest accepted repeatable quests','fixed','Core/QuestAuto.lua checks isRepeatable, IsRepeatableQuest, QuestClassification, IsQuestComplete, OtherDidQuest, QuestRepeat from QuestieDB'),
+ ('2026-12-04','Quests picked up that were already done on account/character were not skipped','fixed','Core/AutoRoute.lua otherDid/TurnInsFirst/Plan + Core/Progress.lua IsDone/FindTogether skip completed quests even when in log');
+INSERT INTO runs VALUES
+ ('2026-12-04','test_quest_auto (inn bind, Crossroads HomeStep, repeat/done)','all','pass','checked all 5 flavors'),
+ ('2026-12-04','test_auto_route + test_step_window + test_ui + test_flow + check_all','all','pass','all suites passed');
 COMMIT;
