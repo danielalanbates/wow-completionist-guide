@@ -1200,5 +1200,41 @@ do
     U.HasItem, NS.QuestRare, U.ItemName = has, rare, name
 end
 
+-- far-distance arrow wording tells Accept / Turn in / counted objectives apart, and multi-QID Accept steps in the log are skipped
+do
+    local acc = steps({ "A Fungal Spores|QID|848|M|75.0,60.0|Z|1429; Elwynn Forest|" })[1]
+    local obj = steps({ "C Fungal Spores|QID|848|QO|1|M|75.0,60.0|Z|1429; Elwynn Forest|" })[1]
+    local ti  = steps({ "T Fungal Spores|QID|848|M|75.0,60.0|Z|1429; Elwynn Forest|" })[1]
+    P.current, P.nowText = acc, "Accept Fungal Spores"
+    NS.Router.Invalidate()
+    local ra = NS.Router.Recommendation()
+    t("arrow far accept: says Go accept", ra and ra.text == "Go accept Fungal Spores", ra and ra.text)
+
+    P.current, P.nowText = obj, "Fungal Spores: 0/4"
+    NS.Router.Invalidate()
+    local rc = NS.Router.Recommendation()
+    t("arrow far objective: includes objective progress", rc and rc.text == "Go to Fungal Spores: 0/4", rc and rc.text)
+
+    P.current, P.nowText = ti, "Turn in Fungal Spores"
+    NS.Router.Invalidate()
+    local rt = NS.Router.Recommendation()
+    t("arrow far turnin: says Go turn in", rt and rt.text == "Go turn in Fungal Spores", rt and rt.text)
+
+    local prevCur = P.current
+    local multiA = steps({ "A Both Quests|QID|1951^1952|M|40.2,60.1|Z|1429; Elwynn Forest|" })[1]
+    multiA.key = "A1951+1952"
+    LOG[1952] = "incomplete"
+    local ft = P.FindTogether and (function()
+        P.steps = { acc, multiA }
+        P.cursor = 1
+        return P.FindTogether(acc)
+    end)()
+    local foundMulti = false
+    for _, e in ipairs(ft or {}) do if e.q == 1951 then foundMulti = true end end
+    t("findTogether: skips multi-QID accept when second QID is in log", not foundMulti)
+    LOG[1952] = nil
+    P.current = prevCur
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
