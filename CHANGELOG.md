@@ -5,7 +5,7 @@
 - Routes to the nearest thing not done: quests, dungeons, professions, achievements, legacy points, items.
 - Batch mode, turn-ins first, "set your home" suggestions, two-step quests, objective markers and a crossbones arrow.
 - Optional auto accept, turn-in, reward choice, inn home binding and equip (each with its own switch); repeatable and already-done quests are never auto-accepted, and picked-up quests already done on your character or account scope are skipped.
-- Quests the giver no longer offers (optional lead-ins) are left out.
+- Quests the giver no longer offers (optional lead-ins) are left out, and the waypoint arrow labels distant accept, turn-in, and counted objectives clearly.
 - Contribute also records where a quest item was used.
 - WoW Forever: objective places for more new quests.
 - Free software: GPL-3.0-or-later.
