@@ -77,6 +77,29 @@ btn:SetScript("OnEnter", function(self)
 end)
 btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+-- Secure button over the crossbones icon: clicking it runs /targetexact for the current step's mob(s)
+local targetBtn = CreateFrame("Button", "CompletionRouteArrowTargetButton", f, "SecureActionButtonTemplate")
+targetBtn:SetSize(56, 56)
+targetBtn:SetPoint("TOP", f, "TOP", 0, -4)
+targetBtn:RegisterForClicks("AnyUp")
+targetBtn:SetAttribute("type", "macro")
+targetBtn:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+targetBtn:Hide()
+A.targetButton = targetBtn
+targetBtn:RegisterForDrag("LeftButton")
+targetBtn:SetScript("OnDragStart", function()
+    if not NS.db.profile.arrow.lock and not InCombatLockdown() then dragging = true f:StartMoving() end
+end)
+targetBtn:SetScript("OnDragStop", stopDrag)
+targetBtn:SetScript("OnEnter", function(self)
+    if not self.names or #self.names == 0 then return end
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine("|cff3ec6ffCompletionist's Guide:|r Click to target", 1, 1, 1)
+    GameTooltip:AddLine(table.concat(self.names, ", "), 1, 0.82, 0, true)
+    GameTooltip:Show()
+end)
+targetBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
 -- Show or hide the arrow frame.  Never touches a protected frame in combat: the wish is kept in wantShown and applied
 -- on PLAYER_REGEN_ENABLED (below).  Showing a frame that is already shown is blocked too, so it is only called on change.
 local wantShown
@@ -115,10 +138,44 @@ local function applyButton(mode, itemID, spellID, reason, isToy)
     btn:Show()
 end
 local settingsPending
+local targetPending, lastTargetMacro
+local function buildTargetMacro(names)
+    if not names or #names == 0 then return nil end
+    local lines = { "/cleartarget [dead]" }
+    local len = #lines[1]
+    for i, name in ipairs(names) do
+        local clean = tostring(name):gsub("[\r\n]", " ")
+        local cmd = (i == 1 and "/targetexact " or "/targetexact [noexists] ") .. clean
+        if len + 1 + #cmd > 250 then break end
+        lines[#lines + 1] = cmd
+        len = len + 1 + #cmd
+    end
+    return #lines > 1 and table.concat(lines, "\n") or nil
+end
+local function applyTarget(macro, names)
+    if InCombatLockdown() then targetPending = macro and { macro, names } or false return end
+    targetPending = nil
+    if not macro then
+        if targetBtn:IsShown() then targetBtn:Hide() end
+        targetBtn.names, lastTargetMacro = nil, nil
+        return
+    end
+    if lastTargetMacro ~= macro then
+        targetBtn:SetAttribute("macrotext", macro)
+        lastTargetMacro = macro
+    end
+    targetBtn.names = names
+    if not targetBtn:IsShown() then targetBtn:Show() end
+end
 NS:RegisterEvent("PLAYER_REGEN_ENABLED", function()
     if settingsPending then settingsPending = nil A.ApplySettings() end
     if wantShown ~= nil and f:IsShown() ~= wantShown then if wantShown then f:Show() else f:Hide() end end
     if pending then applyButton(unpack(pending, 1, 5)) end
+    if targetPending ~= nil then
+        local tp = targetPending
+        targetPending = nil
+        if tp == false then applyTarget(nil) else applyTarget(tp[1], tp[2]) end
+    end
     -- a hidden frame runs no OnUpdate: draw once so an arrow wanted during the fight appears with content
     if f:IsShown() then pcall(A.Update) end
 end)
@@ -165,15 +222,17 @@ function A.Update()
     local dead = NS.Router and NS.Router.IsDead()
     if not NS.Progress.current and not dead then
         setShown(false)
+        applyTarget(nil)
         if f:IsShown() then arrow:Hide() title:SetText("") sub:SetText("") end   -- in combat: stays up, empty
         return
     end
     setShown(true)
     local rec = NS.Router and NS.Router.Recommendation()
-    if not rec then arrow:Hide() applyButton("hide") title:SetText("") sub:SetText("") return end
+    if not rec then arrow:Hide() applyButton("hide") applyTarget(nil) title:SetText("") sub:SetText("") return end
     title:SetText(rec.text or "")
     if rec.dead then
         -- no Hearthstone, no quest item, no turn-in: hide the secure button outright
+        applyTarget(nil)
         if btn:IsShown() or pending then applyButton("hide") end
         title:SetTextColor(1, 0.55, 0.55)
         if rec.mode == "release" or not rec.wx then
@@ -197,6 +256,7 @@ function A.Update()
     title:SetTextColor(1, 0.82, 0)
     if (rec.mode == "item" or rec.mode == "hearth" or rec.mode == "teleport") and (rec.item or rec.spell) then
         arrow:Hide()
+        applyTarget(nil)
         applyButton("show", rec.item, rec.spell, rec.text, rec.toy)
         updateCooldown()
         -- in combat the secure button cannot be changed: it still holds its earlier action (or none), so do not offer it
@@ -208,6 +268,7 @@ function A.Update()
     if btn:IsShown() or pending then applyButton("hide") end
     if not rec.wx then
         arrow:Hide()
+        applyTarget(nil)
         sub:SetText("|cffff9900no exact location - check quest log (/cr why)|r")
         return
     end
@@ -215,6 +276,7 @@ function A.Update()
     local map, x, y, inst, pwx, pwy = U.PlayerPos()
     if not pwx or inst ~= rec.inst then
         arrow:Show()
+        applyTarget(nil)
         setPointer()
         arrow:SetRotation(0)
         sub:SetText("Different continent - take the transport shown")
@@ -231,7 +293,10 @@ function A.Update()
     arrow:Show()
     if rec.kill then
         setKill()
+        local names = NS.Beacon and NS.Beacon.TargetNames and NS.Beacon.TargetNames(rec.step)
+        applyTarget(buildTargetMacro(names), names)
     else
+        applyTarget(nil)
         setPointer()
         arrow:SetRotation(bearing - facing)
     end
