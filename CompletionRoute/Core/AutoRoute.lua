@@ -68,12 +68,40 @@ function A.Store()
     c.auto = c.auto or {}
     local s = c.auto
     s.done = s.done or {}
+    s.ignored = s.ignored or {}
+    s.ignoredQuests = s.ignoredQuests or {}
     return s
 end
 local function doneSet(cat)
     local s = A.Store()
     s.done[cat] = s.done[cat] or {}
     return s.done[cat]
+end
+local ignoreHistory = {}
+function A.IsQuestIgnored(q) return q and A.Store().ignoredQuests[q] ~= nil or false end
+function A.IsIgnored(u)
+    if not u then return false end
+    local st = A.Store()
+    if u.key and st.ignored[u.key] then return true end
+    if u.q and st.ignoredQuests[u.q] then return true end
+    return false
+end
+function A.HasIgnoredUndo()
+    local P2 = NS.Progress
+    local g = P2 and P2.guide
+    return (g and g.auto and #ignoreHistory > 0 and ignoreHistory[#ignoreHistory].cat == g.auto) and true or false
+end
+function A.ClearIgnored(cat)
+    local st = A.Store()
+    if not cat then
+        st.ignored, st.ignoredQuests = {}, {}
+        ignoreHistory = {}
+    else
+        for k, v in pairs(st.ignored) do if v == cat then st.ignored[k] = nil end end
+        for k, v in pairs(st.ignoredQuests) do if v == cat then st.ignoredQuests[k] = nil end end
+        for i = #ignoreHistory, 1, -1 do if ignoreHistory[i].cat == cat then table.remove(ignoreHistory, i) end end
+    end
+    A.gen = A.gen + 1
 end
 A.gen = 0                -- bumped on every unit finished (the "nothing to do" memo below keys on it)
 
@@ -436,10 +464,13 @@ local function levelCap()
 end
 function A.Offer(u)
     if not u then return true end
+    if A.IsIgnored(u) then return false end
     local level = U.PlayerLevel()
     if observedElite[u.key] and not A.GroupContentOn() then return false end
     if observedRed[u.key] and observedRed[u.key] > level + A.LEVEL_ABOVE then return false end
     if u.cat == "Items" then
+        local wantKind = A.ItemKind and A.ItemKind()
+        if wantKind and u.ckind ~= wantKind then return false end
         local z = u.steps and u.steps[1] and u.steps[1].zone
         if z and isInstanceMap(z) and not A.GroupContentOn() then return false end
         if u.src == "q" and u.srcid and u.srcid > 0 then
@@ -663,13 +694,14 @@ end
 function A.PickClosestItems(units)
     local _, _, _, pinst, pwx, pwy = U.PlayerPos()
     if not pwx then return A.PickClosest(units) end
+    local wantKind = A.ItemKind and A.ItemKind()
     local K = 32
     local live = 0
     while true do
         local best = {}            -- the K nearest live units, sorted by distance
         live = 0
         for _, u in ipairs(units) do
-            if not u.dead then
+            if not u.dead and (not wantKind or u.ckind == wantKind) then
                 live = live + 1
                 local d = lineYards(u.steps[1], pinst, pwx, pwy)
                 if d and (#best < K or d < best[#best].d) then
@@ -685,7 +717,9 @@ function A.PickClosestItems(units)
         for _, e in ipairs(best) do
             local st, other = A.UnitState(e.u)
             if st == "done" then if not other then e.u.dead = true end
-            elseif st ~= "blocked" then e.s = st short[#short + 1] = e if #short >= A.SHORTLIST then break end end
+            elseif st ~= "blocked" and A.Offer(e.u) and A.SafeUnit(e.u) and A.SafeWay(st) then
+                e.s = st short[#short + 1] = e if #short >= A.SHORTLIST then break end
+            end
         end
         if #short > 0 then
             local pick, bestScore, bestSecs
@@ -865,6 +899,16 @@ end
 -- (AllTheThings, MIT; Data/ATTItems_<flavor>.lua from tools/att/gen_att_items.py).  One unit per item, one point each:
 -- where it drops, who sells it, the quest that rewards it.  The step names the item it is going for.
 local CKIND_LABEL = { t = "toy", h = "heirloom", m = "mount", p = "pet", r = "recipe", s = "appearance" }
+A.ITEM_KINDS = {
+    { id = nil, name = "All collectible items", desc = "closest collectible you do not own" },
+    { id = "m", name = "Mounts",                desc = "closest mount you do not own" },
+    { id = "p", name = "Pets",                  desc = "closest pet you do not own" },
+    { id = "t", name = "Toys",                  desc = "closest toy you do not own" },
+    { id = "h", name = "Heirlooms",             desc = "closest heirloom you do not own" },
+    { id = "r", name = "Recipes",               desc = "closest recipe you do not own" },
+    { id = "s", name = "Appearances",           desc = "closest appearance you do not own" },
+}
+function A.ItemKind() local st = NS.db and NS.db.char and NS.db.char.auto return st and st.itemKind or nil end
 local SRC_NOTE = { o = "Found here.", c = "Drops from or is sold by an NPC here.", g = "From an object here.",
     q = "Reward of a quest here.", z = "Obtained in this area." }
 -- owned / already collected, by the kind the database lists it as
@@ -1127,7 +1171,7 @@ function A.TurnInsFirst(upcoming)
     local ready = {}
     for _, q in ipairs(U.LogQuests()) do
         local _, complete = U.QuestLogState(q)
-        if complete and not (NS.Skip and NS.Skip.IsRemoved(q)) and not U.IsQuestComplete(q) and not otherDid({ q = q }) then
+        if complete and not A.IsQuestIgnored(q) and not (NS.Skip and NS.Skip.IsRemoved(q)) and not U.IsQuestComplete(q) and not otherDid({ q = q }) then
             local s = turnInStep(g, q)
             if s and not P.IsDone(s) then
                 local d = yards(s)
@@ -1431,7 +1475,7 @@ function A.Plan(g)
     local fieldPts, ready, town = {}, {}, {}
     for _, q in ipairs(U.LogQuests()) do
         local _, complete = U.QuestLogState(q)
-        if not (NS.Skip and NS.Skip.IsRemoved(q)) and not U.IsQuestComplete(q) and not otherDid({ q = q }) then
+        if not A.IsQuestIgnored(q) and not (NS.Skip and NS.Skip.IsRemoved(q)) and not U.IsQuestComplete(q) and not otherDid({ q = q }) then
             if complete then
                 local at = pointOf(turnInStep(g, q), inst)
                 if at then ready[#ready + 1] = { q = q, at = at } end
@@ -1770,7 +1814,61 @@ function A.Reconsider()
 end
 
 -- Start a category for this character (the routes list, /cr category, the login).
-function A.Start(cat)
+function A.IgnoreCurrent(step)
+    P = P or NS.Progress
+    local g = P and P.guide
+    if not (g and g.auto) then return false end
+    step = step or P.current
+    if not step then return false end
+    local cat = g.auto
+    local st = A.Store()
+    if cat == "Dungeons" and st.dungeon then
+        local dId = st.dungeon
+        doneSet("Dungeons")[dId] = "ignored"
+        st.dungeon = nil
+        ignoreHistory[#ignoreHistory + 1] = { cat = cat, dungeon = dId, title = G.DisplayName(G.registry[dId] or { name = dId }) }
+        exhausted[cat] = nil
+        A.gen = A.gen + 1
+        NS:Print("Ignored dungeon: " .. ignoreHistory[#ignoreHistory].title)
+        A.Reconsider()
+        return true
+    end
+    local u = unitForStep(A.current, step)
+    local q = (u and u.q) or (step.qid and step.qid[1])
+    local key = (u and u.key) or (q and ("q" .. q)) or (step.attItem and ("i" .. step.attItem)) or step.key
+    if not key then return false end
+    st.ignored[key] = cat
+    if q then st.ignoredQuests[q] = cat end
+    local lbl = G.StepTitle(step)
+    ignoreHistory[#ignoreHistory + 1] = { cat = cat, key = key, q = q, title = lbl }
+    exhausted[cat] = nil
+    A.gen = A.gen + 1
+    NS:Print(("Ignored: %s (Next < Back restores it)"):format(lbl))
+    A.Reconsider()
+    return true
+end
+function A.UnignoreLast()
+    P = P or NS.Progress
+    local g = P and P.guide
+    if not (g and g.auto and #ignoreHistory > 0) then return false end
+    local e = ignoreHistory[#ignoreHistory]
+    if e.cat ~= g.auto then return false end
+    table.remove(ignoreHistory)
+    local st = A.Store()
+    if e.dungeon then
+        doneSet("Dungeons")[e.dungeon] = nil
+        st.dungeon = e.dungeon
+    end
+    if e.key then st.ignored[e.key] = nil end
+    if e.q then st.ignoredQuests[e.q] = nil end
+    exhausted[g.auto] = nil
+    A.gen = A.gen + 1
+    NS:Print(("Restored: %s"):format(tostring(e.title or e.key)))
+    A.Reconsider()
+    return true
+end
+
+function A.Start(cat, opts)
     P = P or NS.Progress
     cat = A.Canon(cat) or cat
     local known = false
@@ -1778,6 +1876,9 @@ function A.Start(cat)
     if not known then NS:Error("No such category here: " .. tostring(cat)) return false end
     local st = A.Store()
     st.cat = cat
+    if cat == "Items" then
+        st.itemKind = (type(opts) == "table" and opts.itemKind) or (type(opts) == "string" and opts or nil)
+    end
     -- blocked marks are only for one sitting: a new start looks at everything again
     for k, v in pairs(doneSet(cat)) do if v == "blocked" then doneSet(cat)[k] = nil end end
     exhausted[cat] = nil
@@ -1788,7 +1889,15 @@ end
 
 -- What the UI shows under the category name
 function A.Describe(cat)
-    if cat == "Items" then local u = A.current return (u and u.item and ("now: " .. A.ItemTitle(u.item, u.ckind):gsub("^Collect ", ""))) or "closest collectible you do not own" end
+    if cat == "Items" then
+        local u = A.current
+        local k = A.ItemKind and A.ItemKind()
+        local kName
+        if k then for _, e in ipairs(A.ITEM_KINDS) do if e.id == k then kName = e.name break end end end
+        if u and u.item then return (kName and (kName .. ": ") or "now: ") .. A.ItemTitle(u.item, u.ckind):gsub("^Collect ", "") end
+        if k then for _, e in ipairs(A.ITEM_KINDS) do if e.id == k then return e.desc end end end
+        return "closest collectible you do not own"
+    end
     if cat == "Dungeons" then local d = A.Store().dungeon return d and G.registry[d] and ("now: " .. G.DisplayName(G.registry[d])) or "closest level-fitting dungeon" end
     if cat == "Professions" then return "next band of your professions" end
     return A.BatchOn() and "batch: nearby together" or "closest undone first"

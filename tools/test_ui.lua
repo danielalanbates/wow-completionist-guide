@@ -502,6 +502,10 @@ local gms = assert(io.open("CompletionRoute/UI/GuideMenu.lua")):read("*a")
 check(not gfs:find("every route", 1, true) and gfs:find("every guide", 1, true), "step window: skip quest says every guide")
 check(not gfs:find("For level", 1, true) and gfs:find("|cff7ddf8fRecommended|r lists what fits you now", 1, true), "step window: the end of a route points at Recommended")
 check(gms:find('"Only guides for this level"', 1, true) and not gms:find('"Only routes for this level"', 1, true), "guides list: Only guides for this level")
+check(not gms:find("game blocks", 1, true), "guides list: removed disabled 'game blocks' note")
+local ops = assert(io.open("CompletionRoute/UI/Options.lua")):read("*a")
+check(not ops:find("game blocks", 1, true), "options: removed 'game blocks' parenthetical")
+check(gms:find("-248 - TOTAL_H", 1, true) and gms:find("-276 or -253", 1, true), "guides list: Advanced options sit below checkboxes without overlapping")
 
 -- ---------------------------------------------------------------------------
 -- G. The gear in place of "..." and the character list (owner's request, 2026-11-12)
