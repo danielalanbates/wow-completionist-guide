@@ -841,8 +841,13 @@ end
 -- and a drag still running ends as combat begins
 do
     local function widget()
-        return setmetatable({}, { __index = function(_, k)
-            if k == "SetScript" then return function(self, n, fn) rawset(self, "s_" .. n, fn) end end
+        local w = { attrs = {}, shown = true }
+        return setmetatable(w, { __index = function(self, k)
+            if k == "SetScript" then return function(_, n, fn) rawset(self, "s_" .. n, fn) end end
+            if k == "SetAttribute" then return function(_, a, v) self.attrs[a] = v end end
+            if k == "Show" then return function() self.shown = true end end
+            if k == "Hide" then return function() self.shown = false end end
+            if k == "IsShown" then return function() return self.shown end end
             if tostring(k):match("^Create") then return function() return widget() end end
             return function() end
         end })
@@ -851,7 +856,7 @@ do
     local frames, events, combat, started, stopped = {}, {}, false, 0, 0
     CreateFrame = function() local w = widget() frames[#frames + 1] = w return w end
     InCombatLockdown = function() return combat end
-    local fake = { Util = NS.Util, db = { profile = { arrow = { lock = false } } }, On = function() end,
+    local fake = { Util = NS.Util, db = { profile = { arrow = { lock = false, enabled = true } } }, On = function() end,
                    RegisterEvent = function(_, e, fn) events[e] = fn end }
     assert(loadfile("CompletionRoute/UI/Arrow.lua"))("CompletionRoute", fake)
     CreateFrame = realFrame
@@ -869,8 +874,29 @@ do
     f.s_OnDragStop(f)
     assert(started == 1 and stopped == 1, "arrow: combat must end the drag once, before the lockdown: " .. stopped)
     assert(fake.db.profile.arrow.x == 3 and fake.db.profile.arrow.y == 4, "arrow: position saved")
+    -- crossbones click targets the guide step's mob(s) via /targetexact macro and defers attribute changes around combat
+    combat = false
+    local killStep = NS.Guide.ParseLine("C The Disruption Ends|QID|872|QO|1|T|Razormane Geomancer; Razormane Defender|M|56,24|Z|1413; The Barrens|", 1)
+    local names = BT.TargetNames(killStep)
+    assert(#names == 2 and names[1] == "Razormane Geomancer" and names[2] == "Razormane Defender", "TargetNames mismatch")
+    local recMode = { mode = "walk", kill = true, near = true, wx = PLAYER.wx, wy = PLAYER.wy, inst = PLAYER.inst, step = killStep }
+    fake.Beacon = BT
+    fake.Progress = { current = killStep }
+    fake.Router = { IsDead = function() return false end, Recommendation = function() return recMode end }
+    local tb = fake.Arrow.targetButton
+    fake.Arrow.Update()
+    assert(tb.shown == true and tb.attrs.type == "macro", "crossbones target button not shown on kill step")
+    assert(tb.attrs.macrotext == "/cleartarget [dead]\n/targetexact Razormane Geomancer\n/targetexact [noexists] Razormane Defender",
+        "unexpected target macro: " .. tostring(tb.attrs.macrotext))
+    combat = true
+    recMode = { mode = "walk", kill = nil, wx = PLAYER.wx + 10, wy = PLAYER.wy, inst = PLAYER.inst, step = killStep }
+    fake.Arrow.Update()
+    assert(tb.shown == true, "target button must not hide during combat")
+    combat = false
+    events.PLAYER_REGEN_ENABLED()
+    assert(tb.shown == false, "target button must hide once combat ends")
     InCombatLockdown = realLock
-    print("arrow drag OK: nothing protected is called in combat")
+    print("arrow drag + crossbones target button OK")
 end
 
 -- picking a guide must SHOW the guide window (it read as "the guide was deleted" when hidden)
