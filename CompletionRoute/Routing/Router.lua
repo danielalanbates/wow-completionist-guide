@@ -348,6 +348,47 @@ local function farText(step, fly)
 end
 
 R.NEAR_YARDS = 100
+R.KILL_NEAR_YARDS = 240
+R.MAX_AREA_YARDS = 400
+local OBJ_ACTION = { C = true, K = true, l = true }
+
+local function areaYards(step, target, isKill)
+    local yards = isKill and R.KILL_NEAR_YARDS or R.NEAR_YARDS
+    if not (step and target and OBJ_ACTION[step.action] and not step.item and step._locSource ~= "zone") then
+        return yards
+    end
+    local spread = 0
+    local function scanCoords(s)
+        if not (s and s.coords and s.zone) then return end
+        for _, c in ipairs(s.coords) do
+            local px, py, pi = HBD:GetWorldCoordinatesFromZone(c.x, c.y, s.zone)
+            if px and pi == target.inst then
+                local d = math.sqrt((px - target.wx) ^ 2 + (py - target.wy) ^ 2)
+                if d > spread then spread = d end
+            end
+        end
+    end
+    scanCoords(step)
+    local q = step.qid and step.qid[1]
+    if q and NS.Progress and NS.Progress.steps then
+        for _, s in ipairs(NS.Progress.steps) do
+            if s ~= step and OBJ_ACTION[s.action] and not (s.done or s.skipped) and s.qid and s.qid[1] == q then
+                scanCoords(s)
+            end
+        end
+    end
+    if spread > 0 then yards = math.max(yards, math.min(R.MAX_AREA_YARDS, spread + 120)) end
+    local C = NS.Contribute
+    local areas = C and C.Areas and step.key and C.Areas(step.key)
+    local a = areas and areas[1]
+    if a and a.m == step.zone and a.r and a.r > 0 and HBD.GetZoneDistance then
+        local ryd = HBD:GetZoneDistance(a.m, 0.5, 0.5, a.m, 0.5 + a.r / 100, 0.5)
+        if ryd then yards = math.max(yards, math.min(R.MAX_AREA_YARDS, ryd)) end
+    end
+    return yards
+end
+R.NearYards = areaYards
+
 function R.Recommendation()
     -- dead first: this overrides the guide entirely, and works even with no guide loaded
     if R.IsDead() then return R.CorpseRecommendation() end
@@ -397,11 +438,15 @@ function R.Recommendation()
     if not target then rec.mode = "none" rec.why = "no coordinates, no quest objective and no zone on this step" return rec end
     rec.locSource = step._locSource
     rec.wx, rec.wy, rec.inst = target.wx, target.wy, target.inst
-    -- close enough to see it (owner, 2026-12-02): say what to do there, not "Go to <quest>", and aim straight at it
-    if dist and dist <= R.NEAR_YARDS and rec.locSource ~= "zone" then
+    -- close enough to see it (owner, 2026-12-02) or inside a hunt/objective area (areaYards): show objective
+    -- progress and crossed bones on kill steps instead of directing to one exact point inside a large camp
+    local isKill = (NS.Progress.IsKillStep and NS.Progress.IsKillStep(step)) and true or false
+    local nearYards = areaYards(step, target, isKill)
+    if dist and dist <= nearYards and rec.locSource ~= "zone" then
         rec.mode = "walk"
         rec.near = true
-        rec.kill = NS.Progress.IsKillStep and NS.Progress.IsKillStep(step) or nil
+        rec.kill = isKill or nil
+        rec.area = (nearYards > R.NEAR_YARDS) or nil
         rec.text = NS.Progress.nowText or step.title
         return rec
     end
