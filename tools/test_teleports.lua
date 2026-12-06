@@ -71,7 +71,7 @@ do
                     if n then inst, wx, wy = n[2], n[3], n[4] end
                 else
                     local m = RET[c[1]]
-                    if m then inst, wx, wy = m[2], m[3] - (c[3] / 100) * m[6], m[4] - (c[2] / 100) * m[5] end
+                    if m then inst, wx, wy = m[2], m[4] - (c[2] / 100) * m[5], m[3] - (c[3] / 100) * m[6] end
                 end
                 if not inst then why = "cite does not resolve"
                 elseif inst ~= to[1] then why = ("cite instance %s, to says %s"):format(inst, to[1])
@@ -157,7 +157,7 @@ do
     local tl = legOf(p, "teleport")
     t("era: with the rune the route starts with Teleport: Stormwind", p and p.legs[1].mode == "teleport" and tl.data.kind == "spell" and tl.data.id == 3561,
       p and TG.Describe(p))
-    t("era: the teleport lands at the Wizard's Sanctum", tl and math.abs(tl.to.wx + 9041.1) < 1 and math.abs(tl.to.wy - 917.6) < 1)
+    t("era: the teleport lands at the Wizard's Sanctum", tl and math.abs(tl.to.wx - 917.6) < 1 and math.abs(tl.to.wy + 9041.1) < 1)
     local pair = route({ hearth = false })
     t("era: a pairwise (hearth = false) query never spends a teleport", pair and not legOf(pair, "teleport"))
     SPELL_CD[3561] = { 20 * 60, 30 * 60 }      -- 20 of 30 minutes left
@@ -179,12 +179,12 @@ do
       rec and (rec.mode .. " " .. tostring(rec.text)))
     -- the landing spot actually reached is learned (and a far-off arrival is not)
     for _, h in ipairs(NS.wowHandlers.UNIT_SPELLCAST_SUCCEEDED or {}) do h("UNIT_SPELLCAST_SUCCEEDED", "player", nil, 3561) end
-    t("era: an arrival 600 yd off the data point is not learned", T.OnJump({ inst = 0, wx = -9041.1 + 600, wy = 917.6 }) == false)
+    t("era: an arrival 600 yd off the data point is not learned", T.OnJump({ inst = 0, wx = 917.6 + 600, wy = -9041.1 }) == false)
     for _, h in ipairs(NS.wowHandlers.UNIT_SPELLCAST_SUCCEEDED or {}) do h("UNIT_SPELLCAST_SUCCEEDED", "player", nil, 3561) end
-    t("era: the real landing spot is learned", T.OnJump({ inst = 0, wx = -9030.0, wy = 925.0 }) == true)
+    t("era: the real landing spot is learned", T.OnJump({ inst = 0, wx = 925.0, wy = -9030.0 }) == true)
     local inst, wx, wy = T.Dest(NS.TeleportData[1])
-    t("era: the learned spot replaces the data point", inst == 0 and wx == -9030.0 and wy == 925.0)
-    t("era: no jump without a cast", T.OnJump({ inst = 0, wx = -9030.0, wy = 925.0 }) == false)
+    t("era: the learned spot replaces the data point", inst == 0 and wx == 925.0 and wy == -9030.0)
+    t("era: no jump without a cast", T.OnJump({ inst = 0, wx = 925.0, wy = -9030.0 }) == false)
     -- Classic engineering transporters are trinkets: in the bags is not enough
     local function offered(key) for _, a in ipairs(T.Available()) do if a.key == key then return a end end end
     BAGS[18984] = 1

@@ -5,7 +5,7 @@
 
 Used by tools/route_sweep.lua to route every guide in every zone without a game client.
 Entry: [uiMapID] = { name, instanceID, topX, leftY, width(yRange), height(xRange), parent, mapType }
-World convention (matches HereBeDragons): wx = topX - y01*height ; wy = leftY - x01*width.
+World convention (HereBeDragons): wx = leftY - x01*width ; wy = topX - y01*height.  (wikimaps.py swaps axes internally.)
 """
 import csv, io, subprocess, sys
 

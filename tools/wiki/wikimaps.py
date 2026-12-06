@@ -487,7 +487,8 @@ def _selfcheck():
         m = re.search(r"\[45\]=\{\"Nethergarde Keep, Blasted Lands\",(\d+),(-?[\d.]+),(-?[\d.]+)",
                       (ROOT / "CompletionRoute" / "Data" / f"Taxi_{fl}.lua").read_text(encoding="utf-8"))
         check(m is not None, f"Nethergarde Keep taxi node missing on {fl}")
-        taxi[fl] = A.sets[fl].from_world(int(m.group(1)), float(m.group(2)), float(m.group(3)), prefer_name="Blasted Lands")
+        # Taxi_*.lua stores HBD world axes (Pos_1/west, Pos_0/north); MapSet.from_world expects (topX/north, leftY/west)
+        taxi[fl] = A.sets[fl].from_world(int(m.group(1)), float(m.group(3)), float(m.group(2)), prefer_name="Blasted Lands")
     check(abs(taxi["retail"][1] - 61.2) < 0.3 and abs(taxi["retail"][2] - 21.6) < 0.3, f"retail flight master {taxi['retail']}")
     r = A.place("Blasted Lands", 61.2, 21.6, "era")
     check(r[0] == taxi["era"][0] and abs(r[1] - taxi["era"][1]) < 0.3 and abs(r[2] - taxi["era"][2]) < 0.3,

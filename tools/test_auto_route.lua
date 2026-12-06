@@ -1082,11 +1082,7 @@ do
     C_Map.GetMapInfoAtPosition = function(continent, x, y)
         local wx = z2w(x, y, continent)
         local a, b = z2w(0.50, 0.50, 1429), z2w(0.60, 0.50, 1429)
-        local px = z2w(PLAYER.x, PLAYER.y, 1429)
-        local _, wy = z2w(x, y, continent)
-        local _, ay = z2w(0.50, 0.50, 1429)
-        local _, by = z2w(0.60, 0.50, 1429)
-        return { mapID = (wy <= math.max(ay, by) and wy >= math.min(ay, by)) and 1433 or 1429 }
+        return { mapID = (wx <= math.max(a, b) and wx >= math.min(a, b)) and 1433 or 1429 }
     end
     t("danger: a zone far above the level is dangerous, the one you stand in never", A.DangerZone(1436) and not A.DangerZone(1429))
     t("danger: the walk to the near side is safe", A.SafeWay({ coords = { { x = 0.40, y = 0.50 } }, zone = 1429 }))
