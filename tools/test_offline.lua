@@ -1018,4 +1018,64 @@ do
     print("HBD world-coordinate parity + Ride to Thunder Bluff route OK")
 end
 
+-- 11) Legacy exploration label ("Explore" vs "Complete") + CriteriaTree.ID title fallback + live events
+do
+    local mapsPrev = _G.MAPS
+    _G.MAPS = dofile("tools/maps_forever.lua")
+    local exp = NS.Guide.ParseLine("C Lushwater Oasis|ACH|750;124158|M|46.7,38.9|Z|1413; The Barrens|N|Explore The Barrens (for Explore Kalimdor).|", 1)
+    assert(NS.Guide.IsExploreStep(exp), "Lushwater Oasis should be recognized as explore step")
+    assert(NS.Guide.StepActionLabel(exp) == "Explore", "expected action label Explore, got " .. tostring(NS.Guide.StepActionLabel(exp)))
+    local nonExp = NS.Guide.ParseLine("C Novice Hunter|ACH|61989|N|Reach level 25 on a Hunter.|", 1)
+    assert(not NS.Guide.IsExploreStep(nonExp) and NS.Guide.StepActionLabel(nonExp) == "Complete", "non-explore achievement keeps Complete label")
+    local alreadyTitle = NS.Guide.ParseLine("C Explore Elwynn Forest|ACH|776|Z|37; Elwynn Forest|N|Explore Elwynn Forest.|", 1)
+    assert(not NS.Guide.IsExploreStep(alreadyTitle), "title already starting with Explore should not duplicate")
+
+    -- Simulate CriteriaTree.ID mismatch: GetAchievementCriteriaInfoByID returns nil for 124158 while
+    -- indexed GetAchievementCriteriaInfo reports Lushwater Oasis completed.
+    local critDone = false
+    GetAchievementInfo = function(id) return id, "Explore The Barrens", 10, false end
+    GetAchievementCriteriaInfoByID = function() return nil end
+    GetAchievementNumCriteria = function(id) return id == 750 and 2 or 0 end
+    GetAchievementCriteriaInfo = function(id, idx)
+        if id == 750 and idx == 1 then return "Northwatch Hold", 0, false end
+        if id == 750 and idx == 2 then return "Lushwater Oasis", 0, critDone end
+    end
+    assert(not NS.Util.AchievementDone(exp.ach, exp.achCrit, exp.title), "unexplored Lushwater Oasis should stay open")
+    assert(not NS.Progress.CheckStep(exp), "CheckStep should stay open before exploration")
+    critDone = true
+    assert(NS.Util.AchievementDone(exp.ach, exp.achCrit, exp.title), "AchievementDone should match indexed criterion by title")
+    assert(NS.Progress.CheckStep(exp), "CheckStep should complete once indexed criterion is earned")
+    assert(not NS.Util.AchievementDone(750, nil, "Lushwater Oasis"), "whole-achievement check (crit=nil) must not complete from a single criterion")
+
+    critDone = false
+    NS.Progress.current = exp
+    NS.Progress.steps = { exp }
+    NS.Progress.order = { exp }
+    NS.Progress.nowText = nil
+    local oldEntry = NS.Progress.StepEntry(exp)
+    assert(oldEntry.text == "Explore Lushwater Oasis", "StepEntry text was " .. tostring(oldEntry.text))
+    -- Far & near arrow text for exploration steps
+    local HBD = LibStub("HereBeDragons-2.0")
+    local function setPlayer(m, px, py)
+        PLAYER.map, PLAYER.x, PLAYER.y = m, px, py
+        PLAYER.wx, PLAYER.wy, PLAYER.inst = HBD:GetWorldCoordinatesFromZone(px, py, m)
+    end
+    setPlayer(1413, 0.515, 0.303)
+    local farRec = NS.Router.Recommendation()
+    assert(farRec and farRec.text == "Go explore Lushwater Oasis", "expected far explore arrow text, got " .. tostring(farRec and farRec.text))
+    setPlayer(1413, 0.467, 0.389)
+    local nearRec = NS.Router.Recommendation()
+    assert(nearRec and nearRec.text == "Explore Lushwater Oasis", "expected near explore arrow text, got " .. tostring(nearRec and nearRec.text))
+    -- Live criteria completion triggers refresh handler cleanly
+    assert(NS.wowHandlers and NS.wowHandlers["CRITERIA_UPDATE"] and NS.wowHandlers["ACHIEVEMENT_EARNED"], "achievement refresh events not registered")
+    critDone = true
+    for _, fn in ipairs(NS.wowHandlers["CRITERIA_UPDATE"]) do fn("CRITERIA_UPDATE") end
+    assert(NS.Progress.CheckStep(exp), "CRITERIA_UPDATE did not see completed exploration criterion")
+
+    GetAchievementInfo, GetAchievementCriteriaInfoByID, GetAchievementNumCriteria, GetAchievementCriteriaInfo = nil, nil, nil, nil
+    _G.MAPS = mapsPrev
+    setPlayer(1429, 0.487, 0.42)
+    print("Legacy explore action label + criteria fallback OK")
+end
+
 print("ALL OFFLINE TESTS PASSED")

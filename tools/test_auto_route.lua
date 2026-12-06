@@ -1315,5 +1315,132 @@ do
     NS.QuestLevel, NS.QuestGroup, UnitLevel, C_QuestLog.GetQuestTagInfo, NS.db.profile.groupContent = qlvl, qgrp, was, realTag, prevGroup
 end
 
+-- Legacy Points at lvl 15: hide dungeons/raids/Valthalak unless Group content is checked, block high-level challenges
+-- (Razorfen Downs, Raids, Valthalak, Novice Hunter 25), and enforce DangerZone on high-level explore zones.
+do
+    local wasLvl, zLvl, prevGroup, prevCls = UnitLevel, NS.ZoneLevel, NS.db.profile.groupContent, NS.player.class
+    local prevMap1413, prevMap1447 = MAPS[1413], MAPS[1447]
+    MAPS[1413] = { "The Barrens", 12, 0, 0, 1000, 1000, 1, 3 }
+    MAPS[1447] = { "Azshara", 48, 0, 0, 1000, 1000, 1, 3 }
+    NS.ZoneLevel = { [1413] = 15, [1447] = 52 }
+    UnitLevel = function() return 15 end
+    NS.player.class = "HUNTER"
+    NS.db.profile.groupContent = false
+
+    G.Register({ id = "legacy:forever:novice-spelunker", name = "Novice Spelunker", type = "Legacy Points",
+        text = "C Wailing Caverns|ACH|62031;230763|M|47.7,35.0|Z|1413; The Barrens|N|Complete Wailing Caverns.|" })
+    G.Register({ id = "legacy:forever:master-spelunker", name = "Master Spelunker", type = "Legacy Points",
+        text = "C Razorfen Downs|ACH|62033;230780|M|50.9,92.9|Z|1413; The Barrens|N|Complete Razorfen Downs.|" })
+    G.Register({ id = "legacy:forever:raids", name = "Raids", type = "Legacy Points",
+        text = "C Onyxia|ACH|684;230798|M|52.9,77.7|Z|1445; Dustwallow Marsh|N|Defeat Onyxia.|" })
+    G.Register({ id = "legacy:forever:valthalak", name = "Lord Valthalak Laid to Rest", type = "Legacy Points",
+        text = "C Lord Valthalak Laid to Rest|ACH|62054|FIXED|M|34.9,38.3|Z|1454; Orgrimmar|N|Complete questline.|" })
+    G.Register({ id = "legacy:forever:classes", name = "Classes", type = "Legacy Points",
+        text = "C Novice Hunter|ACH|61989|C|Hunter|NOGEO|counter|N|Reach level 25 for the first time on a Hunter.|" })
+    G.Register({ id = "legacy:forever:explore-kalimdor", name = "Explorer: Kalimdor", type = "Legacy Points",
+        text = table.concat({
+            "C Lushwater Oasis|ACH|750;124158|M|46.7,38.9|Z|1413; The Barrens|N|Explore The Barrens.|",
+            "C Ravencrest Monument|ACH|852;127911|M|70.6,85.0|Z|1447; Azshara|N|Explore Azshara.|",
+        }, "\n") })
+
+    A.Invalidate()
+    local pool = A.Pool("Legacy Points")
+    local byKey = {} for _, lu in ipairs(pool) do byKey[lu.key] = lu end
+
+    -- Solo lvl 15 standing in Barrens sees Lushwater Oasis, NOT Wailing Caverns, Razorfen Downs, Onyxia, Valthalak, Hunter 25, or Azshara
+    local stOasis = byKey["a750/124158"]
+    local stWC = byKey["a62031/230763"]
+    local stRFD = byKey["a62033/230780"]
+    local stOny = byKey["a684/230798"]
+    local stVal = byKey["a62054/0"]
+    local stH25 = byKey["a61989/0"]
+    local stAzs = byKey["a852/127911"]
+    t("legacy solo: Lushwater Oasis in Barrens is offered and safe at lvl 15",
+        A.Offer(stOasis) and A.SafeUnit(stOasis) and type(A.UnitState(stOasis)) == "table")
+    t("legacy solo: Wailing Caverns hidden when Group content is unchecked", not A.Offer(stWC))
+    t("legacy solo: Razorfen Downs hidden and level-blocked (36 > 15)",
+        not A.Offer(stRFD) and A.UnitState(stRFD) == "blocked")
+    t("legacy solo: Onyxia raid hidden and level-blocked (60 > 15)",
+        not A.Offer(stOny) and A.UnitState(stOny) == "blocked")
+    t("legacy solo: Valthalak summary hidden and level-blocked (58 > 15)",
+        not A.Offer(stVal) and A.UnitState(stVal) == "blocked")
+    t("legacy lvl: Novice Hunter (lvl 25) blocked at lvl 15", A.UnitState(stH25) == "blocked")
+    t("legacy danger: Azshara (lvl 52) blocked by DangerZone at lvl 15", not A.SafeUnit(stAzs))
+
+    A.SetGroupContent(true)
+    t("legacy group: Wailing Caverns (lvl 10) becomes available at lvl 15, while Razorfen Downs stays level-blocked",
+        A.Offer(stWC) and type(A.UnitState(stWC)) == "table" and A.UnitState(stRFD) == "blocked")
+
+    UnitLevel = function() return 25 end
+    t("legacy lvl: Novice Hunter unblocked at lvl 25", type(A.UnitState(stH25)) == "table")
+
+    A.SetGroupContent(false)
+    NS.ZoneLevel, UnitLevel, NS.db.profile.groupContent, NS.player.class = zLvl, wasLvl, prevGroup, prevCls
+    MAPS[1413], MAPS[1447] = prevMap1413, prevMap1447
+    A.Invalidate()
+end
+
+-- Classic/Forever string group tag, numeric GetQuestTagInfo, dungeon-interior quest gating (e.g. Deviate Hides),
+-- live log level override, and PLAYER_TARGET_CHANGED live red-elite observation
+do
+    local realTag, realCQLTag = GetQuestTagInfo, C_QuestLog.GetQuestTagInfo
+    local realGetInfo, realGetLogTitle, realNumLog = C_QuestLog.GetInfo, GetQuestLogTitle, GetNumQuestLogEntries
+    local realCls, realLvl, realExists, realDead, realPlayer, realAttack, realName =
+        UnitClassification, UnitLevel, UnitExists, UnitIsDead, UnitIsPlayer, UnitCanAttack, UnitName
+    local prevQl = NS.QuestLevel
+    NS.QuestLevel = NS.QuestLevel or {}
+    local prevGroup = NS.db.profile.groupContent
+    NS.db.profile.groupContent = false
+
+    -- 1) Quests with objectives inside a dungeon guide (like 201 after "D Enter ...") are hidden from Quests while Group content is off
+    t("dungeon interior: 201 inside t:dungeon is hidden from Quests when Group content is off",
+        not A.Offer({ q = 201, cat = "Quests" }) and A.IsGroupQuest(201))
+
+    -- 2) Numeric GetQuestTagInfo + Classic string group tag on GetQuestLogTitle + live level override
+    C_QuestLog.GetQuestTagInfo = function(id) return id == 9701 and 1 or nil end
+    t("live group: numeric GetQuestTagInfo(1) hides group quest", not A.Offer({ q = 9701, cat = "Quests" }))
+    C_QuestLog.GetQuestTagInfo = nil
+    C_QuestLog.GetInfo = nil
+    LOG[9702] = "log"
+    GetNumQuestLogEntries = function() return 1 end
+    GetQuestLogTitle = function(i) return i == 1 and "Elite Hunt", 15, "Elite", false, false, false, 0, 9702 end
+    t("live group: GetQuestLogTitle string 'Elite' hides quest when Group content is off",
+        not A.Offer({ q = 9702, cat = "Quests" }))
+    LOG[9703] = "log"
+    NS.QuestLevel[9703] = 10014
+    UnitLevel = function() return 15 end
+    GetQuestLogTitle = function(i) return i == 1 and "Scaled Boss", 21, 0, false, false, false, 0, 9703 end
+    t("live level: in-log level 21 overrides stale static level 14 at player 15",
+        not A.Offer({ q = 9703, cat = "Quests" }))
+    LOG[9702], LOG[9703] = nil, nil
+
+    -- 3) Targeting a red elite matching the current step records observedElite/observedRed and skips the unit
+    local redUnit = { key = "q9704", cat = "Quests", q = 9704, steps = {
+        { action = "K", title = "Kill Krom'zar", target = "Warlord Krom'zar", qid = { 9704 }, guide = "auto:quests", index = 1 }
+    } }
+    NS.QuestLevel[9704] = 10015
+    NS.Progress.guide = { id = "auto:quests", auto = "Quests" }
+    A.current = redUnit
+    NS.Progress.current = redUnit.steps[1]
+    UnitExists = function() return true end
+    UnitIsDead = function() return false end
+    UnitIsPlayer = function() return false end
+    UnitCanAttack = function() return true end
+    UnitClassification = function() return "elite" end
+    UnitLevel = function() return 20 end
+    UnitName = function() return "Warlord Krom'zar" end
+    t("target safeguard: quest 9704 initially offered before targeting red elite", A.Offer(redUnit))
+    for _, fn in ipairs(NS.wowHandlers and NS.wowHandlers.PLAYER_TARGET_CHANGED or {}) do fn("PLAYER_TARGET_CHANGED") end
+    t("target safeguard: targeting red elite Warlord Krom'zar blocks quest 9704 for session", not A.Offer(redUnit))
+
+    GetQuestTagInfo, C_QuestLog.GetQuestTagInfo = realTag, realCQLTag
+    C_QuestLog.GetInfo, GetQuestLogTitle, GetNumQuestLogEntries = realGetInfo, realGetLogTitle, realNumLog
+    UnitClassification, UnitLevel, UnitExists, UnitIsDead, UnitIsPlayer, UnitCanAttack, UnitName =
+        realCls, realLvl, realExists, realDead, realPlayer, realAttack, realName
+    NS.QuestLevel, NS.db.profile.groupContent = prevQl, prevGroup
+    A.current, NS.Progress.current, NS.Progress.guide = nil, nil, nil
+    A.Invalidate()
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

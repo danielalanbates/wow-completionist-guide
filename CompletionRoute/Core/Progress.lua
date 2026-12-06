@@ -682,7 +682,7 @@ function P.CheckStep(step)
     end
     -- achievement steps (tools/gen_completion_guides.py): done when the client says the achievement,
     -- or the named criteria-tree node, is earned.  Clients without achievements answer nil -> manual.
-    if step.ach and U.AchievementDone(step.ach, step.achCrit) then return true end
+    if step.ach and U.AchievementDone(step.ach, step.achCrit, step.title) then return true end
     -- generic: quest already complete => step obsolete
     if step.qid and (a ~= "A" and a ~= "a") and anyQuestDone(step.qid, U.IsQuestComplete) then return true end
     -- Items (2026-11-12): any step but an accept or a turn-in that carries L counts is done when the bags hold them
@@ -718,7 +718,7 @@ local function stateDone(step, questsOnly)
     if questsOnly then return false end
     if step.skill and P.SkillMet(step.skill) then return true end
     if step.recipe and NS.Professions and NS.Professions.KnowsSpell(step.recipe) then return true end
-    if step.ach and U.AchievementDone(step.ach, step.achCrit) then return true end
+    if step.ach and U.AchievementDone(step.ach, step.achCrit, step.title) then return true end
     return false
 end
 P.StateDone = stateDone
@@ -1505,7 +1505,9 @@ function P.StepEntry(step, q, o)
         e.note = step.note
         return e
     end
-    if COUNTED[a] then
+    if G.IsExploreStep(step) then
+        e.text = G.StepActionLabel(step) .. " " .. G.StepTitle(step)
+    elseif COUNTED[a] then
         o = o or (q and P.StepObjective(q, step))
         if o then e.text, e.name = P.ObjectiveText(o) end
         counted = e.text ~= nil
@@ -1515,7 +1517,7 @@ function P.StepEntry(step, q, o)
     elseif TURNING_IN[a] then e.text = "Turn in " .. questName(q, step)
     elseif ACCEPTING[a] then e.text = "Accept " .. questName(q, step)
     elseif step.homeInn then e.text = step.title
-    else e.text = (G.ACTION_LABEL[a] or a) .. " " .. G.StepTitle(step) end
+    else e.text = G.StepActionLabel(step) .. " " .. G.StepTitle(step) end
     -- an objective with its live count says it all, and every line stays alike (the wiki's remarks are a click away);
     -- the step on screen also shows the game's own instructions, which may name a second half ("smash them at a forge")
     if not counted then e.note = extraNote(step, e.text)
@@ -1641,7 +1643,7 @@ function P.Upcoming(n) local out = {} for i = 1, math.min(n or 6, P.order and #P
 -- ---------------------------------------------------------------------------
 local function refreshSoon() NS:Throttle("progress", 0.3, function() P.Refresh() end) end
 for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "UNIT_QUEST_LOG_CHANGED", "BAG_UPDATE_DELAYED",
-    "ZONE_CHANGED", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED_INDOORS", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD", "PLAYER_CONTROL_GAINED", "MERCHANT_SHOW", "PLAYER_REGEN_ENABLED" }) do
+    "ZONE_CHANGED", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED_INDOORS", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD", "PLAYER_CONTROL_GAINED", "MERCHANT_SHOW", "PLAYER_REGEN_ENABLED", "ACHIEVEMENT_EARNED", "CRITERIA_UPDATE", "CRITERIA_COMPLETE" }) do
     NS:RegisterEvent(e, refreshSoon)
 end
 -- a two-step quest waiting for its item's name (P.Part)

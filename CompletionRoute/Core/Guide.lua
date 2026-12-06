@@ -21,6 +21,19 @@ G.ACTIONS = ACTIONS
 G.ACTION_LABEL = { A="Accept", a="Accept", C="Complete", T="Turn in", t="Turn in", K="Kill", R="Run to", H="Hearth to", h="Set hearth",
     F="Fly to", f="Get flight path", N="Note", B="Buy", b="Boat/Zeppelin", U="Use", L="Level", l="Loot", r="Repair/Sell", D="Dungeon",
     J="Portal/Jump", M="Make", ["!"]="Daily", ["$"]="Treasure", ["="]="Train", G="Farm" }
+
+-- Exploration achievement criteria steps (e.g. Legacy's "C Lushwater Oasis|ACH|750;...|N|Explore The Barrens ...|")
+-- read "Explore Lushwater Oasis" instead of "Complete Lushwater Oasis".
+function G.IsExploreStep(step)
+    return step ~= nil and step.action == "C" and step.ach ~= nil
+        and type(step.note) == "string" and step.note:find("^Explore ") ~= nil
+        and not (type(step.title) == "string" and step.title:find("^Explore "))
+end
+
+function G.StepActionLabel(step)
+    if G.IsExploreStep(step) then return "Explore" end
+    return (step and (G.ACTION_LABEL[step.action] or step.action)) or ""
+end
 G.ACTION_ICON = { A="Interface\\GossipFrame\\AvailableQuestIcon", a="Interface\\GossipFrame\\AvailableQuestIcon",
     C="Interface\\Icons\\Ability_DualWield", T="Interface\\GossipFrame\\ActiveQuestIcon", t="Interface\\GossipFrame\\ActiveQuestIcon",
     K="Interface\\Icons\\Ability_Creature_Cursed_02", R="Interface\\Icons\\Ability_Tracking", H="Interface\\Icons\\INV_Misc_Rune_01",

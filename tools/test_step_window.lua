@@ -501,5 +501,14 @@ do
     check(not GF.listMode and f:GetHeight() == bare and GF.card.title.text == bareTitle, "back to the single card")
 end
 
+-- Exploration achievement criterion steps read "Explore <Place>" instead of "Complete <Place>"
+do
+    G.Register({ id = "w:explore", name = "Legacy Points", type = "Legacy", text = "C Lushwater Oasis|ACH|750;124158|M|46.7,38.9|Z|1413; The Barrens|N|Explore The Barrens (for Explore Kalimdor).|" })
+    P.Load("w:explore") P.Reset()
+    GF.Update()
+    check(GF.card.title.text:find("Explore", 1, true) and not GF.card.title.text:find("Complete", 1, true),
+        "exploration achievement step shows Explore label: " .. tostring(GF.card.title.text))
+end
+
 print(("%s: %d checks, %d failed. Pixel overlap cannot be verified offline."):format(fails == 0 and "STEP WINDOW TESTS PASSED" or "STEP WINDOW TESTS FAILED", checks, fails))
 os.exit(fails == 0 and 0 or 1)
