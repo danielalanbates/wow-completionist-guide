@@ -240,7 +240,10 @@ function A.Update()
     elseif rec.locSource == "learned" then tag = "  |cff7ddf8f(learned spot)|r"
     elseif rec.locSource == "zone" then tag = "  |cffff9900(zone only)|r"
     elseif rec.locSource == "borrowed" then tag = "  |cffff9900(next known step)|r" end
-    sub:SetText(U.FmtDist(dist) .. tag)
+    local distText = U.FmtDist(dist)
+    if rec.kill then distText = "In hunt area (" .. distText .. ")"
+    elseif rec.area then distText = "In objective area (" .. distText .. ")" end
+    sub:SetText(distText .. tag)
     lastMode = rec.mode
 end
 

@@ -1232,5 +1232,36 @@ do
     P.current = prevCur
 end
 
+-- large kill / objective areas (The Disruption Ends): inside a 240+ yd camp, show crossbones/hunt-area instead of "Go to" one dot
+do
+    local home = { PLAYER.map, PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy, PLAYER.inst }
+    local realObjs = C_QuestLog.GetQuestObjectives
+    C_QuestLog.GetQuestObjectives = function() return { { type = "monster", text = "Razormane Geomancer slain: 3/8", finished = false } } end
+    LOG[872] = "log"
+    -- Elwynn stub: 4000 yd wide, 3000 yd tall -> x delta 0.045 = 180 yd from (0.50, 0.50); sibling obj at (0.54, 0.54) -> ~200 yd spread
+    local qo1 = steps({ "C The Disruption Ends|QID|872|QO|1|T|Razormane Geomancer|M|50.0,50.0|Z|1429; Elwynn Forest|N|Razormane Geomancer slain (8)|" })[1]
+    local qo2 = steps({ "C The Disruption Ends|QID|872|QO|2|T|Razormane Defender|M|54.0,54.0|Z|1429; Elwynn Forest|N|Razormane Defender slain (8)|" })[1]
+    local prevSteps, prevCur, prevNow = P.steps, P.current, P.nowText
+    P.steps = { qo1, qo2 }
+    P.current, P.nowText = qo1, "Razormane Geomancer slain: 3/8"
+    PLAYER.map, PLAYER.x, PLAYER.y = 1429, 0.455, 0.50   -- 180 yd from qo1 (> NEAR_YARDS 100, inside KILL_NEAR_YARDS 240+spread)
+    PLAYER.wx, PLAYER.wy, PLAYER.inst = z2w(PLAYER.x, PLAYER.y, 1429)
+    NS.Router.Invalidate()
+    local rIn = NS.Router.Recommendation()
+    t("hunt area: 180 yd inside mob camp shows crossbones and hunt-area mode, not Go-to arrow",
+        rIn and rIn.near == true and rIn.kill == true and rIn.area == true and rIn.text == "Razormane Geomancer slain: 3/8",
+        rIn and (tostring(rIn.near) .. " " .. tostring(rIn.kill) .. " " .. tostring(rIn.text)))
+    PLAYER.x = 0.30   -- 800 yd away -> outside hunt area
+    PLAYER.wx, PLAYER.wy, PLAYER.inst = z2w(PLAYER.x, PLAYER.y, 1429)
+    NS.Router.Invalidate()
+    local rFar = NS.Router.Recommendation()
+    t("hunt area: outside camp shows directional Go-to arrow", rFar and not rFar.near and not rFar.kill and rFar.text:find("^Go to ") ~= nil,
+        rFar and rFar.text)
+    P.steps, P.current, P.nowText = prevSteps, prevCur, prevNow
+    LOG[872] = nil
+    C_QuestLog.GetQuestObjectives = realObjs
+    PLAYER.map, PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy, PLAYER.inst = home[1], home[2], home[3], home[4], home[5], home[6]
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
