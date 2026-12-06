@@ -203,6 +203,20 @@ for id, r in pairs(data.npc) do if r[nk.rank] == 2 or r[nk.rank] == 4 then w("ra
 for id, r in pairs(data.object) do spawns("g", id, r[ok_.spawns]) end
 
 local function list(t) return type(t) == "table" and t or {} end
+local function isEliteNpc(id)
+    local n = id and data.npc[id]
+    local rk = n and tonumber(n[nk.rank]) or 0
+    return rk == 1 or rk == 2 or rk == 3
+end
+local function allEliteNpcs(ids)
+    if type(ids) ~= "table" or #ids == 0 then return false end
+    for _, nid in ipairs(ids) do if not isEliteNpc(nid) then return false end end
+    return true
+end
+local function itemFromElites(item)
+    local it = item and data.item[item]
+    return it and allEliteNpcs(list(it[ik.npcDrops]))
+end
 local function drops(q, role, idx, item)
     local it = data.item[item]
     if not it then return end
@@ -254,6 +268,24 @@ for q, r in pairs(data.quest) do
     -- repeatable / daily / weekly / monthly quests (specialFlags bit 0 or questFlags DAILY/WEEKLY/MONTHLY)
     local qf, sf = tonumber(r[qk.questFlags]) or 0, tonumber(r[qk.specialFlags]) or 0
     if (sf & 1) ~= 0 or (qf & (4096 | 32768 | 65536)) ~= 0 then w("repeat", q) end
+    -- group / elite quests: Raid flag (64), or objective/source/starter NPCs whose rank is Elite (1), Rare Elite (2) or Boss (3)
+    local isGroup = (qf & 64) ~= 0
+    if not isGroup then
+        for _, x in ipairs(list(ob[1])) do if type(x) == "table" and isEliteNpc(x[1]) then isGroup = true break end end
+    end
+    if not isGroup then
+        for _, x in ipairs(list(ob[3])) do if type(x) == "table" and itemFromElites(x[1]) then isGroup = true break end end
+    end
+    if not isGroup then
+        for _, x in ipairs(list(ob[5])) do if type(x) == "table" and allEliteNpcs(list(x[1])) then isGroup = true break end end
+    end
+    if not isGroup then
+        for _, i in ipairs(list(r[qk.requiredSourceItems])) do if itemFromElites(i) then isGroup = true break end end
+    end
+    if not isGroup then
+        for _, i in ipairs(list(s[3])) do if itemFromElites(i) then isGroup = true break end end
+    end
+    if isGroup then w("group", q) end
     -- two-step quests (owner, 2026-12-03: "get an item, then do something with it"): items needed but not objectives.
     -- part <quest> <item>; psrc <quest> <item> <c|g> <entry> = where that item comes from
     for _, i in ipairs(list(r[qk.requiredSourceItems])) do
