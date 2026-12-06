@@ -132,6 +132,23 @@ def repeat_block(table):
     return "NS.QuestRepeat = {\n" + "".join(f"[{q}]=true,\n" for q in sorted(table)) + "}\n"
 
 
+def group_quests(rows_dir, flavor):
+    """Quest IDs tagged as Raid or targeting Elite/Boss NPCs in QuestieDB."""
+    out = set()
+    community = FLAVORS[flavor][0]
+    path = community and (rows_dir / f"q_{community}.tsv")
+    if path and path.exists():
+        with open(path, encoding="utf-8") as f:
+            for ln in f:
+                if ln.startswith("group\t"):
+                    out.add(int(ln.rstrip("\n").split("\t")[1]))
+    return out
+
+
+def group_block(table):
+    return "NS.QuestGroup = {\n" + "".join(f"[{q}]=true,\n" for q in sorted(table)) + "}\n"
+
+
 def collect(rows_dir, flavor):
     community, collection = FLAVORS[flavor]
     out = {}
@@ -144,7 +161,7 @@ def collect(rows_dir, flavor):
     return out
 
 
-def write(path, flavor, req, lvl, events, closed=(), rare=(), repeat=()):
+def write(path, flavor, req, lvl, events, closed=(), rare=(), repeat=(), group=()):
     day = datetime.date.today().isoformat()
     body = "".join(f'[{q}]="{s}:{v}:{sp}",\n' for q, (s, v, sp) in sorted(req.items()))
     path.write_text(
@@ -155,7 +172,7 @@ def write(path, flavor, req, lvl, events, closed=(), rare=(), repeat=()):
         "local _, NS = ...\nNS.QuestReq = {\n" + body + "}\nNS.QuestLevel = {\n"
         + "".join(f"[{q}]={v},\n" for q, v in sorted(lvl.items())) + "}\nNS.QuestEvent = {\n"
         + "".join(f"[{q}]=true,\n" for q in sorted(events)) + "}\n" + gone_block(dict(closed)) + rare_block(dict(rare))
-        + repeat_block(repeat),
+        + repeat_block(repeat) + group_block(group),
         encoding="utf-8")
 
 
@@ -165,6 +182,7 @@ def main():
     ap.add_argument("--out", type=Path, default=ROOT / "CompletionRoute" / "Data")
     ap.add_argument("--gone-only", action="store_true", help="only replace the NS.QuestGone table of files already built")
     ap.add_argument("--repeat-only", action="store_true", help="only update NS.QuestRepeat in files already built")
+    ap.add_argument("--group-only", action="store_true", help="only update NS.QuestGroup in files already built")
     a = ap.parse_args()
     build(a)
     # zone levels come from the tables just written (tools/gen_zone_levels.py appends NS.ZoneLevel)
@@ -177,6 +195,18 @@ def main():
 def build(a):
     import re
     for flavor in FLAVORS:
+        if a.group_only:
+            path = a.out / f"QuestReq_{flavor}.lua"
+            community = FLAVORS[flavor][0]
+            if path.exists() and community and (a.rows_dir / f"q_{community}.tsv").exists():
+                text = re.sub(r"NS\.QuestGroup = \{.*?\n\}\n", "", path.read_text(encoding="utf-8"), flags=re.S)
+                zone = re.search(r"NS\.ZoneLevel = \{.*?\n\}\n", text, flags=re.S)
+                if zone:
+                    text = text[:zone.start()] + text[zone.end():]
+                grp = group_quests(a.rows_dir, flavor)
+                path.write_text(text + group_block(grp) + (zone.group(0) if zone else ""), encoding="utf-8")
+                print(f"{flavor}: {len(grp)} elite/group quests")
+            continue
         if a.repeat_only:
             path = a.out / f"QuestReq_{flavor}.lua"
             community = FLAVORS[flavor][0]
@@ -203,7 +233,7 @@ def build(a):
         req = collect(a.rows_dir, flavor)
         lvl, events = levels(a.rows_dir, flavor)
         write(a.out / f"QuestReq_{flavor}.lua", flavor, req, lvl, events, gone(a.rows_dir, flavor), rare_starts(a.rows_dir, flavor),
-              repeat_quests(a.rows_dir, flavor))
+              repeat_quests(a.rows_dir, flavor), group_quests(a.rows_dir, flavor))
         eng = sum(1 for s, _, sp in req.values() if sp)
         print(f"{flavor}: {len(req)} quests need a trade ({eng} need a specialization); {len(lvl)} levels, {len(events)} event quests")
 

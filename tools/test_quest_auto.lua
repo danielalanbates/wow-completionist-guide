@@ -1169,6 +1169,21 @@ do
     dialog(9504, "DB Repeat", { completable = true })
     t("repeat: QUEST_PROGRESS refuses NS.QuestRepeat turn-in", none(fire("QUEST_PROGRESS")))
 
+    -- 3) Group quests skipped in dialogue unless Group content is toggled on
+    local prevAuto = NS.Auto
+    local grpOn = false
+    NS.Auto = {
+        Offer = function() return true end,
+        GroupContentOn = function() return grpOn end,
+        IsGroupQuest = function(id) return id == 9507 end,
+    }
+    dialog(9507, "Elite Bounty")
+    t("group: QUEST_DETAIL refuses group/elite quest while groupContent is off", none(fire("QUEST_DETAIL")))
+    grpOn = true
+    dialog(9507, "Elite Bounty")
+    t("group: QUEST_DETAIL accepts once groupContent is ticked", one(fire("QUEST_DETAIL"), "AcceptQuest 9507"))
+    NS.Auto = prevAuto
+
     NS.Account.SetScope("char")
     NS.db.global.chars["Alt-Other"] = nil
     NS.QuestRepeat = nil

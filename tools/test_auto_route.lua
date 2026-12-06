@@ -1263,5 +1263,57 @@ do
     PLAYER.map, PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy, PLAYER.inst = home[1], home[2], home[3], home[4], home[5], home[6]
 end
 
+-- Yellow-only quest level gating (waits past red +5 and orange +3/+4 until yellow <= player+2) and Group content toggle
+do
+    local qlvl, qgrp, prevGroup = NS.QuestLevel, NS.QuestGroup, NS.db.profile.groupContent
+    local was = UnitLevel
+    local realTag = C_QuestLog.GetQuestTagInfo
+    local function q(id) return { q = id, cat = "Quests" } end
+    UnitLevel = function() return 12 end
+    NS.QuestLevel = { [9601] = 1000 + 17, [9602] = 1000 + 15, [9603] = 1000 + 14, [9604] = 1000 + 12, [9605] = 1000 + 12 }
+    NS.QuestGroup = { [9604] = true }
+    NS.db.profile.groupContent = false
+    C_QuestLog.GetQuestTagInfo = function(id) return id == 9605 and { tagID = 1 } or nil end
+    t("yellow gate: red (+5) quest is held back", not A.Offer(q(9601)))
+    t("yellow gate: orange (+3) quest waits until yellow", not A.Offer(q(9602)))
+    t("yellow gate: yellow (+2) quest is offered", A.Offer(q(9603)))
+    t("group content: off by default hides NS.QuestGroup elite quest", not A.Offer(q(9604)))
+    t("group content: off by default hides live QuestTag group quest", not A.Offer(q(9605)))
+    LOG[9604] = "complete"
+    t("group content: already-finished group quest can still be turned in", A.Offer(q(9604)))
+    LOG[9604] = nil
+    A.SetGroupContent(true)
+    t("group content: clicking checkbox includes elite and live group quests", A.GroupContentOn() and A.Offer(q(9604)) and A.Offer(q(9605)))
+    -- Non-Quests categories (e.g. Dungeons) are unaffected when groupContent is off
+    A.SetGroupContent(false)
+    t("group content: Dungeons category still offers its quests when unticked", A.Offer({ q = 9604, cat = "Dungeons" }))
+    -- Items category also skips instance maps and dungeon/group/too-high quest reward items unless Group content is ticked
+    local origData = NS.ATTItemsData
+    local prevMap221 = MAPS[221]
+    MAPS[221] = { "Blackfathom Deeps", 48, 0, 0, 1000, 1000, 1440, 4 }
+    NS.ATTItemsData = table.concat({
+        "9201,i,9201,0,221,50.0,50.0,c,100",    -- instance map item
+        "9202,i,9202,0,1429,50.0,50.0,q,201",   -- dungeon guide quest item (t:dungeon has qid 201)
+        "9203,i,9203,0,1429,50.0,50.0,q,9604",  -- NS.QuestGroup quest item
+        "9204,i,9204,0,1429,50.0,50.0,q,9601",  -- red quest reward item (lvl 17 vs player 12)
+        "9205,i,9205,0,1429,50.0,50.0,o,0",     -- normal outdoor world item
+    }, "\n")
+    A.Invalidate()
+    local items = A.ItemUnits()
+    local byId = {} for _, iu in ipairs(items) do byId[iu.item] = iu end
+    t("items group: skips instance-map item when unticked", not A.Offer(byId[9201]))
+    t("items group: skips dungeon-quest reward item when unticked", not A.Offer(byId[9202]))
+    t("items group: skips QuestGroup elite-quest item when unticked", not A.Offer(byId[9203]))
+    t("items group: skips red/orange quest reward item", not A.Offer(byId[9204]))
+    t("items group: keeps outdoor non-group item", A.Offer(byId[9205]))
+    A.SetGroupContent(true)
+    t("items group: ticking Group content includes instance and dungeon/elite items",
+        A.Offer(byId[9201]) and A.Offer(byId[9202]) and A.Offer(byId[9203]))
+    A.SetGroupContent(false)
+    NS.ATTItemsData, MAPS[221] = origData, prevMap221
+    A.Invalidate()
+    NS.QuestLevel, NS.QuestGroup, UnitLevel, C_QuestLog.GetQuestTagInfo, NS.db.profile.groupContent = qlvl, qgrp, was, realTag, prevGroup
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
