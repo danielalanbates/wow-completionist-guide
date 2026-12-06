@@ -110,6 +110,35 @@ function B.StepNames(step)
     return out
 end
 
+-- Proper-cased target names the step (and active batched kill objectives) sees, in priority order for /targetexact.
+function B.TargetNames(step)
+    local out, seen = {}, {}
+    local function add(name)
+        name = cleanName(name)
+        if not name then return end
+        local low = name:lower()
+        if not seen[low] then seen[low] = true out[#out + 1] = name end
+    end
+    if step then eachStepName(step, add) end
+    local q = step and step.qid and step.qid[1]
+    if q and NS.Progress and NS.Progress.StepObjective then
+        local obj = NS.Progress.StepObjective(q, step)
+        local txt = obj and obj.text
+        if txt then
+            local mob = txt:match("^(.-)%s+slain") or txt:match("^Kill%s+([^:%(]+)")
+            if mob then add(mob) end
+        end
+    end
+    if step and step.note then
+        local mob = step.note:match("^([^%.%(\n]-)%s+slain")
+        if mob then add(mob) end
+    end
+    for _, e in ipairs((NS.Progress and NS.Progress.together) or {}) do
+        if e.name then add(e.name) end
+    end
+    return out
+end
+
 -- ---------------------------------------------------------------------------
 -- Nameplate markers
 -- ---------------------------------------------------------------------------
