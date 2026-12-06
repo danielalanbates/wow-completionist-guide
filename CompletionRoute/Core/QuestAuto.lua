@@ -282,6 +282,10 @@ function QA.CanAccept(q, offer, w)
     if (tonumber(offer.money) or 0) > 0 then return false, "costs gold" end
     if offer.repeatable or isQuestRepeatable(q) then return false, "repeatable" end
     if (offer.daily or offer.weekly) and not e.daily then return false, "repeatable" end
+    if not (NS.Auto and NS.Auto.GroupContentOn and NS.Auto.GroupContentOn())
+        and (offer.group or (NS.Auto and NS.Auto.IsGroupQuest and NS.Auto.IsGroupQuest(q))) then
+        return false, "group quest"
+    end
     local n, cap = QA.QuestLog()
     if cap and n >= cap then return false, "log full" end
     return true
@@ -591,6 +595,7 @@ function QA.OnDetail(evt, startItem)
     local offer = { daily = safe(api("QuestIsDaily")) and true or seenOffer.daily,
                     weekly = safe(api("QuestIsWeekly")) and true or false,
                     repeatable = (safe(api("QuestIsRepeatable")) or isQuestRepeatable(q) or seenOffer.repeatable) and true or false,
+                    group = (tonumber(safe(api("GetSuggestedGroupNum"))) or 0) > 1,
                     money = tonumber(safe(api("GetQuestMoneyToGet"))) or 0 }
     local ok, why = QA.CanAccept(q, offer, w)
     if not ok then

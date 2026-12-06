@@ -62,6 +62,7 @@ NS.defaults = {
         townTrips = false,      -- Core/AutoRoute.lua A.Plan: go back to town while quests are open out here
         autoAbandonGrey = false, -- Core/QuestAuto.lua: with xpOnly, abandon unstarted grey quests (cannot be undone)
         xpOnly = true,          -- Core/AutoRoute.lua: the Quests route offers only quests that still give experience
+        groupContent = false,   -- Core/AutoRoute.lua: include elite and group quests in the Quests route (off for solo)
         contribute = false,     -- Core/Contribute.lua: note where steps are done (the box on the guide window)
         textSize = 2,           -- points added to the addon's small text (Core/Util.lua U.Font); half of it to the rest
         -- Core/QuestAuto.lua: accept / turn in only the quests of the guide's live window; autoChooseReward takes the

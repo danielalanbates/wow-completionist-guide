@@ -359,6 +359,21 @@ reward:SetScript("OnEnter", function(self)
 end)
 reward:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
+-- Group quests / elite mobs: off by default for solo leveling
+local groupContent = CreateFrame("CheckButton", "CompletionRouteGuideMenuGroupContent", f, "UICheckButtonTemplate")
+groupContent:SetSize(24, 24); groupContent:SetPoint("TOPLEFT", 14, -225 - TOTAL_H)
+local groupContentLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+groupContentLabel:SetPoint("LEFT", groupContent, "RIGHT", 2, 0); groupContentLabel:SetText("Group content")
+groupContent:SetScript("OnClick", function(self) if NS.Auto and NS.Auto.SetGroupContent then NS.Auto.SetGroupContent(self:GetChecked() and true or false) end M.Refresh() end)
+groupContent:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Group content")
+    GameTooltip:AddLine("Includes elite, group, and dungeon quest or instance items in Quests, Items, and auto quest dialogue. Leave unticked for solo leveling.", 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+groupContent:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
 function M.UpdateLevelControls()
     if not NS.db then return end
     local v = M.ViewLevel()
@@ -378,9 +393,10 @@ function M.UpdateLevelControls()
     reward:SetChecked((NS.db.profile.autoChooseReward) and true or false)
     boe:SetChecked((NS.AutoEquip and NS.AutoEquip.BoE()) and true or false)
     drop:SetChecked(NS.db.profile.autoAbandonGrey and true or false)
+    groupContent:SetChecked((NS.Auto and NS.Auto.GroupContentOn and NS.Auto.GroupContentOn()) and true or false)
     if M.scroll then      -- the default list has one more row of tick boxes than the Advanced one
         M.scroll:ClearAllPoints()
-        M.scroll:SetPoint("TOPLEFT", 12, (prefs.advanced and -162 or -230) - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
+        M.scroll:SetPoint("TOPLEFT", 12, (prefs.advanced and -162 or -253) - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
     end
     if xpOnly.SetShown then
         steps:SetShown(not prefs.advanced); stepsLabel:SetShown(not prefs.advanced)
@@ -389,6 +405,9 @@ function M.UpdateLevelControls()
         mark:SetShown(not prefs.advanced); markLabel:SetShown(not prefs.advanced)
         equip:SetShown(not prefs.advanced); equipLabel:SetShown(not prefs.advanced)
         reward:SetShown(not prefs.advanced); rewardLabel:SetShown(not prefs.advanced)
+        boe:SetShown(not prefs.advanced); boeLabel:SetShown(not prefs.advanced)
+        drop:SetShown(not prefs.advanced); dropLabel:SetShown(not prefs.advanced)
+        groupContent:SetShown(not prefs.advanced); groupContentLabel:SetShown(not prefs.advanced)
     end
     onlyLevel:SetChecked(prefs.onlyLevel and true or false)
     groupLevel:SetChecked(prefs.groupByLevel and true or false)
