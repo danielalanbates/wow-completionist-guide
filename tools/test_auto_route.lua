@@ -1433,6 +1433,19 @@ do
     for _, fn in ipairs(NS.wowHandlers and NS.wowHandlers.PLAYER_TARGET_CHANGED or {}) do fn("PLAYER_TARGET_CHANGED") end
     t("target safeguard: targeting red elite Warlord Krom'zar blocks quest 9704 for session", not A.Offer(redUnit))
 
+    -- 4) Achievements pool on an instance map checks isInstanceMap cleanly (no global nil lookup)
+    local prev221 = MAPS[221]
+    MAPS[221] = { "Blackfathom Deeps", 48, 0, 0, 1000, 1000, 1440, 4 }
+    G.Register({ id = "ach:test:inst", name = "Test Inst Ach", type = "Achievements",
+        text = "C Defeat Aku'mai|ACH|9901;1|M|50.0,50.0|Z|221; Blackfathom Deeps|N|Inside instance.|" })
+    A.Invalidate()
+    local apool = A.Pool("Achievements")
+    local instAch
+    for _, au in ipairs(apool) do if au.key == "a9901/1" then instAch = au break end end
+    t("achievements: instance-map achievement marked groupContent and skipped while unticked",
+        instAch and instAch.groupContent == true and not A.Offer(instAch))
+    MAPS[221] = prev221
+
     GetQuestTagInfo, C_QuestLog.GetQuestTagInfo = realTag, realCQLTag
     C_QuestLog.GetInfo, GetQuestLogTitle, GetNumQuestLogEntries = realGetInfo, realGetLogTitle, realNumLog
     UnitClassification, UnitLevel, UnitExists, UnitIsDead, UnitIsPlayer, UnitCanAttack, UnitName =
