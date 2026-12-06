@@ -510,5 +510,23 @@ do
         "exploration achievement step shows Explore label: " .. tostring(GF.card.title.text))
 end
 
+-- Auto category routes omit "step N of M" from the header and wire Next arrow to NS.Auto.IgnoreCurrent
+do
+    local ignoredCalls = 0
+    local prevAuto = NS.Auto
+    NS.Auto = {
+        IgnoreCurrent = function() ignoredCalls = ignoredCalls + 1 return true end,
+        HasIgnoredUndo = function() return false end,
+    }
+    G.Register({ id = "auto:test", name = "Quests", type = "Quests", auto = "Quests",
+        text = "A Nearest Quest|QID|8881|M|50,50|Z|1429; Elwynn Forest|\nC Nearest Quest|QID|8881|M|50,50|Z|1429; Elwynn Forest|" })
+    P.Load("auto:test") P.Reset()
+    GF.Update()
+    check(GF.stepText.text == "", "auto category hides 'step N of M' info: " .. tostring(GF.stepText.text))
+    GF.forward:GetScript("OnClick")(GF.forward)
+    check(ignoredCalls == 1, "Next arrow on auto category calls NS.Auto.IgnoreCurrent")
+    NS.Auto = prevAuto
+end
+
 print(("%s: %d checks, %d failed. Pixel overlap cannot be verified offline."):format(fails == 0 and "STEP WINDOW TESTS PASSED" or "STEP WINDOW TESTS FAILED", checks, fails))
 os.exit(fails == 0 and 0 or 1)

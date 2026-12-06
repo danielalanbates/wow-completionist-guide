@@ -194,7 +194,7 @@ levelHint:SetPoint("LEFT", current, "RIGHT", 8, 0); levelHint:SetTextColor(0.75,
 
 local function viewCheck(name, x, label, tip, getKey)
     local cb = CreateFrame("CheckButton", name, f, "UICheckButtonTemplate")
-    cb:SetSize(24, 24); cb:SetPoint("TOPLEFT", x, -133 - TOTAL_H)
+    cb:SetSize(24, 24); cb:SetPoint("TOPLEFT", x, -248 - TOTAL_H)
     local fs = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
     fs:SetPoint("LEFT", cb, "RIGHT", 2, 0); fs:SetText(label)
     cb.label = fs
@@ -262,9 +262,6 @@ mark:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("Mark target NPCs")
     GameTooltip:AddLine("Puts a raid symbol on the NPCs and creatures your step names, when their nameplate shows or you mouse over or target them.", 1, 1, 1, true)
-    if NS.Beacon and not NS.Beacon.CanMark() then
-        GameTooltip:AddLine("Not available here: this game version does not let add-ons place raid symbols. The marker over the nameplate still shows them.", 1, 0.8, 0.2, true)
-    end
     GameTooltip:Show()
 end)
 mark:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -374,19 +371,22 @@ groupContent:SetScript("OnEnter", function(self)
 end)
 groupContent:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
+local function setShown(w, show) if show then w:Show() else w:Hide() end end
 function M.UpdateLevelControls()
     if not NS.db then return end
     local v = M.ViewLevel()
     if not (levelBox.HasFocus and levelBox:HasFocus()) then levelBox:SetText(tostring(v)) end
     levelHint:SetText(v == myLevel() and "your level" or ("your level: " .. myLevel()))
     local prefs = listPrefs()
-    advanced:SetChecked(prefs.advanced and true or false)
+    local adv = prefs.advanced and true or false
+    advanced:SetChecked(adv)
     batch:SetChecked(NS.Auto and NS.Auto.BatchOn() or false)
     xpOnly:SetChecked((NS.Auto and NS.Auto.XPOnly()) and true or false)
     local canMark = NS.Beacon and NS.Beacon.CanMark() and true or false
     mark:SetChecked(canMark and NS.Beacon.MarkingOn() or false)
     if mark.SetEnabled then mark:SetEnabled(canMark) end
-    markLabel:SetText(canMark and "Mark target NPCs" or "|cff808080Mark NPCs (game blocks)|r")
+    markLabel:SetText("Mark target NPCs")
+    setShown(mark, canMark); setShown(markLabel, canMark)
     steps:SetChecked((NS.Progress and NS.Progress.BatchStepsOn and NS.Progress.BatchStepsOn()) and true or false)
     talk:SetChecked((NS.QuestAuto and NS.QuestAuto.DialogueOn and NS.QuestAuto.DialogueOn()) and true or false)
     equip:SetChecked((NS.AutoEquip and NS.AutoEquip.On()) and true or false)
@@ -394,27 +394,19 @@ function M.UpdateLevelControls()
     boe:SetChecked((NS.AutoEquip and NS.AutoEquip.BoE()) and true or false)
     drop:SetChecked(NS.db.profile.autoAbandonGrey and true or false)
     groupContent:SetChecked((NS.Auto and NS.Auto.GroupContentOn and NS.Auto.GroupContentOn()) and true or false)
-    if M.scroll then      -- the default list has one more row of tick boxes than the Advanced one
+    if f.SetHeight then f:SetHeight(adv and 590 or 560) end
+    if M.scroll then      -- Advanced shows the level filter row below the checkboxes without overlapping them
         M.scroll:ClearAllPoints()
-        M.scroll:SetPoint("TOPLEFT", 12, (prefs.advanced and -162 or -253) - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
+        M.scroll:SetPoint("TOPLEFT", 12, (adv and -276 or -253) - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
     end
-    if xpOnly.SetShown then
-        steps:SetShown(not prefs.advanced); stepsLabel:SetShown(not prefs.advanced)
-        talk:SetShown(not prefs.advanced); talkLabel:SetShown(not prefs.advanced)
-        xpOnly:SetShown(not prefs.advanced); xpLabel:SetShown(not prefs.advanced)
-        mark:SetShown(not prefs.advanced); markLabel:SetShown(not prefs.advanced)
-        equip:SetShown(not prefs.advanced); equipLabel:SetShown(not prefs.advanced)
-        reward:SetShown(not prefs.advanced); rewardLabel:SetShown(not prefs.advanced)
-        boe:SetShown(not prefs.advanced); boeLabel:SetShown(not prefs.advanced)
-        drop:SetShown(not prefs.advanced); dropLabel:SetShown(not prefs.advanced)
-        groupContent:SetShown(not prefs.advanced); groupContentLabel:SetShown(not prefs.advanced)
+    -- Keep every checkbox row visible and never overlap it with the Advanced level-filter row
+    for _, w in ipairs({ steps, stepsLabel, talk, talkLabel, xpOnly, xpLabel, equip, equipLabel, reward, rewardLabel, boe, boeLabel, drop, dropLabel, groupContent, groupContentLabel }) do
+        setShown(w, true)
     end
     onlyLevel:SetChecked(prefs.onlyLevel and true or false)
     groupLevel:SetChecked(prefs.groupByLevel and true or false)
-    -- the level tick boxes only shape the Advanced route list; the default category list ignores them, so hide them
-    local adv = prefs.advanced and true or false
     for _, cb in ipairs({ onlyLevel, groupLevel }) do
-        if cb.SetShown then cb:SetShown(adv); cb.label:SetShown(adv) end
+        setShown(cb, adv); setShown(cb.label, adv)
     end
     -- the labels grow with the text size: the buttons fit their labels, and the second tick box moves right of the
     -- first one's label when that runs past where it sits
@@ -422,7 +414,7 @@ function M.UpdateLevelControls()
     local lw = onlyLevel.label.GetStringWidth and onlyLevel.label:GetStringWidth()
     if type(lw) == "number" then
         groupLevel:ClearAllPoints()
-        groupLevel:SetPoint("TOPLEFT", math.max(GROUP_X, math.ceil(14 + 24 + 2 + lw + 16)), -133 - TOTAL_H)
+        groupLevel:SetPoint("TOPLEFT", math.max(GROUP_X, math.ceil(14 + 24 + 2 + lw + 16)), -248 - TOTAL_H)
     end
 end
 
@@ -1051,12 +1043,28 @@ local function guideLabel(g, inNext)
         band ~= "" and ("  |cff888888%s|r"):format(band) or "", needs, nextTag, pctBadge(g), eta)
 end
 
+local ITEMS_PATH = "\\AutoItems"
+local function appendItemKinds(rows, depth)
+    local Auto = NS.Auto
+    if not (Auto and Auto.ITEM_KINDS) then return end
+    for _, k in ipairs(Auto.ITEM_KINDS) do
+        rows[#rows + 1] = { kind = "cat", depth = depth, cat = "Items", itemKind = k.id, allItems = (k.id == nil),
+            label = k.name, desc = k.desc }
+    end
+end
 -- Flatten visible tree into rows: { kind = "node"|"guide", depth, node|guide }
 local function categoryRows()
     local rows = {}
     local Auto = NS.Auto
     if not Auto then return rows end
-    for _, cat in ipairs(Auto.Categories()) do rows[#rows + 1] = { kind = "cat", depth = 0, cat = cat } end
+    for _, cat in ipairs(Auto.Categories()) do
+        if cat == "Items" and Auto.ITEM_KINDS then
+            rows[#rows + 1] = { kind = "cat", depth = 0, cat = cat, togglePath = ITEMS_PATH }
+            if expanded[ITEMS_PATH] then appendItemKinds(rows, 1) end
+        else
+            rows[#rows + 1] = { kind = "cat", depth = 0, cat = cat }
+        end
+    end
     return rows
 end
 local function visibleRows()
@@ -1072,6 +1080,11 @@ local function visibleRows()
         end
     end
     walk(buildTree(), 0)
+    if NS.Auto and NS.Auto.ITEM_KINDS then
+        rows[#rows + 1] = { kind = "node", depth = 0,
+            node = { path = ITEMS_PATH, name = "Items", count = #NS.Auto.ITEM_KINDS, styleKey = "Items", guides = {} } }
+        if expanded[ITEMS_PATH] then appendItemKinds(rows, 1) end
+    end
     return rows
 end
 
@@ -1112,8 +1125,15 @@ function M.Refresh()
             b.right = b:CreateFontString(nil, "OVERLAY", U.Font("Small"))
             b.right:SetPoint("RIGHT", -6, 0); b.right:SetJustifyH("RIGHT")
             b.hl = b:CreateTexture(nil, "HIGHLIGHT"); b.hl:SetAllPoints(); b.hl:SetColorTexture(1, 1, 1, 0.1)
+            b.opt = CreateFrame("Button", nil, b)
+            b.opt:SetSize(74, ROW_H); b.opt:SetPoint("RIGHT", -4, 0)
+            b.opt:SetScript("OnClick", function()
+                local p = b.togglePath
+                if p then expanded[p] = not expanded[p] or nil M.Refresh() end
+            end)
+            b.opt:Hide()
             b:SetScript("OnClick", function(self)
-                if self.cat then NS.Auto.Start(self.cat) f:Hide()
+                if self.cat then NS.Auto.Start(self.cat, self.itemKind) f:Hide()
                 elseif self.nodePath then
                     expanded[self.nodePath] = not expanded[self.nodePath] or nil
                     M.Refresh()
@@ -1160,14 +1180,28 @@ function M.Refresh()
         b.text:ClearAllPoints()
         b.text:SetPoint("LEFT", indent, 0)
         b.text:SetPoint("RIGHT", b.right, "LEFT", -8, 0)
-        b.cat = nil
+        b.cat, b.itemKind, b.togglePath = nil, nil, nil
+        if b.opt then b.opt:Hide() end
         if row.kind == "cat" then
-            b.nodePath, b.gid, b.cat = nil, nil, row.cat
+            b.nodePath, b.gid, b.cat, b.itemKind, b.togglePath = nil, nil, row.cat, row.itemKind, row.togglePath
             local st = catStyle(row.cat)
             local on = NS.Auto.Active() == row.cat
-            b.text:SetText(("%s |cff%s%s|r  |cff999999%s|r%s"):format(tex(st.icon, 16), st.color, row.cat, NS.Auto.Describe(row.cat),
-                on and "  |cff00ff00(active)|r" or ""))
-            b.right:SetText("")
+            if row.label then
+                local curK = NS.Auto.ItemKind and NS.Auto.ItemKind()
+                local kMatch = on and ((row.allItems and curK == nil) or (row.itemKind ~= nil and curK == row.itemKind))
+                b.text:SetText(("%s |cff%s%s|r  |cff999999%s|r%s"):format(tex(st.icon, 14), st.color, row.label, row.desc or "",
+                    kMatch and "  |cff00ff00(active)|r" or ""))
+                b.right:SetText("")
+            else
+                b.text:SetText(("%s |cff%s%s|r  |cff999999%s|r%s"):format(tex(st.icon, 16), st.color, row.cat, NS.Auto.Describe(row.cat),
+                    on and "  |cff00ff00(active)|r" or ""))
+                if row.togglePath then
+                    b.right:SetText(expanded[row.togglePath] and "|cff6ac9ffoptions [-]|r" or "|cff6ac9ffoptions [+]|r")
+                    if b.opt then b.opt:Show() end
+                else
+                    b.right:SetText("")
+                end
+            end
         elseif row.kind == "node" then
             b.nodePath, b.gid = row.node.path, nil
             local mark = expanded[row.node.path] and "|cffaaaaaa[-]|r " or "|cffaaaaaa[+]|r "

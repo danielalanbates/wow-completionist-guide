@@ -351,7 +351,11 @@ local function stepTooltip(owner, s)
     if s.qid then GameTooltip:AddLine("Quest ID: " .. table.concat(s.qid, ", "), 0.6, 0.6, 0.6) end
     if s.zone then GameTooltip:AddLine("Zone: " .. U.MapName(s.zone) .. (s.coords and (" " .. string.format("%.1f, %.1f", s.coords[1].x * 100, s.coords[1].y * 100)) or ""), 0.6, 0.6, 0.6) end
     if s.item then GameTooltip:AddLine("Uses item: " .. U.ItemName(s.item), 0.6, 1, 0.6) end
-    GameTooltip:AddLine("|cff888888Click for details, right-click to skip or to start the guide over. Steps complete themselves; use the arrows to move by hand.|r", 1, 1, 1, true)
+    if P.guide and P.guide.auto then
+        GameTooltip:AddLine("|cff888888Click for details, right-click to ignore. Objectives clear automatically; click the right arrow to ignore and go to the next closest objective.|r", 1, 1, 1, true)
+    else
+        GameTooltip:AddLine("|cff888888Click for details, right-click to skip or to start the guide over. Steps complete themselves; use the arrows to move by hand.|r", 1, 1, 1, true)
+    end
     GameTooltip:Show()
 end
 card:SetScript("OnEnter", function(self)
@@ -410,13 +414,27 @@ local function arrow(dir, tip, fn)
     b:SetDisabledTexture(dir == "L" and "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Disabled" or "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Disabled")
     b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
     b:SetScript("OnClick", fn)
-    b:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_TOP") GameTooltip:SetText(tip) GameTooltip:Show() end)
+    b:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_TOP") GameTooltip:SetText(type(tip) == "function" and tip() or tip) GameTooltip:Show() end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     return b
 end
-local bBack = arrow("L", "Back one step (reopens the previous step and keeps it open)", function() P.Undo() end)
+local bBack = arrow("L", function()
+    return (P.guide and P.guide.auto and NS.Auto and NS.Auto.HasIgnoredUndo and NS.Auto.HasIgnoredUndo())
+        and "Restore the previous ignored objective"
+        or "Back one step (reopens the previous step and keeps it open)"
+end, function()
+    if P.guide and P.guide.auto and NS.Auto and NS.Auto.UnignoreLast and NS.Auto.UnignoreLast() then return end
+    P.Undo()
+end)
 bBack:SetPoint("RIGHT", card, "LEFT", -4, 0)     -- beside the card, so neither arrow can reach the title or travel line
-local bFwd = arrow("R", "Forward one step (mark this one done)", function() P.Forward() end)
+local bFwd = arrow("R", function()
+    return (P.guide and P.guide.auto and NS.Auto and NS.Auto.IgnoreCurrent)
+        and "Ignore this objective and go to the next closest one"
+        or "Forward one step (mark this one done)"
+end, function()
+    if P.guide and P.guide.auto and NS.Auto and NS.Auto.IgnoreCurrent and NS.Auto.IgnoreCurrent() then return end
+    P.Forward()
+end)
 bFwd:SetPoint("LEFT", card, "RIGHT", 4, 0)
 GF.card, GF.back, GF.forward = card, bBack, bFwd
 
@@ -467,7 +485,9 @@ function GF.Update()
     end
     local name = ("|cff3ec6ff%s|r"):format(G.DisplayName(P.guide))
     local worth = ""
-    if P.guide.loop then
+    if P.guide.auto then
+        setTitle(name, "", (NS.Replan and NS.Replan.running) and "  |cff6ac9ffre-planning...|r" or "")
+    elseif P.guide.loop then
         -- a circuit has no end: show which lap you are on; what it has been worth goes on the card's distance line
         local st = NS.Farm and NS.Farm.Stats(P.guide.id)
         worth = st and ("%s/hr"):format(U.FmtMoney(st.perHour)) or ""
@@ -478,7 +498,8 @@ function GF.Update()
     end
     local _, skippedSet = P.MarkSets()
     local marks = done > 0 or next(skippedSet) ~= nil
-    bBack:SetEnabled(marks)
+    local hasIgUndo = P.guide.auto and NS.Auto and NS.Auto.HasIgnoredUndo and NS.Auto.HasIgnoredUndo() or false
+    bBack:SetEnabled(marks or hasIgUndo)
     bFwd:SetEnabled(s ~= nil)
     if not s then
         local applicable = #P.Pending(1)
@@ -700,8 +721,12 @@ local dDone = smallButton("Complete", 76, "Mark this step done", function()
 end, detail)
 dDone:SetPoint("BOTTOMLEFT", 12, 10)
 -- Skip on an accept or turn-in of a quest that other quests need warns first (Core/Skip.lua SkipStep)
-local dSkip = smallButton("Skip", 50, "Skip this step (on an accept: the whole quest, so its turn-in is not left behind)", function()
-    if detail.step then local st = detail.step detail:Hide() NS.Skip.SkipStep(st) end
+local dSkip = smallButton("Skip", 50, "Ignore this objective or skip this step", function()
+    if detail.step then
+        local st = detail.step detail:Hide()
+        if P.guide and P.guide.auto and NS.Auto and NS.Auto.IgnoreCurrent and NS.Auto.IgnoreCurrent(st) then return end
+        NS.Skip.SkipStep(st)
+    end
 end, detail)
 dSkip:SetPoint("LEFT", dDone, "RIGHT", 4, 0)
 local dSkipQ = smallButton("Skip quest", 76, "Skip this whole quest in every guide (you are warned first if other quests need it). /cr unskip brings it back.", function()
@@ -815,7 +840,12 @@ end
 
 local menu = popup("CompletionRouteStepMenu", 5)
 GF.stepMenu = menu
-menu.skipStep = menu.Add("Skip this step", "Skip this step. On the accept of a quest you do not have, that skips the quest (its objectives and turn-in go too); you are warned first when other quests need it", function(st) if st then NS.Skip.SkipStep(st) end end)
+menu.skipStep = menu.Add("Skip this step", "Ignore this objective or skip this step", function(st)
+    if st then
+        if P.guide and P.guide.auto and NS.Auto and NS.Auto.IgnoreCurrent and NS.Auto.IgnoreCurrent(st) then return end
+        NS.Skip.SkipStep(st)
+    end
+end)
 menu.skipQuest = menu.Add("Skip this quest", "Drop the whole quest from every guide; quests that need it are listed before anything changes", function(st)
     if st and st.qid then NS.Skip.SkipQuest(st.qid[1]) end
 end)
@@ -825,6 +855,7 @@ menu.close = menu.Add("Cancel", "Close this menu", function() end)
 function GF.ShowStepMenu(step, anchor)
     if not step then return end
     menu.step = step
+    menu.skipStep:SetText((P.guide and P.guide.auto) and "Ignore this objective" or "Skip this step")
     menu.skipQuest:SetEnabled(step.qid ~= nil)
     menu.Fit()
     menu:ClearAllPoints()
