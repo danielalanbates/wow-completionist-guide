@@ -118,6 +118,13 @@ local pools, dQuests, dInsideQuests = {}, nil, nil -- [cat] = { units, who }
 local observedElite, observedRed = {}, {}
 NS:On("GUIDE_REGISTERED", function() pools = {} dQuests, dInsideQuests = nil, nil end)
 function A.Invalidate() pools = {} dQuests, dInsideQuests = nil, nil end
+local function isInstanceMap(m)
+    if not m then return false end
+    if NS.Instances and NS.Instances.IsInstanceMap then return NS.Instances.IsInstanceMap(m) end
+    local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(m)
+    local t = info and info.mapType
+    return t == 4 or t == 5 or t == 6
+end
 local function who() return tostring(NS.player and NS.player.faction) .. tostring(NS.player and NS.player.class) .. tostring(NS.player and NS.player.race) end
 
 -- The quest / achievement / legacy pool, built once per session and character (parses every source guide once).
@@ -368,13 +375,6 @@ local function buildDungeonQuests()
 end
 local function dungeonQuests() local d = buildDungeonQuests() return d end
 local function dungeonInsideQuests() local _, di = buildDungeonQuests() return di end
-local function isInstanceMap(m)
-    if not m then return false end
-    if NS.Instances and NS.Instances.IsInstanceMap then return NS.Instances.IsInstanceMap(m) end
-    local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(m)
-    local t = info and info.mapType
-    return t == 4 or t == 5 or t == 6
-end
 local function liveQuestMeta(q)
     if not q then return 0, false end
     local lvl, isGroup = 0, false
