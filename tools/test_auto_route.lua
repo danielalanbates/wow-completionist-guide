@@ -1446,6 +1446,39 @@ do
         instAch and instAch.groupContent == true and not A.Offer(instAch))
     MAPS[221] = prev221
 
+    -- 5) PickClosestItems respects A.Offer (instance map skipped) and optional itemKind filter (Mounts vs Appearances)
+    local realATT, realMap221 = NS.ATTItemsData, MAPS[221]
+    MAPS[221] = { "Blackfathom Deeps", 48, 0, 0, 1000, 1000, 1440, 4 }
+    NS.ATTItemsData = table.concat({
+        "9801,s,501,0,221,50.0,50.0,c,100",    -- closest (inside instance -> skipped when solo!)
+        "9802,s,502,0,1429,40.2,60.2,o,0",     -- outdoor appearance
+        "9803,m,503,0,1429,42.0,62.0,c,101",   -- outdoor mount
+    }, "\n")
+    A.Invalidate()
+    A.Start("Items")
+    local iuAll = A.current
+    t("PickClosestItems: skips instance-map item and picks outdoor item", iuAll and iuAll.item == 9802, iuAll and iuAll.item)
+    A.Start("Items", "m")
+    local iuMount = A.current
+    t("Items filter: Start('Items', 'm') picks only Mounts", iuMount and iuMount.item == 9803, iuMount and iuMount.item)
+    A.Start("Items")
+    NS.ATTItemsData, MAPS[221] = realATT, realMap221
+    A.Invalidate()
+
+    -- 6) Pressing Next Arrow (IgnoreCurrent) on an auto category ignores the entire quest/objective and moves to next closest;
+    --    UnignoreLast restores it cleanly.
+    A.Start("Quests")
+    local firstQ = P.current and P.current.qid and P.current.qid[1]
+    t("ignore: Quests starts with a current step", firstQ ~= nil and P.current ~= nil)
+    if firstQ then
+        A.IgnoreCurrent()
+        local secondQ = P.current and P.current.qid and P.current.qid[1]
+        t("ignore: IgnoreCurrent marks quest ignored and advances to next closest (not step 2 of same quest)",
+            A.IsQuestIgnored(firstQ) and secondQ ~= firstQ and not A.Offer({ q = firstQ, cat = "Quests" }))
+        t("ignore: UnignoreLast restores the ignored quest", A.UnignoreLast() and not A.IsQuestIgnored(firstQ))
+        A.ClearIgnored("Quests")
+    end
+
     GetQuestTagInfo, C_QuestLog.GetQuestTagInfo = realTag, realCQLTag
     C_QuestLog.GetInfo, GetQuestLogTitle, GetNumQuestLogEntries = realGetInfo, realGetLogTitle, realNumLog
     UnitClassification, UnitLevel, UnitExists, UnitIsDead, UnitIsPlayer, UnitCanAttack, UnitName =

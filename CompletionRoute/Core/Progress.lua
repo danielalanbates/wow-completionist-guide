@@ -442,6 +442,7 @@ P.ClearMarks = clearMarks
 function P.Reset()
     if not P.guide then return end
     clearMarks(P.guide.id)
+    if P.guide.auto and NS.Auto and NS.Auto.ClearIgnored then NS.Auto.ClearIgnored(P.guide.auto) end
     if NS.db.char.parked then NS.db.char.parked[P.guide.id] = nil end
     -- what events left on the step tables (hearth bound, flight map seen, item held) is progress too: without this a
     -- "set hearth" step finished itself again the moment the route started over
@@ -1577,8 +1578,8 @@ function P.FindTogether(cur)
     for _, q in ipairs(U.LogQuests()) do
         local u = idx and idx[q]
         local steps = (u and u.steps) or byQ[q]
-        if not (NS.Skip and NS.Skip.IsRemoved(q)) and not U.IsQuestComplete(q)
-            and not (accDone and NS.Account.OtherDidQuest({ q })) and (not u or NS.Auto.Offer(u)) then
+        if not (NS.Skip and NS.Skip.IsRemoved(q)) and not (NS.Auto and NS.Auto.IsQuestIgnored and NS.Auto.IsQuestIgnored(q))
+            and not U.IsQuestComplete(q) and not (accDone and NS.Account.OtherDidQuest({ q })) and (not u or NS.Auto.Offer(u)) then
             local _, complete = U.QuestLogState(q)
             local listed, circle = false, circles[q]
             for _, s in ipairs(steps or {}) do
