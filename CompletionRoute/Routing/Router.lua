@@ -336,6 +336,10 @@ end
 local function farText(step, fly)
     local t = step.title or ""
     local a = step.action
+    local G = NS.Guide
+    if G and G.IsExploreStep and G.IsExploreStep(step) then
+        return (fly and "Fly to explore " or "Go explore ") .. t
+    end
     if a == "A" or a == "a" or a == "!" then return (fly and "Fly to accept " or "Go accept ") .. t end
     if a == "T" or a == "t" then return (fly and "Fly to turn in " or "Go turn in ") .. t end
     local verb = fly and "Fly to " or "Go to "
@@ -447,7 +451,9 @@ function R.Recommendation()
         rec.near = true
         rec.kill = isKill or nil
         rec.area = (nearYards > R.NEAR_YARDS) or nil
-        rec.text = NS.Progress.nowText or step.title
+        local G = NS.Guide
+        local explorePrefix = (G and G.IsExploreStep and G.IsExploreStep(step)) and "Explore " or nil
+        rec.text = NS.Progress.nowText or (explorePrefix and (explorePrefix .. (step.title or "")) or step.title)
         return rec
     end
     if rec.locSource == "zone" then rec.text = "Travel to " .. tostring(U.MapName and U.MapName(step.zone) or "the zone") .. " (no exact spot)" end

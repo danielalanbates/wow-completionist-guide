@@ -234,17 +234,35 @@ function U.IsQuestComplete(qid)
     if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then return C_QuestLog.IsQuestFlaggedCompleted(qid) or false end
     return IsQuestFlaggedCompleted and IsQuestFlaggedCompleted(qid) or false
 end
--- Achievement (or one of its criteria, by criteria-tree id) earned by this character/account?
+-- Achievement (or one of its criteria, by criteria-tree id or title fallback) earned by this character/account?
 -- GetAchievementInfo's 4th return is "completed"; GetAchievementCriteriaInfoByID's 3rd is "completed".
+-- Note: Legacy / generator tags store CriteriaTree.ID in `crit`, which GetAchievementCriteriaInfoByID rejects when
+-- Criteria.ID differs; scanning GetAchievementNumCriteria + GetAchievementCriteriaInfo(ach, i) by title catches
+-- already-explored subzones and completed criteria cleanly.
 -- Era/TBC clients have no achievement API: returns false and the step stays a manual click.
-function U.AchievementDone(ach, crit)
+function U.AchievementDone(ach, crit, title)
     if not ach or not GetAchievementInfo then return false end
-    if crit and GetAchievementCriteriaInfoByID then
-        local ok, _, _, done = pcall(GetAchievementCriteriaInfoByID, ach, crit)
-        if ok and done then return true end
-    end
     local ok, _, _, _, completed = pcall(GetAchievementInfo, ach)
-    return ok and completed and true or false
+    if ok and completed then return true end
+    if crit then
+        if GetAchievementCriteriaInfoByID then
+            local okc, _, _, done = pcall(GetAchievementCriteriaInfoByID, ach, crit)
+            if okc and done then return true end
+        end
+        if type(title) == "string" and title ~= "" and GetAchievementNumCriteria and GetAchievementCriteriaInfo then
+            local want = title:match("^%s*(.-)%s*$"):lower()
+            local okn, n = pcall(GetAchievementNumCriteria, ach)
+            if okn and type(n) == "number" and n > 0 then
+                for i = 1, n do
+                    local okc, desc, _, done = pcall(GetAchievementCriteriaInfo, ach, i)
+                    if okc and done and type(desc) == "string" and desc:match("^%s*(.-)%s*$"):lower() == want then
+                        return true
+                    end
+                end
+            end
+        end
+    end
+    return false
 end
 function U.IsOnQuest(qid)
     if not qid then return false end

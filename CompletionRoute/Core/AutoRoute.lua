@@ -114,9 +114,10 @@ local function addUnits(out, seen, steps, g, cat, keepOther, keyPrefix)
     end
 end
 
-local pools, dQuests = {}, nil -- [cat] = { units, who }
-NS:On("GUIDE_REGISTERED", function() pools = {} dQuests = nil end)
-function A.Invalidate() pools = {} dQuests = nil end
+local pools, dQuests, dInsideQuests = {}, nil, nil -- [cat] = { units, who }
+local observedElite, observedRed = {}, {}
+NS:On("GUIDE_REGISTERED", function() pools = {} dQuests, dInsideQuests = nil, nil end)
+function A.Invalidate() pools = {} dQuests, dInsideQuests = nil, nil end
 local function who() return tostring(NS.player and NS.player.faction) .. tostring(NS.player and NS.player.class) .. tostring(NS.player and NS.player.race) end
 
 -- The quest / achievement / legacy pool, built once per session and character (parses every source guide once).
@@ -159,6 +160,58 @@ function A.Pool(cat)
         local ok, steps = pcall(G.Steps, g.id)
         if ok and steps then addUnits(units, seen, steps, g, cat, cat ~= "Quests") end
     end
+    local dMin
+    local function dungeonMinLevels()
+        if dMin then return dMin end
+        dMin = {}
+        for _, id in ipairs(G.list or {}) do
+            local dg = G.registry and G.registry[id]
+            if dg and not dg.auto and dg.type == "Dungeons" and dg.minlevel and dg.name then
+                local nm = dg.name:gsub("%s*%([^)]*%)%s*$", ""):lower()
+                if not dMin[nm] or dg.minlevel < dMin[nm] then dMin[nm] = dg.minlevel end
+                local bare = nm:gsub("^the%s+", "")
+                if not dMin[bare] or dg.minlevel < dMin[bare] then dMin[bare] = dg.minlevel end
+            end
+        end
+        return dMin
+    end
+    local LEGACY_GROUP = {
+        ["legacy:forever:novice-spelunker"] = 10,
+        ["legacy:forever:experienced-spelunker"] = 18,
+        ["legacy:forever:master-spelunker"] = 36,
+        ["legacy:forever:raids"] = 60,
+        ["legacy:forever:valthalak"] = 58,
+    }
+    local SPELUNKER_CAP = {
+        ["legacy:forever:novice-spelunker"] = 18,
+        ["legacy:forever:experienced-spelunker"] = 32,
+        ["legacy:forever:master-spelunker"] = 56,
+    }
+    local function legacyLevel(u)
+        local s = u.steps[1]
+        local gid = u.guide and u.guide.id
+        if LEGACY_GROUP[gid] then
+            u.groupContent = true
+            if u.lvl then return u.lvl, true end
+            if SPELUNKER_CAP[gid] and s and not s.coords and s.ach and not s.achCrit then return SPELUNKER_CAP[gid], true end
+            local title = s and type(s.title) == "string" and s.title:lower() or ""
+            local mins = dungeonMinLevels()
+            local base = (title:match("^([^:]+)") or title):gsub("^the%s+", "")
+            local dl = mins[title] or mins[title:gsub("^the%s+", "")] or mins[base]
+            if dl then return dl, true end
+            local zl = s and s.zone and NS.ZoneLevel and NS.ZoneLevel[s.zone] or 0
+            return math.max(LEGACY_GROUP[gid], zl), true
+        end
+        local note = s and type(s.note) == "string" and s.note or ""
+        local req = tonumber(note:match("^Reach level (%d+)"))
+        if req then return req, true end
+        if gid == "legacy:forever:player-vs-player" then
+            if note:find("Frostwolf Clan", 1, true) then return 51, true end
+            if note:find("Defilers", 1, true) then return 20, true end
+            if note:find("Warsong Outriders", 1, true) then return 10, true end
+        end
+        return u.lvl, u.lvlExact
+    end
     for _, u in ipairs(units) do
         local lvl, located = nil, false
         for _, s in ipairs(u.steps) do
@@ -173,6 +226,11 @@ function A.Pool(cat)
             lvl = located and tonumber(u.guide.minlevel) or tonumber(u.guide.maxlevel) or tonumber(u.guide.minlevel)
         end
         u.lvl = lvl
+        if cat == "Legacy Points" then
+            u.lvl, u.lvlExact = legacyLevel(u)
+        elseif cat == "Achievements" and u.steps[1] and u.steps[1].zone and isInstanceMap(u.steps[1].zone) then
+            u.groupContent = true
+        end
         -- quests the leveling spine leaves out (holiday events, raid drops, odd one-offs) come after the spine's
         -- quests at the same distance: they are still offered, never dropped
         if hasSpine and u.q and not spineLvl[u.q] then u.offSpine = true end
@@ -278,21 +336,38 @@ end
 function A.XPOnly() return not (NS.db and NS.db.profile and NS.db.profile.xpOnly == false) end
 function A.GroupContentOn() return NS.db and NS.db.profile and NS.db.profile.groupContent == true or false end
 local GROUP_TAGS = { [1] = true, [62] = true, [81] = true, [85] = true, [88] = true, [89] = true }
-local function dungeonQuests()
-    if dQuests then return dQuests end
-    dQuests = {}
+local OBJ_INSIDE = { C = true, K = true, l = true, U = true }
+local function isGroupTag(v)
+    if type(v) == "table" then return (GROUP_TAGS[v.tagID] or v.isElite) and true or false end
+    return GROUP_TAGS[v] and true or false
+end
+local function isGroupValue(g)
+    if type(g) == "number" then return g > 1 end
+    if type(g) == "string" then return g ~= "" and g ~= "0" and g ~= "1" end
+    return false
+end
+local function buildDungeonQuests()
+    if dQuests and dInsideQuests then return dQuests, dInsideQuests end
+    dQuests, dInsideQuests = {}, {}
     for _, id in ipairs(G.list or {}) do
         local g = G.registry and G.registry[id]
         if g and not g.auto and g.type == "Dungeons" then
             local ok, steps = pcall(G.Steps, g.id)
+            local entered = false
             for _, s in ipairs(ok and steps or {}) do
+                if s.action == "D" then entered = true end
                 local q = s.qid and s.qid[1]
-                if q and QUEST_ACTION[s.action] then dQuests[q] = true end
+                if q and QUEST_ACTION[s.action] then
+                    dQuests[q] = true
+                    if entered and OBJ_INSIDE[s.action] then dInsideQuests[q] = true end
+                end
             end
         end
     end
-    return dQuests
+    return dQuests, dInsideQuests
 end
+local function dungeonQuests() local d = buildDungeonQuests() return d end
+local function dungeonInsideQuests() local _, di = buildDungeonQuests() return di end
 local function isInstanceMap(m)
     if not m then return false end
     if NS.Instances and NS.Instances.IsInstanceMap then return NS.Instances.IsInstanceMap(m) end
@@ -305,10 +380,11 @@ local function liveQuestMeta(q)
     local lvl, isGroup = 0, false
     if C_QuestLog and C_QuestLog.GetQuestTagInfo then
         local ok, info = pcall(C_QuestLog.GetQuestTagInfo, q)
-        if ok and type(info) == "table" and GROUP_TAGS[info.tagID] then isGroup = true end
-    elseif GetQuestTagInfo then
+        if ok and isGroupTag(info) then isGroup = true end
+    end
+    if not isGroup and GetQuestTagInfo then
         local ok, tagID = pcall(GetQuestTagInfo, q)
-        if ok and GROUP_TAGS[tagID] then isGroup = true end
+        if ok and isGroupTag(tagID) then isGroup = true end
     end
     if U.IsOnQuest(q) then
         if C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo then
@@ -318,7 +394,7 @@ local function liveQuestMeta(q)
                 if ok2 and info and info.questID == q then
                     local il = (info.level and info.level > 0) and info.level or info.difficultyLevel
                     if il and il > 0 then lvl = il end
-                    if info.suggestedGroup and info.suggestedGroup > 1 then isGroup = true end
+                    if info.isElite or isGroupValue(info.suggestedGroup) then isGroup = true end
                     break
                 end
             end
@@ -327,7 +403,7 @@ local function liveQuestMeta(q)
                 local _, il, group, _, _, _, _, id = GetQuestLogTitle(i)
                 if id == q then
                     if il and il > 0 then lvl = il end
-                    if type(group) == "number" and group > 1 then isGroup = true end
+                    if isGroupValue(group) then isGroup = true end
                     break
                 end
             end
@@ -337,7 +413,7 @@ local function liveQuestMeta(q)
 end
 function A.IsGroupQuest(q)
     if not q then return false end
-    if NS.QuestGroup and NS.QuestGroup[q] then return true end
+    if (NS.QuestGroup and NS.QuestGroup[q]) or dungeonInsideQuests()[q] then return true end
     local _, isGroup = liveQuestMeta(q)
     return isGroup
 end
@@ -360,6 +436,9 @@ local function levelCap()
 end
 function A.Offer(u)
     if not u then return true end
+    local level = U.PlayerLevel()
+    if observedElite[u.key] and not A.GroupContentOn() then return false end
+    if observedRed[u.key] and observedRed[u.key] > level + A.LEVEL_ABOVE then return false end
     if u.cat == "Items" then
         local z = u.steps and u.steps[1] and u.steps[1].zone
         if z and isInstanceMap(z) and not A.GroupContentOn() then return false end
@@ -369,7 +448,17 @@ function A.Offer(u)
             if NS.QuestEvent and NS.QuestEvent[q] then return false end
             local data = NS.QuestLevel and NS.QuestLevel[q]
             if data then
-                local level = U.PlayerLevel()
+                local req, qlvl = math.floor(data / 1000), data % 1000
+                if req > level or qlvl > level + A.LEVEL_ABOVE then return false end
+            end
+        end
+        return true
+    end
+    if u.cat == "Legacy Points" or u.cat == "Achievements" then
+        if u.groupContent and not A.GroupContentOn() then return false end
+        if u.q then
+            local data = NS.QuestLevel and NS.QuestLevel[u.q]
+            if data then
                 local req, qlvl = math.floor(data / 1000), data % 1000
                 if req > level or qlvl > level + A.LEVEL_ABOVE then return false end
             end
@@ -378,14 +467,13 @@ function A.Offer(u)
     end
     local q = u.q
     if not q or u.cat ~= "Quests" then return true end
-    local level = U.PlayerLevel()
     local data = NS.QuestLevel and NS.QuestLevel[q]
     local required, quest = 0, 0
     if data then required, quest = math.floor(data / 1000), data % 1000 end
     local liveLvl, liveGroup = liveQuestMeta(q)
-    if quest == 0 and liveLvl > 0 then quest = liveLvl end
+    if liveLvl > quest then quest = liveLvl end
     if quest == 0 and u.lvlExact and u.lvl and u.lvl > 0 then quest = u.lvl end
-    local isGroup = ((NS.QuestGroup and NS.QuestGroup[q]) or liveGroup) and true or false
+    local isGroup = ((NS.QuestGroup and NS.QuestGroup[q]) or liveGroup or dungeonInsideQuests()[q]) and true or false
     -- grey: no worthwhile experience.  At the level cap nothing gives any, so the box does not empty the list there.
     local grey = quest > 0 and level < levelCap() and level - quest > A.GreenRange(level)
     if U.IsOnQuest(q) then
@@ -485,6 +573,7 @@ function A.PickClosest(units, opts)
     local nAvail, nBlocked, nDone, nOther, nDanger = 0, 0, 0, 0, 0
     local last = A.Store().lastQuest
     local dead = 0
+    local SAFE_CATS = { Quests = true, Items = true, Achievements = true, ["Legacy Points"] = true }
     for _, u in ipairs(units) do
         local st, other
         if u.dead then st = "done" else st, other = A.UnitState(u) end
@@ -495,7 +584,7 @@ function A.PickClosest(units, opts)
             if not u.dead and not other and not opts.keep then u.dead = true end
             if u.dead then dead = dead + 1 end
         elseif st == "blocked" or not A.Offer(u) then nBlocked = nBlocked + 1
-        elseif (u.cat == "Quests" or u.cat == "Items") and not A.SafeUnit(u) then nBlocked, nDanger = nBlocked + 1, nDanger + 1
+        elseif SAFE_CATS[u.cat] and not A.SafeUnit(u) then nBlocked, nDanger = nBlocked + 1, nDanger + 1
         else
             nAvail = nAvail + 1
             local d, located = lineYards(st, pinst, pwx, pwy)
@@ -533,7 +622,7 @@ function A.PickClosest(units, opts)
         return secs
     end
     local function safe(e)
-        if (e.u.cat ~= "Quests" and e.u.cat ~= "Items") or A.SafeWay(e.s) then return true end
+        if not SAFE_CATS[e.u.cat] or A.SafeWay(e.s) then return true end
         counts.danger = counts.danger + 1
         return false
     end
@@ -1192,6 +1281,47 @@ function A.NotePick()
     A.logChanged = nil
 end
 if NS.RegisterEvent then NS:RegisterEvent("QUEST_ACCEPTED", function() A.logChanged = true end) end
+local function unitForStep(u, step)
+    if not u then return nil end
+    if not u.batch then return u end
+    for _, b in ipairs(u.batch) do
+        for _, s in ipairs(b.steps or {}) do if s == step or (step.key and s.key == step.key) then return b end end
+    end
+    return u
+end
+local function targetMatchesStep(name, step)
+    local low = type(name) == "string" and name:match("^%s*(.-)%s*$"):lower() or ""
+    if low == "" then return false end
+    if step.target and tostring(step.target):lower():find(low, 1, true) then return true end
+    local wanted = NS.Beacon and NS.Beacon.WantedNames and NS.Beacon.WantedNames()
+    if wanted and wanted[low] then return true end
+    return type(step.title) == "string" and step.title:lower():find(low, 1, true) ~= nil
+end
+if NS.RegisterEvent then
+    NS:RegisterEvent("PLAYER_TARGET_CHANGED", function()
+        P = P or NS.Progress
+        local g = P and P.guide
+        local step = P and P.current
+        if not (g and g.auto and A.current and step and UnitExists and UnitExists("target")) then return end
+        if (UnitIsDead and UnitIsDead("target")) or (UnitIsPlayer and UnitIsPlayer("target")) or (UnitCanAttack and not UnitCanAttack("player", "target")) then return end
+        local cls = UnitClassification and UnitClassification("target")
+        local ul = UnitLevel and UnitLevel("target")
+        local pl = U.PlayerLevel()
+        local isElite = (cls == "elite" or cls == "rareelite" or cls == "worldboss")
+        local isRed = (ul == -1 or (type(ul) == "number" and ul > 0 and pl > 0 and ul >= pl + 5))
+        if not ((isElite and not A.GroupContentOn()) or (isElite and isRed)) then return end
+        local name = UnitName and UnitName("target")
+        if not targetMatchesStep(name, step) then return end
+        local u = unitForStep(A.current, step)
+        if not u then return end
+        if u.q and U.IsOnQuest(u.q) then local _, complete = U.QuestLogState(u.q) if complete then return end end
+        if isElite then observedElite[u.key] = true end
+        if isRed then observedRed[u.key] = (ul == -1 and 999 or ul) end
+        local lvlTxt = (ul == -1) and "??" or tostring(ul or "?")
+        NS:Print(("Skipped %s: %s is a level %s%s mob."):format(G.StepTitle(step), tostring(name), lvlTxt, isElite and " elite" or ""))
+        A.Reconsider()
+    end)
+end
 -- The player has moved: when they are away from where the pick was made (or took quests) and not at their step, pick
 -- again, and switch only to something clearly closer.  Returns true when the pick changed.
 function A.Follow(now)

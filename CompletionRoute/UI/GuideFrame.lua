@@ -346,7 +346,7 @@ card:SetScript("OnClick", function(self, button)
 end)
 local function stepTooltip(owner, s)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    GameTooltip:SetText((G.ACTION_LABEL[s.action] or s.action) .. ": " .. G.StepTitle(s), 1, 0.82, 0, 1, true)
+    GameTooltip:SetText(G.StepActionLabel(s) .. ": " .. G.StepTitle(s), 1, 0.82, 0, 1, true)
     if s.note then GameTooltip:AddLine(s.note, 1, 1, 1, true) end
     if s.qid then GameTooltip:AddLine("Quest ID: " .. table.concat(s.qid, ", "), 0.6, 0.6, 0.6) end
     if s.zone then GameTooltip:AddLine("Zone: " .. U.MapName(s.zone) .. (s.coords and (" " .. string.format("%.1f, %.1f", s.coords[1].x * 100, s.coords[1].y * 100)) or ""), 0.6, 0.6, 0.6) end
@@ -500,7 +500,7 @@ function GF.Update()
     card.step = s
     card:Show()
     card.icon:SetTexture(G.ACTION_ICON[s.action] or "Interface\\Icons\\INV_Misc_QuestionMark")
-    local label = (G.ACTION_LABEL[s.action] or s.action)
+    local label = G.StepActionLabel(s)
     local extra = ""
     if (s.action == "C" or s.action == "K") and s.qid and U.IsOnQuest(s.qid[1]) then
         local o = P.StepObjective(s.qid[1], s)
@@ -727,7 +727,7 @@ function GF.ShowDetail(step)
     local W = math.max(GF.DETAIL_W, row)
     detail:SetWidth(W)
     dTitle:SetWidth(W - 42); dBody:SetWidth(W - 24)
-    dTitle:SetText(("|cffffd200%s|r: %s"):format(G.ACTION_LABEL[step.action] or step.action, G.StepTitle(step)))
+    dTitle:SetText(("|cffffd200%s|r: %s"):format(G.StepActionLabel(step), G.StepTitle(step)))
     local lines = {}
     if step.note and step.note ~= "" then lines[#lines + 1] = step.note end
     if step.target then lines[#lines + 1] = "|cff7ddf8fWho / what:|r " .. tostring(step.target) end
