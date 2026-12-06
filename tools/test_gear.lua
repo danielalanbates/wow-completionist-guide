@@ -149,5 +149,46 @@ AE.Run()
 t("boe: a rare one is left to the player to confirm", AE.ConfirmBind(15) == false and #confirmed == 0 and said[1]:find("asking you", 1, true) ~= nil, said[1])
 C_Item.GetItemInfo, NS.db.profile.autoEquipBoE = gi, nil
 
+-- class benefits & grey (poor) quality: hunter keeps +Agility knife over higher-ilvl/DPS grey or no-stat knife
+ITEMS.agi_knife = { "INVTYPE_WEAPON", 2, 15, 12, 1, 1, 20, 2 }     -- green ilvl 12, +2 Agi, 3.0 DPS
+ITEMS.grey_knife = { "INVTYPE_WEAPON", 2, 15, 16, 1, 1, 5, 0 }     -- grey ilvl 16, 4.5 DPS, 0 stats
+ITEMS.white_knife = { "INVTYPE_WEAPON", 2, 15, 16, 1, 1, 15, 1 }   -- white ilvl 16, 4.5 DPS, 0 stats
+ITEMS.agi_chest = { "INVTYPE_CHEST", 4, 2, 12, 1, 1, 20, 2 }       -- green ilvl 12, +2 Agi, 30 Armor
+ITEMS.white_chest = { "INVTYPE_CHEST", 4, 2, 18, 1, 1, 15, 1 }     -- white ilvl 18, 75 Armor, 0 bonus stats
+local STATS = {
+    agi_knife = { ITEM_MOD_AGILITY_SHORT = 2, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 3.0 },
+    grey_knife = { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 4.5 },
+    white_knife = { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 4.5 },
+    agi_chest = { ITEM_MOD_AGILITY_SHORT = 2, RESISTANCE0_NAME = 30 },
+    white_chest = { RESISTANCE0_NAME = 75 },
+    bow_up = { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 10.0 },
+}
+local prevStats = C_Item.GetItemStats
+C_Item.GetItemStats = function(link) return STATS[link] or {} end
+NS.player.class = "HUNTER"
+t("hunter melee: +Agility knife beats higher-DPS no-stat knife in IS.Score", (IS.Score("agi_knife") or 0) > (IS.Score("grey_knife") or 0))
+t("hunter ranged: bow still receives full ranged DPS weight", (IS.Score("bow_up") or 0) >= 25)
+WORN = { [16] = "agi_knife", [5] = "agi_chest" }
+BAG, equipped, said = { "grey_knife", "white_knife", "white_chest" }, {}, {}
+AE.Run()
+t("hunter: higher-ilvl/DPS grey knife is NOT equipped over +Agility knife", #equipped == 0)
+local _, whyGrey = AE.Upgrade({ link = "grey_knife", loc = "INVTYPE_WEAPON", class = 2, sub = 15, level = 16, minLevel = 1, bind = 1, quality = 0 }, true)
+t("hunter: grey knife explains why (poor quality)", whyGrey and whyGrey:find("grey", 1, true) ~= nil, whyGrey)
+local _, whyWhite = AE.Upgrade({ link = "white_knife", loc = "INVTYPE_WEAPON", class = 2, sub = 15, level = 16, minLevel = 1, bind = 1, quality = 1 }, true)
+t("hunter: white higher-DPS no-stat knife rejected for lower class score", whyWhite and whyWhite:find("class score", 1, true) ~= nil, whyWhite)
+local _, whyChest = AE.Upgrade({ link = "white_chest", loc = "INVTYPE_CHEST", class = 4, sub = 2, level = 18, minLevel = 1, bind = 1, quality = 1 }, true)
+t("armor: white high-armor piece rejected when worn green has bonus stats", whyChest and whyChest:find("bonus stats", 1, true) ~= nil, whyChest)
+-- If somehow holding the grey knife, a lower-ilvl +Agility knife replaces it
+WORN = { [16] = "grey_knife" }
+BAG, equipped, said = { "agi_knife" }, {}, {}
+AE.Run()
+t("hunter: +Agility green knife replaces already-worn higher-ilvl grey knife", #equipped == 1 and equipped[1] == "agi_knife@16", table.concat(equipped, " "))
+NS.player.class = "WARRIOR"
+WORN = { [16] = "agi_knife" }
+local wGrey = AE.Upgrade({ link = "grey_knife", loc = "INVTYPE_WEAPON", class = 2, sub = 15, level = 16, minLevel = 1, bind = 1, quality = 0 }, true)
+t("warrior: grey trash still never replaces green weapon", wGrey == nil)
+NS.player.class = CLASS
+C_Item.GetItemStats = prevStats
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

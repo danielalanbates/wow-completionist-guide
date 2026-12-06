@@ -946,4 +946,50 @@ do
     print(("slash commands OK: %d handled and advertised"):format(#required))
 end
 
+-- 10) HBD world-coordinate parity across Taxi, Teleports, and Doors + Ride to Thunder Bluff regression
+do
+    local mapsPrev = _G.MAPS
+    _G.MAPS = dofile("tools/maps_forever.lua")
+    local env = {}
+    assert(loadfile("CompletionRoute/Data/Taxi_forever.lua"))("CompletionRoute", env)
+    assert(loadfile("CompletionRoute/Data/Teleports.lua"))("CompletionRoute", env)
+    local dr = {}
+    assert(loadfile("CompletionRoute/Data/Doors_retail.lua"))("CompletionRoute", dr)
+    -- Taxi node [25] (Crossroads) and [22] (Thunder Bluff) must match HBD (west = Pos_1, north = Pos_0)
+    local xr = env.TaxiData.forever.nodes[25]
+    local tb = env.TaxiData.forever.nodes[22]
+    local xwx, xwy = z2w(0.515, 0.303, 1413)
+    local twx, twy = z2w(0.460, 0.500, 1456)
+    assert(xr and math.sqrt((xr[3] - xwx)^2 + (xr[4] - xwy)^2) < 60, ("Crossroads taxi node off HBD world coords: %.1f, %.1f vs %.1f, %.1f"):format(xr and xr[3] or 0, xr and xr[4] or 0, xwx, xwy))
+    assert(tb and math.sqrt((tb[3] - twx)^2 + (tb[4] - twy)^2) < 40, ("Thunder Bluff taxi node off HBD world coords: %.1f, %.1f vs %.1f, %.1f"):format(tb and tb[3] or 0, tb and tb[4] or 0, twx, twy))
+    -- Shipped Retail door for Blackfathom Deeps [221] must sit near Ashenvale NW coast in HBD (west, north)
+    local bfd = dr.DoorData.retail[221]
+    assert(bfd and bfd[1] == 1 and bfd[2] > 0 and bfd[3] > 3500, "BFD door world axes swapped")
+    -- Route from Crossroads to Ahanu in Thunder Bluff (Ride to Thunder Bluff, QID 6362) must fly Crossroads -> TB
+    local oldFac, oldTaxi = NS.player.faction, NS.TaxiData.tbc
+    NS.player.faction = "Horde"
+    NS.TaxiData.tbc = env.TaxiData.forever
+    NS.db.profile.routing.assumeAllTaxi = false
+    function GetBindLocation() return "The Crossroads Inn" end
+    NS.TravelGraph.Build()
+    local sx, sy, si = z2w(0.515, 0.303, 1413)     -- Crossroads
+    local gx, gy, gi = z2w(0.456, 0.558, 1456)     -- Ahanu in Thunder Bluff
+    local p = NS.TravelGraph.FindPath(sx, sy, si, gx, gy, gi, { hearth = false })
+    assert(p and p.legs and #p.legs >= 2, "expected flight path to Thunder Bluff")
+    local sawTaxi = false
+    for _, l in ipairs(p.legs) do
+        if l.mode == "taxi" then
+            sawTaxi = true
+            assert(l.from.name:find("Crossroads", 1, true) and l.to.name:find("Thunder Bluff", 1, true),
+                ("expected Crossroads -> Thunder Bluff flight, got %s -> %s"):format(tostring(l.from.name), tostring(l.to.name)))
+        end
+    end
+    assert(sawTaxi, "Ride to Thunder Bluff route did not use Crossroads -> TB flight")
+    NS.player.faction, NS.TaxiData.tbc = oldFac, oldTaxi
+    _G.MAPS = mapsPrev
+    NS.db.profile.routing.assumeAllTaxi = true
+    NS.TravelGraph.Build()
+    print("HBD world-coordinate parity + Ride to Thunder Bluff route OK")
+end
+
 print("ALL OFFLINE TESTS PASSED")
