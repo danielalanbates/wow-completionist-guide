@@ -5,6 +5,8 @@
 - Routes to the nearest thing not done: quests, dungeons, professions, achievements, legacy points, items.
 - Batch mode, turn-ins first, "set your home" suggestions, two-step quests, objective markers and a crossbones arrow.
 - Optional auto accept, turn-in, reward choice, inn home binding and equip (each with its own switch); repeatable and already-done quests are never auto-accepted, and picked-up quests already done on your character or account scope are skipped.
+- Auto equip calculates class stat weights across item levels, ignores Poor (grey) trash over worn gear, and weighs Hunter melee weapons as stat sticks (+Agility) rather than melee swing DPS.
+- Shipped flight master, teleport, and instance entrance world coordinates match HereBeDragons world axes (`west, north`) across all game versions.
 - Quests the giver no longer offers (optional lead-ins) are left out, and the waypoint arrow labels distant accept, turn-in, and counted objectives clearly.
 - Contribute also records where a quest item was used.
 - WoW Forever: objective places for more new quests.
