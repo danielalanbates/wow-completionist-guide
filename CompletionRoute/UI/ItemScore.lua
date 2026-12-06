@@ -20,8 +20,16 @@ local W = {
     DRUID = { ITEM_MOD_STRENGTH_SHORT = 0.6, ITEM_MOD_AGILITY_SHORT = 0.7, ITEM_MOD_INTELLECT_SHORT = 0.6, ITEM_MOD_SPIRIT_SHORT = 0.5, ITEM_MOD_STAMINA_SHORT = 0.45, ITEM_MOD_SPELL_POWER_SHORT = 0.7, ITEM_MOD_ATTACK_POWER_SHORT = 0.35, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 1.8 },
 }
 W.DEATHKNIGHT = W.WARRIOR; W.MONK = W.ROGUE; W.DEMONHUNTER = W.ROGUE; W.EVOKER = W.MAGE
--- armor is a small bonus for everyone
+-- armor is a small bonus for everyone; hunters hold melee weapons as stat sticks (+Agility), not swing DPS
 local ARMOR_W = 0.03
+local MELEE_DPS_W = { HUNTER = 0.1 }
+local RANGED = { INVTYPE_RANGED = true, INVTYPE_RANGEDRIGHT = true, INVTYPE_THROWN = true, INVTYPE_RELIC = true }
+local function itemLoc(link)
+    local fn = C_Item and C_Item.GetItemInfo or GetItemInfo
+    if not (link and fn) then return nil end
+    local ok, loc = pcall(function() return select(9, fn(link)) end)
+    return ok and loc or nil
+end
 
 -- equip location -> inventory slot ids to compare against
 local SLOTS = {
@@ -43,10 +51,15 @@ function IS.Score(link)
     if not link then return nil end
     local stats = getStats(link)
     if not stats then return nil end
-    local w = W[NS.player and NS.player.class or "WARRIOR"] or W.WARRIOR
-    local s = 0
+    local class = NS.player and NS.player.class or "WARRIOR"
+    local w = W[class] or W.WARRIOR
+    local s, loc = 0, nil
     for stat, val in pairs(stats) do
         local wt = w[stat]
+        if wt and stat == "ITEM_MOD_DAMAGE_PER_SECOND_SHORT" and MELEE_DPS_W[class] then
+            if loc == nil then loc = itemLoc(link) or false end
+            if loc and not RANGED[loc] then wt = MELEE_DPS_W[class] end
+        end
         if wt then s = s + val * wt
         elseif stat == "RESISTANCE0_NAME" then s = s + val * ARMOR_W end
     end
@@ -57,7 +70,7 @@ end
 function IS.Compare(link)
     local score = IS.Score(link)
     if not score then return nil end
-    local equipLoc = select(9, (C_Item and C_Item.GetItemInfo or GetItemInfo)(link))
+    local equipLoc = itemLoc(link)
     local slots = equipLoc and SLOTS[equipLoc]
     if not slots then return score end
     local worst, worstLink
@@ -92,15 +105,8 @@ end
 -- Returns gain, pct;  or nil, why, unknown (true: a usable item could not be weighed; false: it is no contender).
 local HAND = { INVTYPE_WEAPON = true, INVTYPE_2HWEAPON = true, INVTYPE_WEAPONMAINHAND = true, INVTYPE_WEAPONOFFHAND = true,
                INVTYPE_SHIELD = true, INVTYPE_HOLDABLE = true }
-local RANGED = { INVTYPE_RANGED = true, INVTYPE_RANGEDRIGHT = true, INVTYPE_THROWN = true, INVTYPE_RELIC = true }
 local ONE_HAND = { INVTYPE_WEAPON = true, INVTYPE_WEAPONMAINHAND = true }
 local OFF_WEAPON = { INVTYPE_WEAPON = true, INVTYPE_WEAPONOFFHAND = true }
-local function itemLoc(link)
-    local fn = C_Item and C_Item.GetItemInfo or GetItemInfo
-    if not (link and fn) then return nil end
-    local ok, loc = pcall(function() return select(9, fn(link)) end)
-    return ok and loc or nil
-end
 local function worn(slot)
     if not GetInventoryItemLink then return nil end
     local ok, l = pcall(GetInventoryItemLink, "player", slot)
@@ -303,8 +309,17 @@ local function bagItem(bag, slot)
     return link, bound
 end
 
--- which slot `it` would improve: slot, gain, worn item level;  or nil, why not.  Item levels first; WoW Forever's are
--- small and often equal, so at the same level the better gear score (class stat weights, armor, weapon damage) counts.
+local function hasBonusStat(link)
+    local stats = getStats(link)
+    if not stats then return false end
+    for stat, val in pairs(stats) do
+        if val ~= 0 and stat ~= "RESISTANCE0_NAME" and stat ~= "ITEM_MOD_DAMAGE_PER_SECOND_SHORT" then return true end
+    end
+    return false
+end
+
+-- which slot `it` would improve: slot, gain, worn item level;  or nil, why not.  Never replaces Common+ gear with
+-- Poor (grey) trash, and whenever class stats are present (IS.Score), requires candidate class benefit not to drop.
 AE.BETTER_SCORE = 1.05
 function AE.Upgrade(it, bound)
     if not it then return nil, "item data not loaded yet" end
@@ -328,29 +343,49 @@ function AE.Upgrade(it, bound)
     else
         return nil, "not gear this equips"
     end
-    local best, gain, why
+    local best, gain, fromLvl, why
     for _, slot in ipairs(targets) do
         local worn_ = GetInventoryItemLink("player", slot)
         local w = worn_ and info(worn_)
         local ok = true
         if worn_ and not w then ok, why = false, "what you wear is not loaded yet"
         elseif w and w.quality == HEIRLOOM then ok, why = false, "never over an heirloom"
+        elseif w and (it.quality or 1) == 0 and (w.quality or 1) >= 1 then ok, why = false, "poor (grey) quality"
+        elseif w and (it.quality or 1) <= 1 and (w.quality or 1) >= 2 and ARMOR_SLOT[loc] and hasBonusStat(w.link) and not hasBonusStat(it.link) then
+            ok, why = false, "worn gear has bonus stats"
         elseif sameKind then
             ok = w ~= nil and w.class == it.class and w.sub == it.sub and w.loc == loc
             if not ok then why = why or "not the same kind of weapon as the one you hold" end
         end
         if ok then
-            local g = it.level - (w and w.level or 0)
-            if g == 0 and w then
-                local new, old = IS.Score(it.link) or 0, IS.Score(w.link) or 0
-                if new > old * AE.BETTER_SCORE + 0.01 then g = 0.5 end
+            local ilvlDiff = it.level - (w and w.level or 0)
+            local g = 0
+            local newS, oldS = 0, 0
+            if w then
+                newS = IS.Score(it.link) or 0
+                oldS = IS.Score(w.link) or 0
             end
-            if g > 0 and (not gain or g > gain) then best, gain = slot, g
-            elseif g <= 0 then why = ("item level %d, you wear %d%s"):format(it.level, w and w.level or 0, g == 0 and " with stats as good" or "") end
+            if not w then
+                g = it.level
+            elseif newS > 0 or oldS > 0 then
+                if newS + 0.01 < oldS then
+                    why = ("lower class score (%.1f vs %.1f worn)"):format(newS, oldS)
+                elseif newS > oldS * AE.BETTER_SCORE + 0.01 then
+                    g = ilvlDiff > 0 and ilvlDiff or 0.5
+                elseif ilvlDiff > 0 then
+                    g = ilvlDiff
+                end
+            elseif ilvlDiff > 0 then
+                g = ilvlDiff
+            end
+            if g > 0 and (not gain or g > gain) then best, gain, fromLvl = slot, g, w and w.level or 0
+            elseif g <= 0 and (newS + 0.01 >= oldS) then
+                why = ("item level %d, you wear %d%s"):format(it.level, w and w.level or 0, ilvlDiff == 0 and " with stats as good" or "")
+            end
         end
     end
     if not best then return nil, why or "not better than what you wear" end
-    return best, gain, it.level - math.floor(gain)
+    return best, gain, fromLvl
 end
 
 -- Quest reward (owner, 2026-12-03): the choice that is an upgrade by the auto equip rules (the biggest item level
@@ -431,8 +466,10 @@ function AE.Run()
     if best.binds then
         verb = (best.quality or 9) <= AE.CONFIRM_QUALITY and "Equipping and binding" or "Rare or better, so the game is asking you:"
     end
-    NS:Print(("%s %s (%s). /cr equip off stops this."):format(verb, best.link,
-        best.gain < 1 and "same item level, better stats" or ("item level %d -> %d"):format(best.from, best.to)))
+    local whyText = best.from == best.to and "same item level, better stats"
+        or (best.gain < 1 and ("better class stats, item level %d -> %d"):format(best.from, best.to)
+            or ("item level %d -> %d"):format(best.from, best.to))
+    NS:Print(("%s %s (%s). /cr equip off stops this."):format(verb, best.link, whyText))
     return best
 end
 -- The game's "this will bind it to you" question, for a piece asked for here: answered yes up to uncommon (green).
@@ -485,7 +522,7 @@ end
 local function soon() if NS.Throttle then NS:Throttle("autoequip", 1.5, function() AE.Run() end) end end
 function AE.Set(on)
     NS.db.profile.autoEquip = on and true or false
-    NS:Print("Auto equip " .. (on and ("on: higher item level, your armor type, bind-on-equip " .. (AE.BoE() and "included." or "left alone.")) or "off."))
+    NS:Print("Auto equip " .. (on and ("on: class stat upgrades & item level, your armor type, bind-on-equip " .. (AE.BoE() and "included." or "left alone.")) or "off."))
     if on then refused = nil soon() end
 end
 for _, e in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do

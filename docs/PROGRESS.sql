@@ -84,4 +84,9 @@ INSERT INTO issues VALUES
 INSERT INTO runs VALUES
  ('2026-12-04','test_quest_auto (inn bind, Crossroads HomeStep, repeat/done)','all','pass','checked all 5 flavors'),
  ('2026-12-04','test_auto_route + test_step_window + test_ui + test_flow + check_all','all','pass','all suites passed');
+INSERT INTO issues VALUES
+ ('2026-12-05','Ride to Thunder Bluff and all shipped taxi/teleport/door coords had swapped (Pos_0, Pos_1) vs HereBeDragons (Pos_1/west, Pos_0/north)','fixed','Data/Taxi_*.lua, Data/Teleports.lua, Data/Doors_retail.lua, tools/gen_taxi.py, tools/gen_doors.py, tools/gen_maps.py, tools/stubs.lua updated to HBD axes'),
+ ('2026-12-05','Auto-equip equipped grey trash over +Agility Hunter knife due to higher ilvl/DPS','fixed','UI/ItemScore.lua weighs Hunter melee DPS at 0.1 (ranged keeps 2.6), blocks poor (grey) quality over Common+ gear and white no-stat armor over green+ bonus-stat armor, and gates ilvl upgrades on IS.Score');
+INSERT INTO runs VALUES
+ ('2026-12-05','test_gear + test_offline (HBD parity + Thunder Bluff route) + test_teleports + test_doors + test_auto_route + test_quest_auto + check_all','all','pass','48 gear checks, 214 auto_route, 1296 quest_auto, all checks passed');
 COMMIT;
