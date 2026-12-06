@@ -87,8 +87,9 @@ INSERT INTO runs VALUES
 INSERT INTO issues VALUES
  ('2026-12-05','Ride to Thunder Bluff and all shipped taxi/teleport/door coords had swapped (Pos_0, Pos_1) vs HereBeDragons (Pos_1/west, Pos_0/north)','fixed','Data/Taxi_*.lua, Data/Teleports.lua, Data/Doors_retail.lua, tools/gen_taxi.py, tools/gen_doors.py, tools/gen_maps.py, tools/stubs.lua updated to HBD axes'),
  ('2026-12-05','Auto-equip equipped grey trash over +Agility Hunter knife due to higher ilvl/DPS','fixed','UI/ItemScore.lua weighs Hunter melee DPS at 0.1 (ranged keeps 2.6), blocks poor (grey) quality over Common+ gear and white no-stat armor over green+ bonus-stat armor, and gates ilvl upgrades on IS.Score'),
- ('2026-12-05','Arrow sent players to one exact point inside large quest-mob areas (The Disruption Ends / Thorn Hill)','fixed','Routing/Router.lua adds KILL_NEAR_YARDS (240 yd) + sibling/learned area spread; UI/Arrow.lua shows crossed bones and In hunt/objective area');
+ ('2026-12-05','Arrow sent players to one exact point inside large quest-mob areas (The Disruption Ends / Thorn Hill)','fixed','Routing/Router.lua adds KILL_NEAR_YARDS (240 yd) + sibling/learned area spread; UI/Arrow.lua shows crossed bones and In hunt/objective area'),
+ ('2026-12-05','Clicking the crossbones icon did not target the mob the guide sees','fixed','UI/Beacon.lua B.TargetNames + UI/Arrow.lua CompletionRouteArrowTargetButton SecureActionButtonTemplate running /cleartarget [dead] + /targetexact');
 INSERT INTO runs VALUES
  ('2026-12-05','test_gear + test_offline (HBD parity + Thunder Bluff route) + test_teleports + test_doors + test_auto_route + test_quest_auto + check_all','all','pass','48 gear checks, 214 auto_route, 1296 quest_auto, all checks passed'),
- ('2026-12-05','test_auto_route (hunt area) + test_offline + test_step_window + test_ui + check_all','all','pass','all suites passed');
+ ('2026-12-05','test_auto_route (hunt area) + test_offline (crossbones target button) + test_step_window + test_ui + check_all','all','pass','all suites passed');
 COMMIT;
