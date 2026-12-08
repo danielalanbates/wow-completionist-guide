@@ -93,7 +93,16 @@ function QA.Enabled(kind)
     if kind == "accept" then return p.autoAccept and true or false end
     if kind == "turnin" then return p.autoTurnin and true or false end
     if kind == "bind" then return p.autoBind and true or false end
-    return (p.autoAccept or p.autoTurnin or p.autoBind) and true or false
+    if kind == "flight" then return p.autoFlight and true or false end
+    return (p.autoAccept or p.autoTurnin or p.autoBind or p.autoFlight) and true or false
+end
+function QA.FlightOn()
+    local p = prof()
+    return (p and p.autoFlight) and true or false
+end
+function QA.SetFlight(on)
+    local p = prof()
+    if p then p.autoFlight = on and true or false end
 end
 function QA.Key()
     local k = prof() and prof().autoModifier
@@ -486,6 +495,102 @@ function QA.ReadBinder()
     return nil
 end
 
+-- Find the flight master "Show me where I can fly" gossip option: returns selectFn, label or nil.
+local function isTaxiOption(opt)
+    if type(opt) ~= "table" then return false end
+    if opt.icon == 132059 then return true end
+    if type(opt.icon) == "string" and opt.icon:lower():find("taxigossipicon", 1, true) then return true end
+    if type(opt.type) == "string" and opt.type:lower() == "taxi" then return true end
+    if type(opt.name) == "string" then
+        local n = opt.name:lower()
+        if n:find("where i can fly", 1, true) or n:find("need a ride", 1, true) or n:find("need a flight", 1, true)
+            or n:find("take a flight", 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+function QA.ReadTaxiGossip()
+    local C = C_GossipInfo
+    if type(C) == "table" and C.GetOptions and (C.SelectOption or C.SelectOptionByIndex) then
+        for i, opt in ipairs(safe(C.GetOptions) or {}) do
+            if isTaxiOption(opt) then
+                if opt.gossipOptionID and C.SelectOption then
+                    local id = opt.gossipOptionID
+                    return function() return C.SelectOption(id) end, opt.name
+                elseif C.SelectOptionByIndex then
+                    local idx = opt.orderIndex ~= nil and opt.orderIndex or i
+                    return function() return C.SelectOptionByIndex(idx) end, opt.name
+                end
+            end
+        end
+    end
+    local getOpts, selOpt = api("GetGossipOptions"), api("SelectGossipOption")
+    if getOpts and selOpt then
+        local opts = { safe(getOpts) }
+        for k = 1, #opts, 2 do
+            if type(opts[k + 1]) == "string" and opts[k + 1]:lower() == "taxi" then
+                local idx = (k + 1) / 2
+                return function() return selOpt(idx) end, opts[k]
+            end
+        end
+    end
+    return nil
+end
+
+-- Ordered list of destination flight nodes the current route wants from right here (furthest connected hop first,
+-- falling back to 1st hop when intermediate flights are not directly connected), plus `fromNode` when known.
+function QA.WantedTaxiTargets()
+    local P = NS.Progress
+    local step = P and P.current
+    if not (P and P.guide and step) then return {}, nil end
+    if step.action == "f" then return {}, nil end   -- "Get the X flight path": learn only, do not fly away
+    local explicit
+    if step.action == "F" then
+        local raw = step.target or (type(step.title) == "string" and (step.title:match("^[Ff]ly to%s+(.+)$") or step.title)) or nil
+        if raw and raw ~= "" then
+            local node = NS.TravelGraph and NS.TravelGraph.NodeByName and NS.TravelGraph.NodeByName(raw) or nil
+            explicit = node or { name = raw }
+        end
+    end
+    local _, _, _, pinst, pwx, pwy = U.PlayerPos()
+    local path = NS.Router and NS.Router.CurrentPath and select(1, safe(NS.Router.CurrentPath, true))
+    local legs = path and path.legs
+    if legs and #legs > 0 then
+        local startIdx
+        if legs[1].mode == "taxi" then
+            startIdx = 1
+        elseif legs[1].mode == "walk" and (legs[1].dist or 0) <= 120 and legs[2] and legs[2].mode == "taxi" then
+            startIdx = 2
+        end
+        if startIdx then
+            local fromNode = legs[startIdx].from
+            local nearHere = true
+            if fromNode and pwx and fromNode.inst == pinst and fromNode.wx and fromNode.wy then
+                nearHere = math.sqrt((fromNode.wx - pwx) ^ 2 + (fromNode.wy - pwy) ^ 2) <= 250
+            elseif fromNode and pwx and fromNode.inst and fromNode.inst ~= pinst then
+                nearHere = false
+            end
+            if nearHere then
+                local chain = {}
+                for i = startIdx, #legs do
+                    if legs[i].mode ~= "taxi" or not legs[i].to then break end
+                    chain[#chain + 1] = legs[i].to
+                end
+                local out = {}
+                if explicit then out[#out + 1] = explicit end
+                for i = #chain, 1, -1 do
+                    if not explicit or chain[i] ~= explicit then out[#out + 1] = chain[i] end
+                end
+                if #out > 0 then return out, fromNode end
+            end
+        end
+    end
+    if explicit then return { explicit }, nil end
+    return {}, nil
+end
+
 -- ---------------------------------------------------------------------------
 -- Dialog handlers (each makes at most one call that changes anything)
 -- ---------------------------------------------------------------------------
@@ -560,6 +665,26 @@ local function tryBind(evt, guid, step)
     return note(evt, nil, "pick bind", nil, step.homeInn or label or step.title)
 end
 
+local lastTaxiGossipAt = -1e9
+local function wantsFlightLearnStep()
+    local P = NS.Progress
+    local step = P and P.current
+    return (P and P.guide and step and step.action == "f") and true or false
+end
+local function tryTaxiGossip(evt, guid)
+    if evt ~= "GOSSIP_SHOW" or not QA.Enabled("flight") then return false end
+    if now() - lastTaxiGossipAt < 2 then return false end
+    local selectTaxi, label = QA.ReadTaxiGossip()
+    if not selectTaxi then return false end
+    local targets = QA.WantedTaxiTargets()
+    local learnOnly = (#targets == 0) and wantsFlightLearnStep()
+    if #targets == 0 and not learnOnly then return false end
+    lastTaxiGossipAt = now()
+    markBusy(evt .. ":" .. guid)
+    safe(selectTaxi)
+    return note(evt, nil, "pick taxi", nil, (targets[1] and targets[1].name) or label)
+end
+
 function QA.OnList(evt)
     if not QA.Enabled() then return false end
     local guid = npcGUID() or "?"
@@ -572,6 +697,7 @@ function QA.OnList(evt)
     local w = list and QA.Window() or nil
     if list and w and onList(evt, list, guid, w) then return true end
     if hStep and tryBind(evt, guid, hStep) then return true end
+    if tryTaxiGossip(evt, guid) then return true end
     if not list then return note(evt, nil, nil, "no quest list API on this client") end
     if not w then return note(evt, nil, nil, "no route") end
     return note(evt, nil, nil, "nothing of the window here")
@@ -732,6 +858,120 @@ function QA.OnConfirmBinder(evt, area)
     return note(evt, nil, "confirm bind", nil, area or (step and (step.homeInn or step.title)))
 end
 
+-- TAXIMAP_OPENED: take the flight the router recommends (or an explicit F step) when Auto flight path is enabled.
+local lastTaxiTakeAt = -1e9
+local function taxiNameMatch(nodeName, destName)
+    if type(nodeName) ~= "string" or type(destName) ~= "string" then return false end
+    local a = nodeName:lower():match("^%s*(.-)%s*$")
+    local b = destName:lower():match("^%s*(.-)%s*$")
+    if a == "" or b == "" then return false end
+    if a == b then return true end
+    local aCity = a:match("^([^,]+)")
+    local bCity = b:match("^([^,]+)")
+    aCity = aCity and aCity:match("^%s*(.-)%s*$") or a
+    bCity = bCity and bCity:match("^%s*(.-)%s*$") or b
+    return aCity == bCity or a == bCity or b == aCity
+end
+
+function QA.OnTaxiMap(evt)
+    clearBusy()
+    if NS.TravelGraph and NS.TravelGraph.LearnTaxi then
+        pcall(NS.TravelGraph.LearnTaxi, true, true)
+    end
+    if not QA.Enabled("flight") then return false end
+    if InCombatLockdown and InCombatLockdown() then return false end
+    if UnitOnTaxi and UnitOnTaxi("player") then return false end
+    local guid = npcGUID()
+    if QA.KeyDown() or (guid and QA.Paused(guid)) then return note(evt, nil, nil, "paused") end
+    if now() - lastTaxiTakeAt < 2 then return false end
+    local targets, fromNode = QA.WantedTaxiTargets()
+    if #targets == 0 then return note(evt, nil, nil, "no flight needed") end
+    local takeTaxi = api("TakeTaxiNode")
+    if type(takeTaxi) ~= "function" then return false end
+    local TG = NS.TravelGraph
+
+    -- Retail FlightMapFrame / C_TaxiMap
+    local pins
+    local FMF = api("FlightMapFrame")
+    if FMF and FMF.IsVisible and FMF:IsVisible() and FMF.pinPools and FMF.pinPools.FlightMap_FlightPointPinTemplate then
+        pins = {}
+        for pin in FMF.pinPools.FlightMap_FlightPointPinTemplate:EnumerateActive() do
+            if pin.taxiNodeData then pins[#pins + 1] = pin.taxiNodeData end
+        end
+    end
+    local CTM = api("C_TaxiMap")
+    if (not pins or #pins == 0) and type(CTM) == "table" and CTM.GetAllTaxiNodes then
+        local getTaxiMap = api("GetTaxiMapID")
+        local taxiMapID = getTaxiMap and tonumber(safe(getTaxiMap)) or nil
+        if taxiMapID and taxiMapID > 0 then
+            local list = safe(CTM.GetAllTaxiNodes, taxiMapID)
+            if type(list) == "table" and #list > 0 then pins = list end
+        end
+    end
+    if pins and #pins > 0 then
+        local reachable = (Enum and Enum.FlightPathState and Enum.FlightPathState.Reachable) or 1
+        local current = (Enum and Enum.FlightPathState and Enum.FlightPathState.Current) or 0
+        if fromNode and fromNode.taxiID then
+            for _, d in ipairs(pins) do
+                if d.state == current and d.nodeID and d.nodeID ~= fromNode.taxiID then
+                    return note(evt, nil, nil, "wrong flight master", d.name)
+                end
+            end
+        end
+        for _, dest in ipairs(targets) do
+            for _, d in ipairs(pins) do
+                if d.state == reachable and d.slotIndex and ((dest.taxiID and d.nodeID == dest.taxiID) or taxiNameMatch(d.name, dest.name)) then
+                    local cost = tonumber(safe(api("TaxiNodeCost"), d.slotIndex)) or 0
+                    local money = tonumber(safe(api("GetMoney")))
+                    if money and cost > money then
+                        hint("taxicost:" .. tostring(d.name or dest.name), ("Auto flight: need %s to fly to %s."):format(U.FmtMoney(cost), tostring(d.name or dest.name)))
+                        return note(evt, nil, nil, "not enough money", d.name or dest.name)
+                    end
+                    lastTaxiTakeAt = now()
+                    safe(takeTaxi, d.slotIndex)
+                    return note(evt, nil, "fly", nil, d.name or dest.name)
+                end
+            end
+        end
+    end
+
+    -- Classic / Era / TBC / MoP / Forever TaxiFrame
+    local numNodes, nodeType, nodeName = api("NumTaxiNodes"), api("TaxiNodeGetType"), api("TaxiNodeName")
+    if numNodes and nodeType then
+        local count = tonumber(safe(numNodes)) or 0
+        if fromNode and fromNode.taxiID and TG and TG.NodeByName and nodeName then
+            for i = 1, count do
+                if safe(nodeType, i) == "CURRENT" then
+                    local cur = TG.NodeByName(safe(nodeName, i))
+                    if cur and cur.taxiID and cur.taxiID ~= fromNode.taxiID then
+                        return note(evt, nil, nil, "wrong flight master", cur.name)
+                    end
+                end
+            end
+        end
+        for _, dest in ipairs(targets) do
+            for i = 1, count do
+                if safe(nodeType, i) == "REACHABLE" then
+                    local nm = nodeName and safe(nodeName, i) or nil
+                    local mapped = (nm and TG and TG.NodeByName) and TG.NodeByName(nm) or nil
+                    if (dest.taxiID and mapped and mapped.taxiID == dest.taxiID) or taxiNameMatch(nm, dest.name) then
+                        local cost = tonumber(safe(api("TaxiNodeCost"), i)) or 0
+                        local money = tonumber(safe(api("GetMoney")))
+                        if money and cost > money then
+                            hint("taxicost:" .. tostring(nm or dest.name), ("Auto flight: need %s to fly to %s."):format(U.FmtMoney(cost), tostring(nm or dest.name)))
+                            return note(evt, nil, nil, "not enough money", nm or dest.name)
+                        end
+                        lastTaxiTakeAt = now()
+                        safe(takeTaxi, i)
+                        return note(evt, nil, "fly", nil, nm or dest.name)
+                    end
+                end
+            end
+        end
+    end
+    return note(evt, nil, nil, "destination not reachable", targets[1] and targets[1].name)
+end
+
 NS:RegisterEvent("GOSSIP_SHOW", function(evt) QA.OnList(evt) end)
 NS:RegisterEvent("QUEST_GREETING", function(evt) QA.OnList(evt) end)
 NS:RegisterEvent("QUEST_DETAIL", function(evt, item) QA.OnDetail(evt, item) end)
@@ -739,6 +979,7 @@ NS:RegisterEvent("QUEST_PROGRESS", function(evt) QA.OnProgress(evt) end)
 NS:RegisterEvent("QUEST_COMPLETE", function(evt) QA.OnComplete(evt) end)
 NS:RegisterEvent("QUEST_ACCEPT_CONFIRM", function(evt, who, title, q) QA.OnConfirm(evt, who, title, q) end)
 NS:RegisterEvent("CONFIRM_BINDER", function(evt, area) QA.OnConfirmBinder(evt, area) end)
+NS:RegisterEvent("TAXIMAP_OPENED", function(evt) QA.OnTaxiMap(evt) end)
 for _, e in ipairs({ "GOSSIP_CLOSED", "QUEST_FINISHED" }) do NS:RegisterEvent(e, clearBusy) end
 for _, e in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do
     NS:RegisterEvent(e, function() stale = true clearBusy() end)
@@ -926,8 +1167,8 @@ NS:On("PLAYER_READY", QA.FirstRun)
 local function onoff(v) return v and "|cff00ff00on|r" or "|cff888888off|r" end
 function QA.PrintStatus()
     local p = prof()
-    NS:Print(("Auto accept %s, auto turn in %s, choose reward %s, set home %s. Only quests in the guide's next steps; %s"):format(
-        onoff(p.autoAccept), onoff(p.autoTurnin), onoff(p.autoChooseReward), onoff(p.autoBind),
+    NS:Print(("Auto accept %s, auto turn in %s, choose reward %s, set home %s, flight path %s. Only quests in the guide's next steps; %s"):format(
+        onoff(p.autoAccept), onoff(p.autoTurnin), onoff(p.autoChooseReward), onoff(p.autoBind), onoff(p.autoFlight),
         QA.Key() == "NONE" and "no pause key." or ("hold " .. QA.KEY_LABEL[QA.Key()] .. " to do a quest giver yourself.")))
     local e = QA.last
     if e then
@@ -942,13 +1183,14 @@ function QA.Command(rest)
     elseif w1 == "turnin" or w1 == "turn-in" then p.autoTurnin = not p.autoTurnin
     elseif w1 == "reward" then p.autoChooseReward = not p.autoChooseReward
     elseif w1 == "home" or w1 == "bind" then p.autoBind = not p.autoBind
-    elseif w1 == "on" then p.autoAccept, p.autoTurnin, p.autoBind = true, true, true
-    elseif w1 == "off" then p.autoAccept, p.autoTurnin, p.autoBind = false, false, false
+    elseif w1 == "flight" or w1 == "taxi" then p.autoFlight = not p.autoFlight
+    elseif w1 == "on" then p.autoAccept, p.autoTurnin, p.autoBind, p.autoFlight = true, true, true, true
+    elseif w1 == "off" then p.autoAccept, p.autoTurnin, p.autoBind, p.autoFlight = false, false, false, false
     elseif w1 == "key" then
         if not KEY_WORD[w2] then NS:Print("Usage: /cr auto key shift|ctrl|alt|none") return end
         p.autoModifier = KEY_WORD[w2]
     elseif w1 ~= "" and w1 ~= "status" then
-        NS:Print("Usage: /cr auto [accept|turnin|reward|home|on|off|key <shift|ctrl|alt|none>]")
+        NS:Print("Usage: /cr auto [accept|turnin|reward|home|flight|on|off|key <shift|ctrl|alt|none>]")
         return
     end
     QA.PrintStatus()
@@ -959,7 +1201,7 @@ function QA.Snapshot()
     local p = prof() or {}
     local out = { accept = p.autoAccept and true or false, turnin = p.autoTurnin and true or false,
                   reward = p.autoChooseReward and true or false, bind = p.autoBind and true or false,
-                  key = QA.Key(), recent = {} }
+                  flight = p.autoFlight and true or false, key = QA.Key(), recent = {} }
     for i = math.max(1, #QA.recent - 7), #QA.recent do
         local e = QA.recent[i]
         out.recent[#out.recent + 1] = ("%s q=%s %s"):format(e.evt, tostring(e.q), e.act or ("no: " .. tostring(e.why)))
@@ -971,6 +1213,7 @@ end
 function QA.ResetState()
     acted, actedN, hinted, offered = {}, 0, {}, {}
     pause.guid, busy.key, pendingBind, stale = nil, nil, nil, false
+    lastTaxiGossipAt, lastTaxiTakeAt = -1e9, -1e9
     QA.recent, QA.last = {}, nil
 end
 function QA.MarkStale() stale = true end

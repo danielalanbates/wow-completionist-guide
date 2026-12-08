@@ -572,9 +572,12 @@ local function playGuide(g)
     NS.player.faction, NS.player.class, NS.player.race = FACTION, CLASS, RACE
     wipeWorld(math.max(1, tonumber(g.minlevel) or 1))
     if whoMode == "plan" then
+        -- --who plan replays the exact guide steps cost_matrix.lua priced (without Access.PrefixFor prepending extra steps)
+        NS.Access = nil
         W.level = 999
         -- a prerequisite counts as done before the guide unless a step this character takes turns it in (a quest only
-        -- another faction's or class's steps turn in is earlier content for it, as in CostModel.PlanSteps)
+        -- another faction's or class's steps turn in is earlier content for it, as in CostModel.PlanSteps); external
+        -- zone-access unlock chains (Data/Access.lua) not turned in by this guide are likewise already unlocked
         local tin = {}
         for _, s in ipairs(steps) do
             if (s.action == "T" or s.action == "t") and s.qid and CM.Takes(s, planWho) then for _, q in ipairs(s.qid) do tin[q] = true end end

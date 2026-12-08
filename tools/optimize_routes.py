@@ -1127,13 +1127,14 @@ def save_rows(path, rows, own=None):
 def check_sums(path):
     """tools/cost_matrix.lua --list --steps rows: does the Python fold of the parts give the Lua checksum?"""
     n = bad = 0
-    for line in open(path):
-        rec = json.loads(line)
-        n += 1
-        if checksum(rec["steps"]) != rec["sum"]:
-            bad += 1
-            if bad <= 5:
-                print("MISMATCH %s: python %d, lua %d" % (rec["id"], checksum(rec["steps"]), rec["sum"]))
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            rec = json.loads(line)
+            n += 1
+            if checksum(rec["steps"]) != rec["sum"]:
+                bad += 1
+                if bad <= 5:
+                    print("MISMATCH %s: python %d, lua %d" % (rec["id"], checksum(rec["steps"]), rec["sum"]))
     print("checksums: %d guides, %d mismatches" % (n, bad))
     return 2 if bad else 0
 
@@ -1141,8 +1142,8 @@ def check_sums(path):
 def solve_all(a, fl, inp, solving, rows, prev, t0):
     """solve every guide of the matrix file `inp` into `rows` (and out of `prev`); each row also goes to the progress
     file `solving` as it is done"""
-    with open(solving, "w") as fo:
-        for k, line in enumerate(open(inp)):
+    with open(solving, "w", encoding="utf-8") as fo, open(inp, encoding="utf-8") as fi:
+        for k, line in enumerate(fi):
             rec = json.loads(line)
             if a.guide and rec["id"] != a.guide:
                 continue

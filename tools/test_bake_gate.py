@@ -146,7 +146,8 @@ class BakeGate(unittest.TestCase):
         self.assertEqual(rows["t:gate:both"]["gate"], "keep")
         lua = os.path.join(self.dir, "RouteOrder_era.lua")
         self.assertEqual(opt.write_lua("era", list(rows.values()), lua), 2)
-        text = open(lua).read()
+        with open(lua, encoding="utf-8") as fh:
+            text = fh.read()
         self.assertIn('O["t:gate:both"] = { n = 4, sum = %d, o = "1,3,2,4", va = 1000, vb = 900, vah = 1000, vbh = 900 }'
                       % rows["t:gate:both"]["sum"], text)
         self.assertIn('O["t:gate:alliance"] = { n = 4, sum = %d, o = "1,3,2,4", va = 1000, vb = 900 }'

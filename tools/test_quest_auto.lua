@@ -1191,6 +1191,169 @@ do
     for i, id in ipairs(keep) do NS.Guide.list[i] = id end
 end
 
+-- Auto flight path (GOSSIP_SHOW taxi pick, TAXIMAP_OPENED Classic + Retail C_TaxiMap/FlightMapFrame, f learn-only, F fly, taxiFix)
+do
+    local NS = harness("forever", "gossip")
+    local QA, TG = NS.QuestAuto, NS.TravelGraph
+    t("flight: autoFlight defaults to true", QA.FlightOn() == true and QA.Enabled("flight") == true)
+
+    -- Toggle via /cr auto flight
+    QA.Command("flight")
+    t("flight: /cr auto flight toggles off", QA.FlightOn() == false and QA.Enabled("flight") == false)
+    QA.Command("flight")
+    t("flight: /cr auto flight toggles back on", QA.FlightOn() == true)
+
+    -- Stand at Sentinel Hill flight master (Westfall) with a route wanting Lakeshire, Redridge via taxi (Sentinel Hill -> Stormwind -> Lakeshire)
+    local westfall = NS.Util.MapIDByName("Westfall") or 1436
+    local redridge = NS.Util.MapIDByName("Redridge Mountains") or 1433
+    local dunMorogh = NS.Util.MapIDByName("Dun Morogh") or 1426
+    NS.player.faction = "Alliance"
+    NS.db.profile.routing.taxiPolicy = "known"
+    NS.db.char.knownTaxi = { [2] = true, [4] = true, [5] = true, [6] = true } -- Stormwind (2), Sentinel Hill (4), Lakeshire (5), Ironforge (6)
+    TG.Build()
+    local sh = TG.taxiByID[4]
+    local lake = TG.taxiByID[5]
+    assert(sh and lake, "expected Sentinel Hill (4) and Lakeshire (5) taxi nodes")
+    PLAYER.map, PLAYER.x, PLAYER.y = westfall, 0.566, 0.526
+    PLAYER.wx, PLAYER.wy, PLAYER.inst = sh.wx, sh.wy, sh.inst
+
+    NS.Guide.Register({
+        id = "t:auto_flight", name = "Auto Flight", type = "Quests", zone = redridge, minlevel = 1, maxlevel = 30,
+        text = ("T Report to Lakeshire|QID|9601|M|30.0,44.0|Z|%d; Redridge Mountains|"):format(redridge),
+    })
+    W.quests[9601] = "complete"
+    NS.Progress.Load("t:auto_flight")
+    NS.Router.Invalidate()
+    local targets, fromNode = QA.WantedTaxiTargets()
+    t("flight: WantedTaxiTargets returns Lakeshire destination from Sentinel Hill",
+        #targets >= 1 and targets[1].taxiID == 5 and fromNode and fromNode.taxiID == 4,
+        targets[1] and targets[1].name)
+
+    -- 1) GOSSIP_SHOW selects the flight master taxi option when a flight is needed
+    D.offers, D.active = {}, {}
+    D.gossipOpts = { { name = "Show me where I can fly.", icon = 132059, gossipOptionID = 901 } }
+    newNPC()
+    local c = fire("GOSSIP_SHOW")
+    t("flight: GOSSIP_SHOW picks flight master taxi option", one(c, "C_GossipInfo.SelectOption 901"), show(c))
+
+    -- 2) TAXIMAP_OPENED on Classic TaxiFrame takes the reachable Lakeshire flight (furthest hop; falls back to Stormwind if Lakeshire not directly reachable)
+    local tookSlot = nil
+    local taxiMoney = 5000
+    local nodes = {
+        { name = "Sentinel Hill, Westfall", typ = "CURRENT", cost = 0 },
+        { name = "Stormwind, Elwynn", typ = "REACHABLE", cost = 110 },
+        { name = "Lakeshire, Redridge", typ = "REACHABLE", cost = 190 },
+        { name = "Ironforge, Dun Morogh", typ = "REACHABLE", cost = 250 },
+    }
+    NumTaxiNodes = function() return #nodes end
+    TaxiNodeGetType = function(i) return nodes[i] and nodes[i].typ end
+    TaxiNodeName = function(i) return nodes[i] and nodes[i].name end
+    TaxiNodeCost = function(i) return (nodes[i] and nodes[i].cost) or 0 end
+    GetMoney = function() return taxiMoney end
+    TakeTaxiNode = function(i) tookSlot = i end
+
+    -- Insufficient gold check first
+    taxiMoney = 50
+    QA.ResetState()
+    fire("TAXIMAP_OPENED")
+    t("flight: refuses flight and prints hint when player lacks money", tookSlot == nil and QA.last and QA.last.why == "not enough money",
+        QA.last and QA.last.why)
+
+    -- Sufficient gold -> takes slot 3 (Lakeshire, furthest hop); when Lakeshire is DISTANT, falls back to 1st hop Stormwind (slot 2)
+    taxiMoney = 5000
+    QA.ResetState()
+    fire("TAXIMAP_OPENED")
+    t("flight: Classic TAXIMAP_OPENED takes furthest reachable hop Lakeshire (slot 3)", tookSlot == 3 and QA.last and QA.last.act == "fly", tostring(tookSlot))
+    if #targets > 1 then
+        nodes[3].typ = "DISTANT"
+        tookSlot = nil
+        QA.ResetState()
+        fire("TAXIMAP_OPENED")
+        t("flight: falls back to first hop Stormwind (slot 2) when furthest hop is not directly connected", tookSlot == 2, tostring(tookSlot))
+        nodes[3].typ = "REACHABLE"
+    end
+
+    -- Wrong flight master guard (map says CURRENT is Stormwind #2 while router expected Sentinel Hill #4)
+    tookSlot = nil
+    nodes[1] = { name = "Stormwind, Elwynn", typ = "CURRENT", cost = 0 }
+    QA.ResetState()
+    fire("TAXIMAP_OPENED")
+    t("flight: refuses flight when talking to a different flight master than planned",
+        tookSlot == nil and QA.last and QA.last.why == "wrong flight master")
+    nodes[1] = { name = "Sentinel Hill, Westfall", typ = "CURRENT", cost = 0 }
+
+    -- Shift modifier pauses auto flight
+    tookSlot = nil
+    D.mods.SHIFT = true
+    QA.ResetState()
+    fire("TAXIMAP_OPENED")
+    t("flight: holding pause modifier skips auto flight", tookSlot == nil and QA.last and QA.last.why == "paused")
+    D.mods.SHIFT = false
+
+    -- "f" step ("Get the X flight path"): GOSSIP_SHOW still opens the flight map to learn it, but TAXIMAP_OPENED does NOT fly away
+    NS.Guide.Register({
+        id = "t:learn_fp", name = "Learn FP", type = "Quests", zone = dunMorogh, minlevel = 1, maxlevel = 30,
+        text = ("f Kharanos|M|47.0,52.0|Z|%d; Dun Morogh|"):format(dunMorogh),
+    })
+    NS.Progress.Load("t:learn_fp")
+    QA.ResetState()
+    newNPC()
+    c = fire("GOSSIP_SHOW")
+    t("flight: 'f' learn-flight-path step still opens taxi gossip to discover node",
+        one(c, "C_GossipInfo.SelectOption 901"), show(c))
+    tookSlot = nil
+    fire("TAXIMAP_OPENED")
+    t("flight: 'f' learn-flight-path step does NOT fly away on TAXIMAP_OPENED", tookSlot == nil)
+
+    -- Explicit "F" step ("Fly to Ironforge"): destination is in Dun Morogh, player is at Sentinel Hill (takes slot 4 Ironforge, overriding tram shortcut)
+    NS.Guide.Register({
+        id = "t:explicit_fly", name = "Explicit Fly", type = "Quests", zone = dunMorogh, minlevel = 1, maxlevel = 30,
+        text = ("F Fly to Ironforge|M|47.0,52.0|Z|%d; Dun Morogh|"):format(dunMorogh),
+    })
+    NS.Progress.Load("t:explicit_fly")
+    QA.ResetState()
+    tookSlot = nil
+    fire("TAXIMAP_OPENED")
+    t("flight: explicit 'F' step flies to named destination (Ironforge slot 4)", tookSlot == 4, tostring(tookSlot))
+
+    -- Retail C_TaxiMap fallback (without FlightMapFrame pins enumerated yet)
+    NumTaxiNodes, TaxiNodeGetType, TaxiNodeName = nil, nil, nil
+    GetTaxiMapID = function() return 1415 end
+    C_TaxiMap = {
+        GetAllTaxiNodes = function(mapID)
+            if mapID ~= 1415 then return {} end
+            return {
+                { nodeID = 4, slotIndex = 1, name = "Sentinel Hill, Westfall", state = 0 },
+                { nodeID = 6, slotIndex = 7, name = "Ironforge, Dun Morogh", state = 1 },
+            }
+        end,
+    }
+    QA.ResetState()
+    tookSlot = nil
+    fire("TAXIMAP_OPENED")
+    t("flight: Retail C_TaxiMap.GetAllTaxiNodes takes slotIndex 7", tookSlot == 7, tostring(tookSlot))
+    C_TaxiMap, GetTaxiMapID = nil, nil
+
+    -- taxiFix coordinate learning: <= 40 yd ignored, > 40 yd (< 800 yd) saved and applied on TG.Build()
+    NumTaxiNodes = function() return #nodes end
+    TaxiNodeGetType = function(i) return nodes[i] and nodes[i].typ end
+    TaxiNodeName = function(i) return nodes[i] and nodes[i].name end
+    local origWx, origWy = sh.wx, sh.wy
+    PLAYER.wx, PLAYER.wy = origWx + 20, origWy
+    TG.LearnTaxi(true, true)
+    local fkey = NS.dataFlavor or NS.flavor
+    t("taxiFix: ignores small <=40 yd player offset within normal interaction range",
+        not (NS.db.global.taxiFix and NS.db.global.taxiFix[fkey] and NS.db.global.taxiFix[fkey][4]))
+    PLAYER.wx, PLAYER.wy = origWx + 120, origWy - 60
+    TG.LearnTaxi(true, true)
+    TG.Build()
+    local fixedSh = TG.taxiByID[4]
+    t("taxiFix: records displaced flight master (>40 yd) and applies coordinates on TG.Build()",
+        fixedSh and math.abs(fixedSh.wx - (origWx + 120)) < 0.01 and math.abs(fixedSh.wy - (origWy - 60)) < 0.01)
+
+    NumTaxiNodes, TaxiNodeGetType, TaxiNodeName, TaxiNodeCost, GetMoney, TakeTaxiNode = nil, nil, nil, nil, nil, nil
+end
+
 for _, line in ipairs(cpu) do print("cpu  " .. line) end
 
 print(("%d passed, %d failed"):format(passed, failed))

@@ -555,8 +555,8 @@ function P.StepObjective(q, step)
 end
 
 -- Is the step something to kill?  A kill step; or an objective the game types as a creature ("monster"); or loot that
--- comes off a creature (NS.ObjKill from Data/ObjSpots_<flavor>.lua, or the step's own note).  UI/Arrow.lua shows
--- crossed bones when such a step is close (owner, 2026-12-03).
+-- comes off a creature (NS.ObjKill from Data/ObjSpots_<flavor>.lua, or the step's own note).  UI/Beacon.lua shows
+-- crossed bones over enemy nameplates when such a step is active.
 function P.IsKillStep(s)
     if not s then return false end
     local a = s.action
@@ -570,15 +570,65 @@ function P.IsKillStep(s)
         local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
         local mine = P.StepObjective(q, s)
         local off = NS.ObjKill and NS.ObjKill[q]
+        local matched = false
         for i, o in ipairs(ok and type(objs) == "table" and objs or {}) do
             if not o.finished and (not mine or o.text == mine.text) then
+                matched = true
                 if o.type == "monster" then return true end
-                if o.type == "item" and ((off and ("," .. off .. ","):find("," .. i .. ",", 1, true))
-                    or note:find("spawn of npc", 1, true)) then return true end
+                if o.type == "object" then return false end
+                if o.type == "item" then
+                    if (off and ("," .. off .. ","):find("," .. i .. ",", 1, true))
+                        or note:find("spawn of npc", 1, true) or note:find("slain", 1, true) then
+                        return true
+                    end
+                    return false
+                end
+            end
+        end
+        if matched then return false end
+    end
+    return note:find("slain", 1, true) ~= nil or (s.title or ""):find("^Kill ") ~= nil
+end
+
+-- Is this kill step for one specific NPC / unique target (count == 1) rather than hunting multiple quest mobs?
+-- Specific NPC kills keep the directional guide arrow pointing at the spawn instead of switching to crossbones.
+function P.IsSpecificKill(s)
+    if not P.IsKillStep(s) then return false end
+    if s.partOf then return false end
+    local q = s.qid and s.qid[1]
+    if q and U.IsOnQuest(q) then
+        local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+        local mine = P.StepObjective(q, s)
+        for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do
+            if not o.finished and (not mine or o.text == mine.text) then
+                if type(o.numRequired) == "number" and o.numRequired > 0 then
+                    return o.numRequired == 1
+                end
+                local _, req = (o.text or ""):match("(%d+)%s*/%s*(%d+)")
+                if req then return tonumber(req) == 1 end
             end
         end
     end
-    return note:find("slain", 1, true) ~= nil or (s.title or ""):find("^Kill ") ~= nil
+    local note = s.note or ""
+    local title = s.title or ""
+    local maxCount = 0
+    for n in note:gmatch("%((%d+)%)") do
+        local v = tonumber(n)
+        if v and v > maxCount then maxCount = v end
+    end
+    if maxCount > 0 then return maxCount == 1 end
+    if s.loot and #s.loot > 0 then
+        local total = 0
+        for _, l in ipairs(s.loot) do
+            if (l.qty or 1) > 1 then return false end
+            total = total + (l.qty or 1)
+        end
+        if total == 1 then return true end
+    end
+    local tNum = tonumber(title:match("^[Kk]ill%s+(%d+)%s+"))
+    if tNum then return tNum == 1 end
+    if s.action == "K" and title:find("^[Kk]ill%s+") then return true end
+    return false
 end
 
 function P.CheckStep(step)
@@ -829,24 +879,49 @@ function P.NotReady(s)
     end
     return held
 end
--- where the game itself marks the quest: mapID, x, y (nil when it has no marker)
-local function questSpot(q, home)
+-- where the game itself marks the quest: mapID, x, y, isFinalEndpoint (nil when it has no marker)
+-- When `home` (destination zone) is known it is checked before `here` so cross-zone quests resolve directly to their
+-- real endpoint instead of a zone-border transition indicator on `here`.  When `finalOnly` is true (turn-ins), sibling
+-- zone maps on the current continent are also checked for a non-indicator pin before falling back to transition arrows.
+local function questSpot(q, home, finalOnly)
     if not C_QuestLog then return nil end
+    local fallback
     if C_QuestLog.GetQuestsOnMap then
         local here = U.PlayerPos()
-        local maps = {}
-        if here then maps[#maps + 1] = here end
-        if home and home ~= here then maps[#maps + 1] = home end
+        local maps, seen = {}, {}
+        local function addMap(m)
+            if m and m > 0 and not seen[m] then seen[m] = true maps[#maps + 1] = m end
+        end
+        addMap(home)
+        addMap(here)
+        if finalOnly and here and C_Map and C_Map.GetMapInfo then
+            local okp, info = pcall(C_Map.GetMapInfo, here)
+            local parent = okp and info and info.parentMapID
+            if parent and parent > 0 then
+                if C_Map.GetMapChildrenInfo then
+                    local zoneType = Enum and Enum.UIMapType and Enum.UIMapType.Zone or 3
+                    local okc, kids = pcall(C_Map.GetMapChildrenInfo, parent, zoneType, true)
+                    for _, k in ipairs(okc and type(kids) == "table" and kids or {}) do
+                        addMap(k and k.mapID)
+                    end
+                end
+                addMap(parent)
+            end
+        end
         for _, map in ipairs(maps) do
             local ok, list = pcall(C_QuestLog.GetQuestsOnMap, map)
             for _, e in ipairs(ok and type(list) == "table" and list or {}) do
-                if e.questID == q and e.x and e.y then return map, e.x, e.y end
+                if e.questID == q and e.x and e.y and (e.x ~= 0 or e.y ~= 0) then
+                    if not e.isMapIndicatorQuest then return map, e.x, e.y, true end
+                    fallback = fallback or { map, e.x, e.y }
+                end
             end
         end
     end
+    if fallback then return fallback[1], fallback[2], fallback[3], false end
     if C_QuestLog.GetNextWaypoint then
         local ok, map, x, y = pcall(C_QuestLog.GetNextWaypoint, q)
-        if ok and map and x and y then return map, x, y end
+        if ok and map and x and y and (x ~= 0 or y ~= 0) then return map, x, y, false end
     end
     return nil
 end

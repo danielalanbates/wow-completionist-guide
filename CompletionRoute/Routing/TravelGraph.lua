@@ -221,12 +221,18 @@ function TG.Build()
     local flavor = NS.flavor
     -- Forever has its own taxi network (Data/Taxi_forever.lua); era data is the fallback
     local taxi = NS.TaxiData and (NS.TaxiData[NS.dataFlavor or flavor] or NS.TaxiData[flavor] or NS.TaxiData.tbc)
+    local fkey = NS.dataFlavor or flavor
+    local tfix = NS.db and NS.db.global and NS.db.global.taxiFix and NS.db.global.taxiFix[fkey]
     local fac = faction()
     if taxi then
         for id, n in pairs(taxi.nodes) do
             if not TAXI_BLACKLIST[id] then
                 local name, cont, wx, wy, f = n[1], n[2], n[3], n[4], n[5]
                 if f == "N" or f == fac then
+                    local fix = tfix and tfix[id]
+                    if fix and fix[3] == cont and type(fix[1]) == "number" and type(fix[2]) == "number" then
+                        wx, wy = fix[1], fix[2]
+                    end
                     local node = newNode("taxi", cont, wx, wy, name)
                     node.taxiID = id
                     TG.taxiByID[id] = node
@@ -403,17 +409,40 @@ local function continentMaps()
     return out
 end
 
-function TG.LearnTaxi(quiet)
-    local learned = 0
+local function recordTaxiSpot(node)
+    if not (node and node.taxiID and NS.db and NS.db.global) then return false end
+    if UnitOnTaxi and UnitOnTaxi("player") then return false end
+    local _, _, _, pinst, pwx, pwy = U.PlayerPos()
+    if not pwx or pinst ~= node.inst then return false end
+    local d = dist(pwx, pwy, node.wx, node.wy)
+    if d <= 40 or d >= 800 then return false end
+    local fkey = NS.dataFlavor or NS.flavor or "era"
+    local g = NS.db.global
+    g.taxiFix = g.taxiFix or {}
+    g.taxiFix[fkey] = g.taxiFix[fkey] or {}
+    g.taxiFix[fkey][node.taxiID] = { pwx, pwy, pinst }
+    node.wx, node.wy = pwx, pwy
+    TG.built = false
+    return true
+end
+
+function TG.LearnTaxi(quiet, fromTaxiMap)
+    local learned, fixed = 0, false
     local map = U.PlayerPos()
     learned = learned + harvestMap(map)
     for _, m in ipairs(continentMaps()) do learned = learned + harvestMap(m) end
     -- retail FlightMapFrame pin harvest
     if FlightMapFrame and FlightMapFrame.pinPools and FlightMapFrame.pinPools.FlightMap_FlightPointPinTemplate then
         local unreachable = (Enum and Enum.FlightPathState and Enum.FlightPathState.Unreachable) or 2
+        local current = (Enum and Enum.FlightPathState and Enum.FlightPathState.Current) or 0
         for pin in FlightMapFrame.pinPools.FlightMap_FlightPointPinTemplate:EnumerateActive() do
             local d = pin.taxiNodeData
-            if d and d.nodeID and d.state ~= nil and d.state ~= unreachable and markKnown(d.nodeID) then learned = learned + 1 end
+            if d and d.nodeID and d.state ~= nil and d.state ~= unreachable then
+                if markKnown(d.nodeID) then learned = learned + 1 end
+                if fromTaxiMap and d.state == current and TG.taxiByID and TG.taxiByID[d.nodeID] then
+                    if recordTaxiSpot(TG.taxiByID[d.nodeID]) then fixed = true end
+                end
+            end
         end
     end
     -- classic clients: while a flight master's map is open the legacy API lists your nodes
@@ -423,18 +452,21 @@ function TG.LearnTaxi(quiet)
             if t == "REACHABLE" or t == "CURRENT" then
                 local nm = TaxiNodeName and TaxiNodeName(i)
                 local node = nm and TG.NodeByName and TG.NodeByName(nm)
-                if node and node.taxiID and markKnown(node.taxiID) then learned = learned + 1 end
+                if node and node.taxiID then
+                    if markKnown(node.taxiID) then learned = learned + 1 end
+                    if fromTaxiMap and t == "CURRENT" and recordTaxiSpot(node) then fixed = true end
+                end
             end
         end
     end
-    if learned > 0 then
+    if learned > 0 or fixed then
         TG.TaxiChanged()
-        if not quiet then NS:Print("Learned " .. learned .. " flight path(s).") end
+        if learned > 0 and not quiet then NS:Print("Learned " .. learned .. " flight path(s).") end
     end
     return learned
 end
 
-NS:RegisterEvent("TAXIMAP_OPENED", function() pcall(TG.LearnTaxi) end)
+NS:RegisterEvent("TAXIMAP_OPENED", function() pcall(TG.LearnTaxi, false, true) end)
 NS:On("PLAYER_READY", function()
     NS:After(8, function()
         pcall(TG.LearnTaxi, true)

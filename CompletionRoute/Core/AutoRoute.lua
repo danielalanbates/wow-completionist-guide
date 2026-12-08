@@ -70,6 +70,9 @@ function A.Store()
     s.done = s.done or {}
     s.ignored = s.ignored or {}
     s.ignoredQuests = s.ignoredQuests or {}
+    for k in pairs(s.ignored) do
+        if type(k) == "string" and k:sub(1, 6) == "batch:" then s.ignored[k] = nil end
+    end
     return s
 end
 local function doneSet(cat)
@@ -1135,13 +1138,15 @@ local function turnInStep(g, q)
     end
     local c = h.step
     if not from then c.title = U.QuestTitle(q) or ("Quest " .. q) end
-    if not from or not from.coords then
-        local map, x, y = P.QuestSpot(q, from and from.zone)
+    if (not from or not from.coords) and not c._finalSpot then
+        local map, x, y, final = P.QuestSpot(q, from and from.zone, true)
         if map then
+            if final then c._finalSpot = true end
             local old = c.coords and c.coords[1]
             if c.zone ~= map or not old or old.x ~= x or old.y ~= y then
                 c.coords, c.zone, c.zoneName, c.zoneInherited = { { x = x, y = y } }, map, U.MapName(map), nil
-                c._wx, c._wy, c._winst, c._zwx, c._zwy, c._zwinst, c._locSource, c._entrance, c._aw = nil
+                c._wx, c._wy, c._winst, c._zwx, c._zwy, c._zwinst, c._locSource, c._entrance, c._aw =
+                    nil, nil, nil, nil, nil, nil, nil, nil, nil
             end
         end
     end
@@ -1326,12 +1331,28 @@ function A.NotePick()
 end
 if NS.RegisterEvent then NS:RegisterEvent("QUEST_ACCEPTED", function() A.logChanged = true end) end
 local function unitForStep(u, step)
-    if not u then return nil end
-    if not u.batch then return u end
-    for _, b in ipairs(u.batch) do
-        for _, s in ipairs(b.steps or {}) do if s == step or (step.key and s.key == step.key) then return b end end
+    if not step then return nil end
+    if step.action == "h" or step.homeInn then return nil end
+    local sq = step.qid and step.qid[1]
+    if u and not u.batch then
+        if (not u.q and not sq) or (u.q and sq == u.q) then return u end
+        for _, s in ipairs(u.steps or {}) do if s == step or (step.key and s.key == step.key) then return u end end
+    elseif u and u.batch then
+        for _, b in ipairs(u.batch) do
+            if sq and b.q == sq then return b end
+            for _, s in ipairs(b.steps or {}) do if s == step or (step.key and s.key == step.key) then return b end end
+        end
     end
-    return u
+    if sq then
+        local cat = (u and u.cat) or (P and P.guide and P.guide.auto)
+        if cat == "Quests" then
+            local pool = A.AddLogQuests(A.Pool("Quests"))
+            turnInStep((P and P.guide) or { id = autoId("Quests") }, 0)
+            local idx = unitIndex[pool]
+            if idx and idx[sq] then return idx[sq] end
+        end
+    end
+    return nil
 end
 local function targetMatchesStep(name, step)
     local low = type(name) == "string" and name:match("^%s*(.-)%s*$"):lower() or ""
@@ -1572,11 +1593,11 @@ end
 -- declines it for this character.  The step goes after what is at hand and before leaving the inn.
 A.HOME_AT, A.HOME_WORK, A.HOME_AROUND, A.HOME_FAR = 150, 3, 350, 600
 local homeSteps = {}                                  -- [inn name] = step
-local innSpots, innsFrom                              -- built once: { name, map, x, y, wx, wy, inst }
+local innSpots, innsFrom, innsFac                     -- built once per faction: { name, map, x, y, wx, wy, inst }
 local function inns()
-    if innSpots and innsFrom == NS.InnData then return innSpots end
-    innSpots, innsFrom = {}, NS.InnData
     local mine = NS.player and NS.player.faction
+    if innSpots and innsFrom == NS.InnData and innsFac == mine then return innSpots end
+    innSpots, innsFrom, innsFac = {}, NS.InnData, mine
     for name, d in pairs(NS.InnData or {}) do
         local f = NS.InnFaction and NS.InnFaction[name]
         local map = (not f or f == mine) and U.MapIDByName(d[1])
@@ -1624,7 +1645,7 @@ function A.HomeStep()
                 and (not GetTime or GetTime() - (s.boundAt or 0) >= 5) then
                 s.bindDone, s.boundAt = nil, nil
             end
-            if P.IsDone(s) or s.bindDone then return nil end
+            if P.IsDone(s) or s.bindDone or (A.Store().ignored[s.key] ~= nil) then return nil end
             return s
         end
     end

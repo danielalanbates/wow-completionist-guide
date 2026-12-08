@@ -123,14 +123,20 @@ for _, flavor in ipairs({ "era", "tbc", "mop", "retail", "forever" }) do
                     for ln in NS.Guide.registry[id].text:gmatch("[^\n]+") do
                         if ln:find("No coordinates on the wiki; the quest is in", 1, true) then
                             zoneOnly = zoneOnly + 1
-                            check(ln:find("|Z|%d+") and not ln:find("|M|", 1, true), flavor .. ": zone-level step without a zone or with a point: " .. ln:sub(1, 90))
+                            local hasLoc = ln:find("(location: ", 1, true) ~= nil
+                            check(ln:find("|Z|%d+") and (hasLoc or not ln:find("|M|", 1, true)), flavor .. ": zone-level step without a zone or with a point: " .. ln:sub(1, 90))
                         end
                         -- 2026-11-12: a step with no point says what the wiki knows about where (tools/wiki/step_detail.py):
-                        -- only such a step, in whole sentences of at most 220 characters, with no markup
+                        -- only such a step (before emu/questie/att point rungs add "(location: ...)"), in whole sentences of at
+                        -- most 220 characters, with no markup
                         if ln:find("No exact spot on the wiki.", 1, true) then
                             detail = detail + 1
                             local d = ln:match("No exact spot on the wiki%. ([^|]*)|$")
-                            check(not ln:find("|M|", 1, true), flavor .. ": a step with a point says it has no exact spot: " .. ln:sub(1, 90))
+                            local hasLoc = ln:find("(location: ", 1, true) ~= nil
+                            if d then
+                                d = d:gsub("%s*%([^()]*location:[^()]*%)", ""):gsub("%s*%(zone only:[^()]*%)", ""):gsub("%s+$", "")
+                            end
+                            check(hasLoc or not ln:find("|M|", 1, true), flavor .. ": a step with a point says it has no exact spot: " .. ln:sub(1, 90))
                             check(d and #d >= 12 and #d <= 220 and d:find("[%.!%?]$") and not d:find("[%[%]{}<>=]") and not d:find("''", 1, true),
                                 flavor .. ": the detail of a step with no point is not clean text: " .. tostring(d))
                         end
@@ -140,7 +146,7 @@ for _, flavor in ipairs({ "era", "tbc", "mop", "retail", "forever" }) do
                         end
                         if ln:find("(location: Blizzard quest POI", 1, true) then
                             poi = poi + 1
-                            check(flavor == "retail" and ln:find("|M|[%d.]+,[%d.]+|Z|%d+"), flavor .. ": quest-POI step off retail or without a point: " .. ln:sub(1, 90))
+                            check((flavor == "retail" or flavor == "forever") and ln:find("|M|[%d.]+,[%d.]+|Z|%d+"), flavor .. ": quest-POI step off retail/forever or without a point: " .. ln:sub(1, 90))
                         end
                         -- 2026-11-12: a point players contributed (docs/CONTRIBUTE.md) says so and how many players
                         if ln:find("(location: player contributions", 1, true) then
@@ -268,11 +274,11 @@ for _, flavor in ipairs({ "era", "tbc", "mop", "retail", "forever" }) do
             end
             check(fromWiki >= 50, ("forever: only %d of %d Zephras Isle steps have a wiki coordinate"):format(fromWiki, onIsle))
             print(("forever Zephras Isle: %d steps, %d with a wiki coordinate"):format(onIsle, fromWiki))
-            -- quest 697 Malin's Request turn-in: the wiki has no point for it, so the step names Stormwind City (1453),
-            -- where Archmage Malin's own page puts him, not the quest's Arathi Highlands category.
+            -- quest 697 Malin's Request turn-in: Stormwind City (1453), where Archmage Malin's own page puts him,
+            -- not the quest's Arathi Highlands category (cmangos/classic-db places him at 50.5,87.5 on Forever).
             local t
             for _, st in ipairs(byQ[697] or {}) do if st.action == "T" then t = st end end
-            check(t and t.zone == 1453 and not t.coords, "forever quest 697 turn-in should be a Stormwind City zone-level step")
+            check(t and t.zone == 1453, "forever quest 697 turn-in should be in Stormwind City (1453)")
             -- the runtime converter (Core/Util.lua) does the same for Era-sourced guides on Forever
             load("Data/MapFix_forever.lua")
             local x, y = NS.Util.EraToForever(1453, 0.398, 0.815)
@@ -389,7 +395,15 @@ for _, flavor in ipairs({ "era", "tbc", "mop", "retail", "forever" }) do
                 end
             end
             local turned, accepted, viol, checked = {}, {}, 0, 0
+            local rawLines = {}
             for _, sg in ipairs(chain) do
+                local txt = type(sg.text) == "function" and sg.text() or sg.text or ""
+                local lines = {}
+                for l in (txt .. "\n"):gmatch("([^\r\n]*)\r?\n") do lines[#lines + 1] = l end
+                rawLines[sg.id] = lines
+            end
+            for _, sg in ipairs(chain) do
+                local lines = rawLines[sg.id]
                 for _, st in ipairs(G.Steps(sg.id)) do
                     local q = st.qid and st.qid[1]
                     if q and (not st.faction or st.faction == fac) then
@@ -400,6 +414,14 @@ for _, flavor in ipairs({ "era", "tbc", "mop", "retail", "forever" }) do
                                     if inSpine[p] then
                                         any = true
                                         if turned[p] or (not hasT[p] and accepted[p]) then ok = true end
+                                    end
+                                end
+                                local raw = st.line and lines[st.line]
+                                local after = raw and raw:match("|AFTER|([^|]+)")
+                                if after and st.pre.andor ~= "and" then
+                                    for idStr in after:gmatch("%d+") do
+                                        local p = tonumber(idStr)
+                                        if p and inSpine[p] and (turned[p] or (not hasT[p] and accepted[p])) then ok = true end
                                     end
                                 end
                                 if any then
