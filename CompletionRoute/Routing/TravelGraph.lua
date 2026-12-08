@@ -483,52 +483,83 @@ end)
 -- ---------------------------------------------------------------------------
 -- Hearth location (learned)
 -- ---------------------------------------------------------------------------
+TG.HEARTH_MIN_YARDS = 200   -- never burn Hearthstone when already this close to your home point
+TG.BIND_MAX_DRIFT = 300     -- saved bind coordinates farther than this from InnData[name] are ignored/healed
+
+local function innSeed(name)
+    local seed = name and NS.InnData and NS.InnData[name]
+    if not seed then return nil end
+    return zoneToWorld(seed[1], seed[2], seed[3])
+end
+
 function TG.HearthWorld()
     local b = NS.db.char.bind
-    if b and b.wx then return b.wx, b.wy, b.inst, b.name end
     local name = GetBindLocation and GetBindLocation()
-    local seed = name and NS.InnData and NS.InnData[name]
-    if seed then
-        local wx, wy, inst = zoneToWorld(seed[1], seed[2], seed[3])
-        if wx then return wx, wy, inst, name end
+    local sx, sy, sinst = innSeed(name)
+    if b and b.wx and (not name or b.name == name) then
+        if not sx or (b.inst == sinst and dist(b.wx, b.wy, sx, sy) <= TG.BIND_MAX_DRIFT) then
+            return b.wx, b.wy, b.inst, b.name
+        end
     end
+    if sx then return sx, sy, sinst, name end
+    if b and b.wx and not name then return b.wx, b.wy, b.inst, b.name end
     return nil
 end
-local function recordBindHere()
+local function recordBindHere(exactBind)
     local map, x, y, inst, wx, wy = U.PlayerPos()
-    if wx then
-        local old = NS.db.char.bind
-        NS.db.char.bind = { wx = wx, wy = wy, inst = inst, map = map, x = x, y = y, name = GetBindLocation and GetBindLocation() or "Home" }
-        NS:Debug("Hearth location recorded: " .. tostring(NS.db.char.bind.name))
-        -- a new home moves every hearth-first route (costs from the player); pair costs never use the hearth
-        if not old or old.inst ~= inst or dist(old.wx, old.wy, wx, wy) > 30 then TG.OneShotChanged() end
+    if not wx then return end
+    local name = GetBindLocation and GetBindLocation() or "Home"
+    local sx, sy, sinst = innSeed(name)
+    if not exactBind and sx and (inst ~= sinst or dist(wx, wy, sx, sy) > TG.BIND_MAX_DRIFT) then
+        return
     end
+    local old = NS.db.char.bind
+    NS.db.char.bind = { wx = wx, wy = wy, inst = inst, map = map, x = x, y = y, name = name }
+    NS:Debug("Hearth location recorded: " .. tostring(name))
+    -- a new home moves every hearth-first route (costs from the player); pair costs never use the hearth
+    if not old or old.inst ~= inst or dist(old.wx, old.wy, wx, wy) > 30 then TG.OneShotChanged() end
 end
 TG.RecordBindHere = recordBindHere
-NS:RegisterEvent("HEARTHSTONE_BOUND", function() recordBindHere() NS:After(1, recordBindHere) end)
--- learn the hearth spot whenever we are resting AT our bind location (inn name == bind name)
+NS:RegisterEvent("HEARTHSTONE_BOUND", function() recordBindHere(true) NS:After(1, function() recordBindHere(true) end) end)
+-- learn the hearth spot whenever we are resting AT our bind location (inn name == bind name), or heal stale coords
 NS:RegisterEvent("PLAYER_UPDATE_RESTING", function()
     if IsResting and IsResting() then
         local sub = GetSubZoneText and GetSubZoneText()
         local bindname = GetBindLocation and GetBindLocation()
         local b = NS.db.char.bind
-        if sub and bindname and (sub == bindname or (GetMinimapZoneText and GetMinimapZoneText() == bindname)) and (not b or b.name ~= bindname) then
-            recordBindHere()
+        if sub and bindname and (sub == bindname or (GetMinimapZoneText and GetMinimapZoneText() == bindname)) then
+            local sx, sy, sinst = innSeed(bindname)
+            local drifted = sx and b and b.wx and (b.inst ~= sinst or dist(b.wx, b.wy, sx, sy) > TG.BIND_MAX_DRIFT)
+            if not b or b.name ~= bindname or drifted then
+                recordBindHere(true)
+            end
         end
     end
 end)
 -- After hearthing we arrive at the inn: record position once loading finishes
-local hearthPending = false
+local hearthPendingAt = nil
 NS:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED", function(_, unit, _, spellID)
     if unit == "player" and (spellID == NS.HEARTH_SPELL or spellID == NS.ASTRAL_RECALL
-                             or (NS.Teleports and NS.Teleports.IsHearthSpell(spellID))) then hearthPending = true end
+                             or (NS.Teleports and NS.Teleports.IsHearthSpell(spellID))) then
+        hearthPendingAt = (GetTime and GetTime()) or 0
+    end
 end)
-NS:RegisterEvent("PLAYER_ENTERING_WORLD", function()
-    if hearthPending then hearthPending = false NS:After(3, recordBindHere) end
-end)
-NS:RegisterEvent("PLAYER_CONTROL_GAINED", function()
-    if hearthPending then hearthPending = false NS:After(1, recordBindHere) end
-end)
+for _, cancelEv in ipairs({ "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_STOP" }) do
+    NS:RegisterEvent(cancelEv, function(_, unit, _, spellID)
+        if unit == "player" and (spellID == NS.HEARTH_SPELL or spellID == NS.ASTRAL_RECALL
+                                 or (NS.Teleports and NS.Teleports.IsHearthSpell(spellID))) then
+            hearthPendingAt = nil
+        end
+    end)
+end
+local function finishPendingHearth(delay)
+    if not hearthPendingAt then return end
+    local age = ((GetTime and GetTime()) or 0) - hearthPendingAt
+    hearthPendingAt = nil
+    if age <= 20 then NS:After(delay, function() recordBindHere(false) end) end
+end
+NS:RegisterEvent("PLAYER_ENTERING_WORLD", function() finishPendingHearth(3) end)
+NS:RegisterEvent("PLAYER_CONTROL_GAINED", function() finishPendingHearth(1) end)
 
 -- ---------------------------------------------------------------------------
 -- Roads: predetermined paths through zones (hand-authored Data/Roads_*.lua, image-traced via
@@ -764,11 +795,11 @@ function TG.FindPath(sx, sy, sinst, gx, gy, ginst, opts)
         best = { cost = wc, legs = { { mode = "walk", from = start, to = goal, cost = wc, dist = d } } }
         if d < 300 then return TG.PathCacheStore(ckey, best) end   -- nothing beats walking 300 yards
     end
-    -- hearth virtual node
+    -- hearth virtual node (skip if already near the home point)
     local hearthNodes = {}
     if useHearth then
         local hx, hy, hinst, hname = TG.HearthWorld()
-        if hx then
+        if hx and not (sinst == hinst and dist(sx, sy, hx, hy) <= TG.HEARTH_MIN_YARDS) then
             local ready, cd, kind, id, isToy = U.HearthReady()
             local aready, acd, akind, aid = U.AstralRecallReady()
             local function hnode(cdleft, k, i, label, toy)

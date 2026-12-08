@@ -208,6 +208,42 @@ local function isEliteNpc(id)
     local rk = n and tonumber(n[nk.rank]) or 0
     return rk == 1 or rk == 2 or rk == 3
 end
+local function npcSpawnsCount(sp)
+    local c = 0
+    if type(sp) == "table" then for _, pts in pairs(sp) do if type(pts) == "table" then c = c + #pts end end end
+    return c
+end
+local function mobMaxLevel(r, ob)
+    local ql = tonumber(r[qk.questLevel]) or 0
+    if ql <= 0 or type(ob) ~= "table" then return nil end
+    local worst = nil
+    for _, x in ipairs(list(ob[1])) do
+        local n = type(x) == "table" and x[1] and data.npc[x[1]]
+        local ml = n and tonumber(n[nk.maxLevel]) or 0
+        if ml > 0 and ml >= ql - 8 and ml <= ql + 8 then
+            worst = worst and math.min(worst, ml) or ml
+        end
+    end
+    for _, x in ipairs(list(ob[3])) do
+        local it = type(x) == "table" and x[1] and data.item[x[1]]
+        if it and it[ik.class] == 12 and #list(it[ik.objectDrops]) == 0 and #list(it[ik.vendors]) == 0 then
+            local bestN, bestS = nil, -1
+            for _, nid in ipairs(list(it[ik.npcDrops])) do
+                local n = data.npc[nid]
+                local ml = n and tonumber(n[nk.maxLevel]) or 0
+                local rk = n and tonumber(n[nk.rank]) or 0
+                if ml > 0 and rk == 0 and ml >= ql - 6 and ml <= ql + 6 then
+                    local sc = npcSpawnsCount(n[nk.spawns])
+                    if sc > 0 and (sc > bestS or (sc == bestS and (not bestN or ml > bestN))) then
+                        bestN, bestS = ml, sc
+                    end
+                end
+            end
+            if bestN then worst = worst and math.min(worst, bestN) or bestN end
+        end
+    end
+    return worst
+end
 local function allEliteNpcs(ids)
     if type(ids) ~= "table" or #ids == 0 then return false end
     for _, nid in ipairs(ids) do if not isEliteNpc(nid) then return false end end
@@ -265,6 +301,8 @@ for q, r in pairs(data.quest) do
     -- levels: lvl <quest> <required level> <quest level> <quest sort or 0>
     local rl, ql = tonumber(r[qk.requiredLevel]) or 0, tonumber(r[qk.questLevel]) or 0
     if rl > 0 or ql > 0 or so < 0 then w("lvl", q, rl, ql, so) end
+    local ml = mobMaxLevel(r, ob)
+    if ml then w("mobmax", q, ml) end
     -- repeatable / daily / weekly / monthly quests (specialFlags bit 0 or questFlags DAILY/WEEKLY/MONTHLY)
     local qf, sf = tonumber(r[qk.questFlags]) or 0, tonumber(r[qk.specialFlags]) or 0
     if (sf & 1) ~= 0 or (qf & (4096 | 32768 | 65536)) ~= 0 then w("repeat", q) end

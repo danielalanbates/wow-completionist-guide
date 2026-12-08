@@ -122,4 +122,9 @@ INSERT INTO issues VALUES
  ('2026-12-08','Auto equip skipped white cloth headpieces (and lighter wearable armor) when the equipment slot was completely empty','fixed','UI/ItemScore.lua AE.Upgrade allows Common+ wearable lighter armor (sub >= CLOTH and <= ArmorType, including ilvl 0) when target slot is empty and upgrades back to primary ArmorType at equal ilvl');
 INSERT INTO runs VALUES
  ('2026-12-08','test_gear + check_all + test_publish','all','pass','53 gear checks, check_all + test_publish pass');
+INSERT INTO issues VALUES
+ ('2026-12-08','Still-green quests whose required mobs are grey (e.g. Souvenirs of Death QID 546) stayed offered under xpOnly','fixed','tools/questie/extract_questie.lua + tools/gen_quest_req.py add NS.QuestMobLevel to QuestReq_{era,tbc,mop,forever}.lua; Core/AutoRoute.lua A.GreyMobLevel, A.Offer, and PLAYER_TARGET_CHANGED skip unfinished quests with grey required mobs when xpOnly is on'),
+ ('2026-12-08','Arrow suggested hearthing when standing 10 yd from home due to drifted saved bind coords and no proximity floor','fixed','Routing/TravelGraph.lua validates bind vs GetBindLocation and InnData within BIND_MAX_DRIFT=300 yd, heals drifted bind on PLAYER_UPDATE_RESTING, clears/validates hearthPending, and skips hearth edges within HEARTH_MIN_YARDS=200 of home (with Replan.OneShotLandings parity)');
+INSERT INTO runs VALUES
+ ('2026-12-08','test_offline + test_auto_route + check_all + test_publish','all','pass','offline PASS (incl. Hearth validation/proximity), 275 auto_route, check_all + test_publish all pass');
 COMMIT;

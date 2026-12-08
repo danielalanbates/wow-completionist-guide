@@ -149,6 +149,24 @@ def group_block(table):
     return "NS.QuestGroup = {\n" + "".join(f"[{q}]=true,\n" for q in sorted(table)) + "}\n"
 
 
+def mob_levels(rows_dir, flavor):
+    """{quest: max level of needed mobs} from the `mobmax` rows in QuestieDB."""
+    out = {}
+    community = FLAVORS[flavor][0]
+    path = community and (rows_dir / f"q_{community}.tsv")
+    if path and path.exists():
+        with open(path, encoding="utf-8") as f:
+            for ln in f:
+                if ln.startswith("mobmax\t"):
+                    p = ln.rstrip("\n").split("\t")
+                    out[int(p[1])] = int(p[2])
+    return out
+
+
+def mob_block(table):
+    return "NS.QuestMobLevel = {\n" + "".join(f"[{q}]={v},\n" for q, v in sorted(table.items())) + "}\n"
+
+
 def collect(rows_dir, flavor):
     community, collection = FLAVORS[flavor]
     out = {}
@@ -161,7 +179,7 @@ def collect(rows_dir, flavor):
     return out
 
 
-def write(path, flavor, req, lvl, events, closed=(), rare=(), repeat=(), group=()):
+def write(path, flavor, req, lvl, events, closed=(), rare=(), repeat=(), group=(), mob=()):
     day = datetime.date.today().isoformat()
     body = "".join(f'[{q}]="{s}:{v}:{sp}",\n' for q, (s, v, sp) in sorted(req.items()))
     path.write_text(
@@ -172,7 +190,7 @@ def write(path, flavor, req, lvl, events, closed=(), rare=(), repeat=(), group=(
         "local _, NS = ...\nNS.QuestReq = {\n" + body + "}\nNS.QuestLevel = {\n"
         + "".join(f"[{q}]={v},\n" for q, v in sorted(lvl.items())) + "}\nNS.QuestEvent = {\n"
         + "".join(f"[{q}]=true,\n" for q in sorted(events)) + "}\n" + gone_block(dict(closed)) + rare_block(dict(rare))
-        + repeat_block(repeat) + group_block(group),
+        + repeat_block(repeat) + group_block(group) + mob_block(dict(mob)),
         encoding="utf-8")
 
 
@@ -183,6 +201,7 @@ def main():
     ap.add_argument("--gone-only", action="store_true", help="only replace the NS.QuestGone table of files already built")
     ap.add_argument("--repeat-only", action="store_true", help="only update NS.QuestRepeat in files already built")
     ap.add_argument("--group-only", action="store_true", help="only update NS.QuestGroup in files already built")
+    ap.add_argument("--mob-only", action="store_true", help="only update NS.QuestMobLevel in files already built")
     a = ap.parse_args()
     build(a)
     # zone levels come from the tables just written (tools/gen_zone_levels.py appends NS.ZoneLevel)
@@ -195,6 +214,18 @@ def main():
 def build(a):
     import re
     for flavor in FLAVORS:
+        if a.mob_only:
+            path = a.out / f"QuestReq_{flavor}.lua"
+            community = FLAVORS[flavor][0]
+            if path.exists() and community and (a.rows_dir / f"q_{community}.tsv").exists():
+                text = re.sub(r"NS\.QuestMobLevel = \{.*?\n\}\n", "", path.read_text(encoding="utf-8"), flags=re.S)
+                zone = re.search(r"NS\.ZoneLevel = \{.*?\n\}\n", text, flags=re.S)
+                if zone:
+                    text = text[:zone.start()] + text[zone.end():]
+                mob = mob_levels(a.rows_dir, flavor)
+                path.write_text(text + mob_block(mob) + (zone.group(0) if zone else ""), encoding="utf-8")
+                print(f"{flavor}: {len(mob)} quests with needed mob levels")
+            continue
         if a.group_only:
             path = a.out / f"QuestReq_{flavor}.lua"
             community = FLAVORS[flavor][0]
@@ -233,7 +264,7 @@ def build(a):
         req = collect(a.rows_dir, flavor)
         lvl, events = levels(a.rows_dir, flavor)
         write(a.out / f"QuestReq_{flavor}.lua", flavor, req, lvl, events, gone(a.rows_dir, flavor), rare_starts(a.rows_dir, flavor),
-              repeat_quests(a.rows_dir, flavor), group_quests(a.rows_dir, flavor))
+              repeat_quests(a.rows_dir, flavor), group_quests(a.rows_dir, flavor), mob_levels(a.rows_dir, flavor))
         eng = sum(1 for s, _, sp in req.values() if sp)
         print(f"{flavor}: {len(req)} quests need a trade ({eng} need a specialization); {len(lvl)} levels, {len(events)} event quests")
 

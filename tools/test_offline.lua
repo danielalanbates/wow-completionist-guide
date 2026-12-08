@@ -1166,4 +1166,58 @@ do
     print("The Engraved Ring final-endpoint routing OK")
 end
 
+-- 13) Stale/corrupted bind coordinates and near-home hearth suppression
+do
+    local TG = NS.TravelGraph
+    local prevBind = GetBindLocation
+    local prevRest, prevSub, prevMini = IsResting, GetSubZoneText, GetMinimapZoneText
+    local prevCharBind = NS.db.char.bind
+    local prevHearthCost = NS.db.profile.routing.hearthCost
+    local prevItemCount = C_Item and C_Item.GetItemCount
+    if C_Item then C_Item.GetItemCount = function(id) return id == NS.HEARTH_ITEM and 1 or 0 end end
+
+    local function setPos(m, x, y)
+        PLAYER.map, PLAYER.x, PLAYER.y = m, x, y
+        PLAYER.wx, PLAYER.wy, PLAYER.inst = z2w(x, y, m)
+    end
+    GetBindLocation = function() return "Goldshire" end
+    local gs = NS.InnData["Goldshire"]
+    assert(gs, "expected Goldshire in NS.InnData")
+    local gx, gy, ginst = TG.zoneToWorld(gs[1], gs[2], gs[3])
+    -- Poison bind with faraway coordinates (> 300 yd drift)
+    NS.db.char.bind = { name = "Goldshire", map = 1453, wx = gx + 1500, wy = gy + 1500, inst = ginst }
+    local hx, hy, hinst = TG.HearthWorld()
+    assert(hx and hinst == ginst and math.abs(hx - gx) < 0.1 and math.abs(hy - gy) < 0.1,
+        "HearthWorld must reject drifted bind coords and fall back to InnData")
+
+    -- Resting at Goldshire heals the poisoned bind record
+    setPos(1429, gs[2] / 100, gs[3] / 100)
+    IsResting = function() return true end
+    GetSubZoneText = function() return "Goldshire" end
+    GetMinimapZoneText = function() return "Elwynn Forest" end
+    for _, h in ipairs(NS.wowHandlers.PLAYER_UPDATE_RESTING or {}) do h("PLAYER_UPDATE_RESTING") end
+    assert(NS.db.char.bind and math.abs(NS.db.char.bind.wx - gx) < 5, "PLAYER_UPDATE_RESTING must heal drifted bind coords")
+
+    -- Standing 10 yd from home: FindPath never picks hearth even with hearthCost = 0
+    NS.db.profile.routing.hearthCost = 0
+    PLAYER.wx, PLAYER.wy, PLAYER.inst = gx + 10, gy, ginst
+    local pNear = TG.FindPath(PLAYER.wx, PLAYER.wy, ginst, gx + 600, gy, ginst)
+    assert(pNear and pNear.legs and pNear.legs[1] and pNear.legs[1].mode ~= "hearth",
+        "FindPath must not tell player to hearth when 10 yd from home")
+
+    -- Standing 800 yd from home: FindPath still considers hearth when closer to destination
+    PLAYER.wx, PLAYER.wy, PLAYER.inst = gx + 800, gy, ginst
+    local pFar = TG.FindPath(PLAYER.wx, PLAYER.wy, ginst, gx, gy + 50, ginst)
+    assert(pFar and pFar.legs and pFar.legs[1] and pFar.legs[1].mode == "hearth",
+        "FindPath still considers hearth when far from home")
+
+    if C_Item then C_Item.GetItemCount = prevItemCount end
+    NS.db.profile.routing.hearthCost = prevHearthCost
+    NS.db.char.bind = prevCharBind
+    GetBindLocation = prevBind
+    IsResting, GetSubZoneText, GetMinimapZoneText = prevRest, prevSub, prevMini
+    setPos(1429, 0.487, 0.42)
+    print("Hearth proximity and bind-validation OK")
+end
+
 print("ALL OFFLINE TESTS PASSED")

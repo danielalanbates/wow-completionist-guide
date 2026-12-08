@@ -146,7 +146,7 @@ local function addUnits(out, seen, steps, g, cat, keepOther, keyPrefix)
 end
 
 local pools, dQuests, dInsideQuests = {}, nil, nil -- [cat] = { units, who }
-local observedElite, observedRed = {}, {}
+local observedElite, observedRed, observedGrey = {}, {}, {}
 NS:On("GUIDE_REGISTERED", function() pools = {} dQuests, dInsideQuests = nil, nil end)
 function A.Invalidate() pools = {} dQuests, dInsideQuests = nil, nil end
 local function isInstanceMap(m)
@@ -461,6 +461,16 @@ function A.GreenRange(level)
     if level <= 59 then return math.floor(level / 5) end
     return 8
 end
+function A.GreyMobLevel(level)
+    if not level or level <= 5 then return 0 end
+    if NS.flavor == "retail" then
+        if level <= 39 then return level - math.floor(level / 10) - 5 end
+        return level - math.floor(level / 5) - 5
+    end
+    if level <= 39 then return level - math.floor(level / 10) - 5 end
+    if level <= 59 then return level - math.floor(level / 5) - 1 end
+    return level - 9
+end
 local function levelCap()
     local ok, v = pcall(function() return NS.Recommend.LevelCap() end)
     return ok and v or math.huge
@@ -508,20 +518,26 @@ function A.Offer(u)
     if liveLvl > quest then quest = liveLvl end
     if quest == 0 and u.lvlExact and u.lvl and u.lvl > 0 then quest = u.lvl end
     local isGroup = ((NS.QuestGroup and NS.QuestGroup[q]) or liveGroup or dungeonInsideQuests()[q]) and true or false
-    -- grey: no worthwhile experience.  At the level cap nothing gives any, so the box does not empty the list there.
+    -- grey: no worthwhile experience (either quest itself or needed mobs are grey).  At the level cap nothing gives
+    -- XP, so the box does not empty the list there.
     local grey = quest > 0 and level < levelCap() and level - quest > A.GreenRange(level)
+    local mob = NS.QuestMobLevel and NS.QuestMobLevel[q]
+    local gkey = u.key or q
+    local mobGrey = level < levelCap() and ((mob and mob > 0 and mob <= A.GreyMobLevel(level))
+        or (gkey and observedGrey[gkey] and observedGrey[gkey] <= level))
+    local xpTooOld = (grey or mobGrey) and A.XPOnly()
     if U.IsOnQuest(q) then
         local _, complete = U.QuestLogState(q)
         if complete then return true end
         if isGroup and not A.GroupContentOn() then return false end
         if quest > level + A.LEVEL_ABOVE then return false end
-        return not (grey and A.XPOnly())
+        return not xpTooOld
     end
     if NS.QuestEvent and NS.QuestEvent[q] then return false end
     if isGroup and not A.GroupContentOn() then return false end
     if NS.Cond and NS.Cond.NeedsRareItem(q) then return false end
     if required > level or quest > level + A.LEVEL_ABOVE then return false end
-    return not (grey and A.XPOnly())
+    return not xpTooOld
 end
 
 function A.SetXPOnly(on)
@@ -1368,22 +1384,38 @@ if NS.RegisterEvent then
         local g = P and P.guide
         local step = P and P.current
         if not (g and g.auto and A.current and step and UnitExists and UnitExists("target")) then return end
-        if (UnitIsDead and UnitIsDead("target")) or (UnitIsPlayer and UnitIsPlayer("target")) or (UnitCanAttack and not UnitCanAttack("player", "target")) then return end
+        if UnitIsPlayer and UnitIsPlayer("target") then return end
+        local isDead = UnitIsDead and UnitIsDead("target")
+        local canAttack = UnitCanAttack and UnitCanAttack("player", "target")
+        local enemy = canAttack or (isDead and UnitIsEnemy and UnitIsEnemy("player", "target"))
+        if not enemy then return end
         local cls = UnitClassification and UnitClassification("target")
         local ul = UnitLevel and UnitLevel("target")
         local pl = U.PlayerLevel()
-        local isElite = (cls == "elite" or cls == "rareelite" or cls == "worldboss")
-        local isRed = (ul == -1 or (type(ul) == "number" and ul > 0 and pl > 0 and ul >= pl + 5))
-        if not ((isElite and not A.GroupContentOn()) or (isElite and isRed)) then return end
+        local isElite = not isDead and (cls == "elite" or cls == "rareelite" or cls == "worldboss")
+        local isRed = not isDead and (ul == -1 or (type(ul) == "number" and ul > 0 and pl > 0 and ul >= pl + 5))
+        local wantEliteRed = (isElite and not A.GroupContentOn()) or (isElite and isRed)
+        local isObj = step.action ~= "A" and step.action ~= "a" and step.action ~= "T" and step.action ~= "t"
+        local trivialFn = _G.UnitIsTrivial
+        local isGrey = isObj and A.XPOnly() and pl < levelCap()
+            and ((type(trivialFn) == "function" and trivialFn("target"))
+                or (type(ul) == "number" and ul > 0 and ul <= A.GreyMobLevel(pl)))
+        if not (wantEliteRed or isGrey) then return end
         local name = UnitName and UnitName("target")
         if not targetMatchesStep(name, step) then return end
         local u = unitForStep(A.current, step)
         if not u then return end
         if u.q and U.IsOnQuest(u.q) then local _, complete = U.QuestLogState(u.q) if complete then return end end
-        if isElite then observedElite[u.key] = true end
-        if isRed then observedRed[u.key] = (ul == -1 and 999 or ul) end
-        local lvlTxt = (ul == -1) and "??" or tostring(ul or "?")
-        NS:Print(("Skipped %s: %s is a level %s%s mob."):format(G.StepTitle(step), tostring(name), lvlTxt, isElite and " elite" or ""))
+        if wantEliteRed then
+            if isElite then observedElite[u.key] = true end
+            if isRed then observedRed[u.key] = (ul == -1 and 999 or ul) end
+            local lvlTxt = (ul == -1) and "??" or tostring(ul or "?")
+            NS:Print(("Skipped %s: %s is a level %s%s mob."):format(G.StepTitle(step), tostring(name), lvlTxt, isElite and " elite" or ""))
+        elseif isGrey then
+            observedGrey[u.key] = pl
+            if u.q then observedGrey[u.q] = pl end
+            NS:Print(("Skipped %s: %s is grey (level %s, XP quests only)."):format(G.StepTitle(step), tostring(name), tostring(ul or "?")))
+        end
         A.Reconsider()
     end)
 end

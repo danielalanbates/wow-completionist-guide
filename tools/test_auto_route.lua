@@ -1697,5 +1697,88 @@ do
     A.Invalidate()
 end
 
+-- Grey mobs on a still-green quest (e.g. Souvenirs of Death QID 546): too old for xpOnly when needed mobs are grey
+do
+    local prevLvl = LEVEL
+    local prevXP = NS.db.profile.xpOnly
+    local prevQl, prevMl = NS.QuestLevel, NS.QuestMobLevel
+    local prevUnitExists, prevDead, prevPlayer, prevAttack, prevTrivial, prevEnemy, prevUnitLvl, prevName, prevCls =
+        UnitExists, UnitIsDead, UnitIsPlayer, UnitCanAttack, UnitIsTrivial, UnitIsEnemy, UnitLevel, UnitName, UnitClassification
+
+    t("grey mob threshold: Classic formula at levels 5, 25, 29, 30, 40, 60",
+        A.GreyMobLevel(5) == 0 and A.GreyMobLevel(25) == 18 and A.GreyMobLevel(29) == 22
+        and A.GreyMobLevel(30) == 22 and A.GreyMobLevel(40) == 31 and A.GreyMobLevel(60) == 51)
+
+    NS.db.profile.xpOnly = true
+    NS.QuestLevel = { [546] = 20025, [5999] = 25029 }
+    NS.QuestMobLevel = { [546] = 21 }
+    local u546 = { key = "q546", q = 546, cat = "Quests" }
+
+    -- Level 27: lvl 21 mobs still give XP (grey threshold = 20)
+    LEVEL = 27
+    t("grey mobs (lvl 27): Souvenirs of Death (lvl 25, mobs 21) is still offered", A.Offer(u546) == true)
+
+    -- Level 29: quest 546 (25) is STILL green (29-25 = 4 <= GreenRange 6), yet lvl 21 mobs are grey (<= 22)
+    LEVEL = 29
+    LOG[546] = "log"
+    t("grey mobs (lvl 29): green quest with grey mobs is refused when xpOnly is on (even in log)",
+        A.Offer(u546) == false)
+    NS.db.profile.xpOnly = false
+    t("grey mobs (lvl 29): offered again when xpOnly is unchecked", A.Offer(u546) == true)
+    NS.db.profile.xpOnly = true
+    LOG[546] = "complete"
+    t("grey mobs (lvl 29): already-completed quest stays offered for turn-in XP", A.Offer(u546) == true)
+    LOG[546] = nil
+
+    -- Live PLAYER_TARGET_CHANGED grey-mob observation skips an unmapped green quest with grey target mobs
+    local savedList = {}
+    for _, id in ipairs(G.list) do savedList[#savedList + 1] = id end
+    local elwynn = NS.Util.MapIDByName("Elwynn Forest") or 1429
+    G.Register({
+        id = "t:grey_mob_live", name = "Hillsbrad Test", type = "Quests", zone = elwynn, minlevel = 20, maxlevel = 32,
+        text = table.concat({
+            ("A Live Grey Hunt|QID|5999|M|40,40|Z|%d; Elwynn Forest|"):format(elwynn),
+            ("C Live Grey Hunt|QID|5999|T|Syndicate Watchman|M|41,41|Z|%d; Elwynn Forest|"):format(elwynn),
+            ("T Live Grey Hunt|QID|5999|M|40,40|Z|%d; Elwynn Forest|"):format(elwynn),
+        }, "\n"),
+    })
+    for i = #G.list, 1, -1 do if G.list[i] ~= "t:grey_mob_live" then table.remove(G.list, i) end end
+    A.Invalidate()
+    LEVEL = 29
+    LOG[5999] = "log"
+    PLAYER.map, PLAYER.x, PLAYER.y = elwynn, 0.41, 0.41
+    PLAYER.wx, PLAYER.wy, PLAYER.inst = z2w(0.41, 0.41, elwynn)
+    A.Start("quests")
+    local liveU = A.current
+    t("grey mobs live: unmapped green quest starts offered before targeting mob",
+        liveU and liveU.q == 5999 and A.Offer(liveU) == true)
+    UnitExists = function(u) return u == "target" end
+    UnitIsDead = function() return false end
+    UnitIsPlayer = function() return false end
+    UnitCanAttack = function() return true end
+    UnitIsEnemy = function() return true end
+    UnitClassification = function() return "normal" end
+    UnitTrivialCount = nil
+    UnitIsTrivial = function() return true end
+    UnitLevel = function(u) return u == "target" and 21 or LEVEL end
+    UnitName = function(u) return u == "target" and "Syndicate Watchman" or "Player" end
+    for _, h in ipairs(NS.wowHandlers.PLAYER_TARGET_CHANGED or {}) do h("PLAYER_TARGET_CHANGED") end
+    t("grey mobs live: targeting grey required mob skips quest while xpOnly is on",
+        A.Offer(liveU) == false)
+    NS.db.profile.xpOnly = false
+    t("grey mobs live: unchecking xpOnly restores the quest", A.Offer(liveU) == true)
+
+    LOG[5999] = nil
+    for i = #G.list, 1, -1 do table.remove(G.list, i) end
+    for _, id in ipairs(savedList) do G.list[#G.list + 1] = id end
+    G.registry["t:grey_mob_live"] = nil
+    UnitExists, UnitIsDead, UnitIsPlayer, UnitCanAttack, UnitIsTrivial, UnitIsEnemy, UnitLevel, UnitName, UnitClassification =
+        prevUnitExists, prevDead, prevPlayer, prevAttack, prevTrivial, prevEnemy, prevUnitLvl, prevName, prevCls
+    NS.QuestLevel, NS.QuestMobLevel = prevQl, prevMl
+    NS.db.profile.xpOnly, LEVEL = prevXP, prevLvl
+    A.current, NS.Progress.current, NS.Progress.guide = nil, nil, nil
+    A.Invalidate()
+end
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

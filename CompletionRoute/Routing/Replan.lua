@@ -534,7 +534,10 @@ function RP.OneShotLandings()
     local TG = NS.TravelGraph
     if c.hearth ~= false and TG and TG.HearthWorld then
         local hx, hy, hinst = TG.HearthWorld()
-        if hx then
+        local _, _, _, pinst, pwx, pwy = U.PlayerPos()
+        local nearHome = hx and pwx and pinst == hinst and TG.HEARTH_MIN_YARDS
+            and math.sqrt((hx - pwx) ^ 2 + (hy - pwy) ^ 2) <= TG.HEARTH_MIN_YARDS
+        if hx and not nearHome then
             local _, cd, _, id = U.HearthReady()
             local _, acd, akind = U.AstralRecallReady()
             if (id and (cd or math.huge) <= 15 * 60) or (akind and (acd or math.huge) <= 15 * 60) then
