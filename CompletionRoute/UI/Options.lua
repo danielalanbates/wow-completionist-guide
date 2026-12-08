@@ -210,7 +210,7 @@ local ad = auto:CreateFontString(nil, "ARTWORK", U.Font("Small"))
 ad:SetPoint("TOPLEFT", at, "BOTTOMLEFT", 0, -6); ad:SetWidth(560); ad:SetJustifyH("LEFT")
 ad:SetText("With the Quests guide, any quest the NPC has that suits your level; with other guides, the quests of the next steps. Never a quest you skipped.\n"
     .. "Quests that cost gold, repeatable quests the guide does not ask for, and turn-ins with a reward choice are left to you.\n"
-    .. "Slash: /cr auto [accept|turnin|reward|home|on|off|key shift|ctrl|alt|none]")
+    .. "Slash: /cr auto [accept|turnin|reward|home|flight|on|off|key shift|ctrl|alt|none]")
 -- the page's controls hang under the description, which grows with the text size
 local autoBody = CreateFrame("Frame", nil, auto)
 autoBody:SetPoint("TOPLEFT", ad, "BOTTOMLEFT", -16, -10); autoBody:SetSize(600, 200)
@@ -223,6 +223,8 @@ check("Auto choose the quest reward: an upgrade if there is one, else the one wo
     "Off: every reward choice is yours. On: only when one usable item beats what you wear by 10% or more and clearly beats the others.")
 check("Auto set home at an inn when the step asks for it", function() return P().autoBind end, function(v) P().autoBind = v end,
     "When talking to an innkeeper for a \"Set your home\" step, picks the bind option and confirms it. Hold the pause key to do it yourself.")
+check("Auto flight path when talking to a flight master", function() return P().autoFlight end, function(v) P().autoFlight = v end,
+    "Opens the flight map from gossip and takes the flight path your guide needs. Hold the pause key to pick a flight yourself.")
 
 -- the pause key: the client's menu dropdown (Retail 11.0+), the classic UIDropDownMenu, or a button that cycles the keys
 local function keyChoice(label)

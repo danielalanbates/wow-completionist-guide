@@ -506,6 +506,8 @@ check(not gms:find("game blocks", 1, true), "guides list: removed disabled 'game
 local ops = assert(io.open("CompletionRoute/UI/Options.lua")):read("*a")
 check(not ops:find("game blocks", 1, true), "options: removed 'game blocks' parenthetical")
 check(gms:find("-248 - TOTAL_H", 1, true) and gms:find("-276 or -253", 1, true), "guides list: Advanced options sit below checkboxes without overlapping")
+check(gms:find('"CompletionRouteGuideMenuAutoFlight"', 1, true) ~= nil and gms:find('"Auto flight path"', 1, true) ~= nil, "guides list: Auto flight path checkbox exists")
+check(ops:find("Auto flight path when talking to a flight master", 1, true) ~= nil, "options: Auto flight path checkbox exists")
 
 -- ---------------------------------------------------------------------------
 -- G. The gear in place of "..." and the character list (owner's request, 2026-11-12)

@@ -371,6 +371,21 @@ groupContent:SetScript("OnEnter", function(self)
 end)
 groupContent:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
+-- Auto flight path: takes the flight path the router recommends when talking to a flight master, beside Group content
+local flight = CreateFrame("CheckButton", "CompletionRouteGuideMenuAutoFlight", f, "UICheckButtonTemplate")
+flight:SetSize(24, 24); flight:SetPoint("TOPLEFT", GROUP_X, -225 - TOTAL_H)
+local flightLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+flightLabel:SetPoint("LEFT", flight, "RIGHT", 2, 0); flightLabel:SetText("Auto flight path")
+flight:SetScript("OnClick", function(self) if NS.QuestAuto and NS.QuestAuto.SetFlight then NS.QuestAuto.SetFlight(self:GetChecked() and true or false) end end)
+flight:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Auto flight path")
+    GameTooltip:AddLine("Automatically takes the flight path your guide needs when you talk to a flight master. Hold Shift to pick a flight yourself.", 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+flight:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+
 local function setShown(w, show) if show then w:Show() else w:Hide() end end
 function M.UpdateLevelControls()
     if not NS.db then return end
@@ -394,13 +409,14 @@ function M.UpdateLevelControls()
     boe:SetChecked((NS.AutoEquip and NS.AutoEquip.BoE()) and true or false)
     drop:SetChecked(NS.db.profile.autoAbandonGrey and true or false)
     groupContent:SetChecked((NS.Auto and NS.Auto.GroupContentOn and NS.Auto.GroupContentOn()) and true or false)
+    flight:SetChecked((NS.QuestAuto and NS.QuestAuto.FlightOn and NS.QuestAuto.FlightOn()) and true or false)
     if f.SetHeight then f:SetHeight(adv and 590 or 560) end
     if M.scroll then      -- Advanced shows the level filter row below the checkboxes without overlapping them
         M.scroll:ClearAllPoints()
         M.scroll:SetPoint("TOPLEFT", 12, (adv and -276 or -253) - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
     end
     -- Keep every checkbox row visible and never overlap it with the Advanced level-filter row
-    for _, w in ipairs({ steps, stepsLabel, talk, talkLabel, xpOnly, xpLabel, equip, equipLabel, reward, rewardLabel, boe, boeLabel, drop, dropLabel, groupContent, groupContentLabel }) do
+    for _, w in ipairs({ steps, stepsLabel, talk, talkLabel, xpOnly, xpLabel, equip, equipLabel, reward, rewardLabel, boe, boeLabel, drop, dropLabel, groupContent, groupContentLabel, flight, flightLabel }) do
         setShown(w, true)
     end
     onlyLevel:SetChecked(prefs.onlyLevel and true or false)

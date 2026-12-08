@@ -48,5 +48,5 @@ add{ zone = "Wetlands", name = "Menethil - Arathi (Thandol Span)", pts = { {30.0
 add{ zone = "Tirisfal Glades", name = "Deathknell - Brill - Undercity", pts = { {31.0, 66.0}, {38.0, 63.0}, {46.0, 59.0}, {53.0, 57.0}, {60.0, 52.0}, {61.0, 62.0}, {61.5, 66.5} } }
 add{ zone = "Tirisfal Glades", name = "Brill - Silverpine", pts = { {60.0, 52.0}, {58.0, 60.0}, {56.0, 68.0}, {55.0, 76.0}, {54.0, 84.0}, {53.5, 92.0} } }
 add{ zone = "Tirisfal Glades", name = "Brill - Scarlet Monastery road", pts = { {60.0, 52.0}, {68.0, 48.0}, {76.0, 44.0}, {83.0, 38.0} } }
-add{ zone = "Silverpine Forest", name = "Tirisfal border - The Sepulcher", pts = { {53.0, 5.0}, {51.0, 14.0}, {48.0, 24.0}, {46.0, 33.0}, {44.5, 41.5} } }
+add{ zone = "Silverpine Forest", name = "Tirisfal border - The Sepulcher", pts = { {67.5, 21.5}, {61.0, 24.5}, {54.0, 28.0}, {48.5, 34.5}, {44.5, 41.5} } }
 add{ zone = "Silverpine Forest", name = "The Sepulcher - Hillsbrad", pts = { {44.5, 41.5}, {48.0, 50.0}, {54.0, 58.0}, {60.0, 64.0}, {66.0, 68.0}, {70.0, 72.0}, {72.0, 78.0} } }

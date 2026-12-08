@@ -44,7 +44,7 @@ end
 
 -- a located step's note ends with its source: "(wiki: <page>)", "(Blizzard ...)", "(zone only; <source>)" (a page
 -- title may hold its own parentheses: "(wiki: Charlga Razorflank (Classic))")
-local SOURCE = { "%(wiki: [^|]*%)|$", "%(Blizzard [^|]*%)|$", "%(zone only; [^|]*%)|$" }
+local SOURCE = { "%(wiki: [^|]*%)|$", "%(Blizzard [^|]*%)|$", "%(zone only; [^|]*%)|$", "%(location: [^|]*%)|$" }
 local function credited(ln)
     for _, p in ipairs(SOURCE) do if ln:find(p) then return true end end
     return false

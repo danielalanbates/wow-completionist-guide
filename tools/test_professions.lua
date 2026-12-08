@@ -14,8 +14,12 @@ if arg[1] ~= "--one" then
     print(("%-8s %7s %6s %6s %5s %6s %6s %6s %5s  %s"):format("flavor", "guides", "steps", "make", "alt", "recipe", "short", "walked", "fail", "file"))
     for _, fl in ipairs(FLAVORS) do
         local path = "CompletionRoute/Guides/Imported_Professions_" .. fl .. ".lua"
+        local csv = "tools/db2/" .. fl .. "/SkillLineAbility.csv"
         local f = io.open(path)
-        if f then
+        local cf = io.open(csv)
+        local csvOk = false
+        if cf then csvOk = (cf:seek("end") or 0) > 0 cf:close() end
+        if f and csvOk then
             f:close()
             local p = io.popen("luajit tools/test_professions.lua --one " .. fl .. " 2>&1")
             local failed, row = true, nil
@@ -28,7 +32,8 @@ if arg[1] ~= "--one" then
             print(row or (fl .. ": no result row"))
             if failed then bad = bad + 1 end
         else
-            print(fl .. ": no generated file, skipped")
+            if f then f:close() end
+            print(fl .. ": " .. (f and ("no " .. csv) or "no generated file") .. ", skipped")
         end
     end
     if bad > 0 then print(bad .. " FLAVOR(S) FAILED") os.exit(1) end
@@ -64,7 +69,18 @@ local function csvRows(path)
     if #field > 0 or #row > 0 then row[#row + 1] = table.concat(field) rows[#rows + 1] = row end
     return rows
 end
-local rows = csvRows("tools/db2/" .. flavor .. "/SkillLineAbility.csv")
+local csvPath = "tools/db2/" .. flavor .. "/SkillLineAbility.csv"
+do
+    local cf = io.open(csvPath, "r")
+    local sz = cf and cf:seek("end") or 0
+    if cf then cf:close() end
+    if sz == 0 then
+        print("ROW " .. flavor .. ": no " .. csvPath .. ", skipped")
+        print("FLAVOR OK " .. flavor)
+        os.exit(0)
+    end
+end
+local rows = csvRows(csvPath)
 local hdr = {}
 for k, v in ipairs(rows[1]) do hdr[v] = k end
 local sla, slaYellow = {}, {}     -- [skill line][spell] = grey; [spell] = yellow

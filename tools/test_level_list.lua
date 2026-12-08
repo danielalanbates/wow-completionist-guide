@@ -420,7 +420,11 @@ end
 do
     local fh = assert(io.open("CompletionRoute/Core/Slash.lua"))
     local src = fh:read("*a") fh:close()
-    t("help line advertises list/batch/prof, no gold", src:find("list [level] [category] | batch [on|off] | prof", 1, true) ~= nil)
+    t("help line advertises list/batch/prof, no gold",
+        src:find("list [level] [category]", 1, true) ~= nil
+        and src:find("batch [on|off]", 1, true) ~= nil
+        and src:find("| prof |", 1, true) ~= nil
+        and src:find("| gold", 1, true) == nil)
 end
 
 -- ---- performance: a retail-sized list

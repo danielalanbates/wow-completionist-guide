@@ -935,7 +935,11 @@ local function realFlavor(fl)
         -- a quest skip: the first quest whose accept is in the guide and that nothing needs
         local dropQ
         for _, s in ipairs(auth) do
-            if s.action == "A" and s.qid and #s.qid == 1 and not marked[s.index] and #S.Dependents(s.qid[1]) == 0 then dropQ = s.qid[1] break end
+            if s.action == "A" and s.qid and #s.qid == 1 and not marked[s.index]
+                and not NS.Util.IsQuestComplete(s.qid[1]) and #S.Dependents(s.qid[1]) == 0 then
+                dropQ = s.qid[1]
+                break
+            end
         end
         if dropQ then S.SkipQuest(dropQ, { confirm = true }) end
         NS.Replan.Cancel()

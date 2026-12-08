@@ -373,8 +373,10 @@ STEP = re.compile(r"^[ACT] .*\|QID\|\d+\|")
 
 
 def part2():
-    if not os.path.exists(os.path.join(ROOT, "tools", "wiki", "wiki.sqlite")) or \
-            not os.path.exists(os.path.join(ROOT, "tools", "wiki", "cache", "wiki_raw.sqlite")):
+    wiki_db = os.path.join(ROOT, "tools", "wiki", "wiki.sqlite")
+    raw_db = os.path.join(ROOT, "tools", "wiki", "cache", "wiki_raw.sqlite")
+    if not os.path.exists(wiki_db) or os.path.getsize(wiki_db) == 0 or \
+            not os.path.exists(raw_db) or os.path.getsize(raw_db) == 0:
         print("skip: the local wiki tables are not here (generated data is not committed)")
         return
     print("the era guides with and without the detail")

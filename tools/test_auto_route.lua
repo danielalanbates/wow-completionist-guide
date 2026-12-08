@@ -1232,11 +1232,19 @@ do
     P.current = prevCur
 end
 
--- large kill / objective areas (The Disruption Ends): inside a 240+ yd camp, show crossbones/hunt-area instead of "Go to" one dot
+-- Multi-mob hunt areas (The Disruption Ends): arrow sends the player to the best location (<= KILL_ARRIVE_YARDS)
+-- before turning into crossbones (with hunt-area hysteresis); specific NPC kills (1/1) and ground pickup items
+-- stay an arrow and point straight at their spawn.
 do
     local home = { PLAYER.map, PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy, PLAYER.inst }
     local realObjs = C_QuestLog.GetQuestObjectives
-    C_QuestLog.GetQuestObjectives = function() return { { type = "monster", text = "Razormane Geomancer slain: 3/8", finished = false } } end
+    C_QuestLog.GetQuestObjectives = function(q)
+        if q == 872 then return { { type = "monster", text = "Razormane Geomancer slain: 3/8", numRequired = 8, finished = false } } end
+        if q == 176 then return { { type = "monster", text = "Hogger slain: 0/1", numRequired = 1, finished = false } } end
+        if q == 3601 then return { { type = "object", text = "Kim'Jael's Scope: 0/1", numRequired = 1, finished = false } } end
+        if q == 6462 then return { { type = "item", text = "Troll Charm: 2/8", numRequired = 8, finished = false } } end
+        return {}
+    end
     LOG[872] = "log"
     -- Elwynn stub: 4000 yd wide, 3000 yd tall -> x delta 0.045 = 180 yd from (0.50, 0.50); sibling obj at (0.54, 0.54) -> ~200 yd spread
     local qo1 = steps({ "C The Disruption Ends|QID|872|QO|1|T|Razormane Geomancer|M|50.0,50.0|Z|1429; Elwynn Forest|N|Razormane Geomancer slain (8)|" })[1]
@@ -1244,21 +1252,79 @@ do
     local prevSteps, prevCur, prevNow = P.steps, P.current, P.nowText
     P.steps = { qo1, qo2 }
     P.current, P.nowText = qo1, "Razormane Geomancer slain: 3/8"
-    PLAYER.map, PLAYER.x, PLAYER.y = 1429, 0.455, 0.50   -- 180 yd from qo1 (> NEAR_YARDS 100, inside KILL_NEAR_YARDS 240+spread)
+
+    -- 1) Approaching at 180 yd BEFORE reaching the best location: must remain a directional Go-to arrow
+    PLAYER.map, PLAYER.x, PLAYER.y = 1429, 0.455, 0.50
     PLAYER.wx, PLAYER.wy, PLAYER.inst = z2w(PLAYER.x, PLAYER.y, 1429)
     NS.Router.Invalidate()
-    local rIn = NS.Router.Recommendation()
-    t("hunt area: 180 yd inside mob camp shows crossbones and hunt-area mode, not Go-to arrow",
-        rIn and rIn.near == true and rIn.kill == true and rIn.area == true and rIn.text == "Razormane Geomancer slain: 3/8",
-        rIn and (tostring(rIn.near) .. " " .. tostring(rIn.kill) .. " " .. tostring(rIn.text)))
-    PLAYER.x = 0.30   -- 800 yd away -> outside hunt area
+    local rMid = NS.Router.Recommendation()
+    t("hunt area: 180 yd before reaching best location stays directional arrow (not crossbones)",
+        rMid and not rMid.near and not rMid.kill and rMid.text:find("^Go to ") ~= nil,
+        rMid and (tostring(rMid.near) .. " " .. tostring(rMid.kill) .. " " .. tostring(rMid.text)))
+
+    -- 2) Arriving at the best location (<= 60 yd): switches to crossbones
+    PLAYER.x = 0.490   -- 40 yd from (0.50, 0.50)
     PLAYER.wx, PLAYER.wy, PLAYER.inst = z2w(PLAYER.x, PLAYER.y, 1429)
-    NS.Router.Invalidate()
+    local rAt = NS.Router.Recommendation()
+    t("hunt area: arriving at best location (40 yd) turns arrow into crossbones",
+        rAt and rAt.near == true and rAt.kill == true and rAt.area == true and rAt.text == "Razormane Geomancer slain: 3/8",
+        rAt and (tostring(rAt.near) .. " " .. tostring(rAt.kill) .. " " .. tostring(rAt.text)))
+
+    -- 3) Stepping back out to 180 yd while fighting inside the camp keeps crossbones (hysteresis)
+    PLAYER.x = 0.455
+    PLAYER.wx, PLAYER.wy, PLAYER.inst = z2w(PLAYER.x, PLAYER.y, 1429)
+    local rCamp = NS.Router.Recommendation()
+    t("hunt area: hysteresis keeps crossbones at 180 yd after arriving at camp",
+        rCamp and rCamp.near == true and rCamp.kill == true and rCamp.area == true,
+        rCamp and (tostring(rCamp.near) .. " " .. tostring(rCamp.kill)))
+
+    -- 4) Leaving the hunt area completely (800 yd) resets back to a directional arrow
+    PLAYER.x = 0.30
+    PLAYER.wx, PLAYER.wy, PLAYER.inst = z2w(PLAYER.x, PLAYER.y, 1429)
     local rFar = NS.Router.Recommendation()
-    t("hunt area: outside camp shows directional Go-to arrow", rFar and not rFar.near and not rFar.kill and rFar.text:find("^Go to ") ~= nil,
+    t("hunt area: leaving camp (800 yd) resets back to directional Go-to arrow",
+        rFar and not rFar.near and not rFar.kill and rFar.text:find("^Go to ") ~= nil,
         rFar and rFar.text)
+
+    -- 5) Specific NPC to kill (numRequired == 1): stays an arrow pointing to its spawn even at 20 yd
+    LOG[176] = "log"
+    local npcStep = steps({ "C Wanted: \"Hogger\"|QID|176|QO|1|T|Hogger|M|27.0,86.0|Z|1429; Elwynn Forest|N|Hogger slain (1)|" })[1]
+    P.steps = { npcStep }
+    P.current, P.nowText = npcStep, "Hogger slain: 0/1"
+    PLAYER.x, PLAYER.y = 0.275, 0.860 -- 20 yd away
+    PLAYER.wx, PLAYER.wy, PLAYER.inst = z2w(PLAYER.x, PLAYER.y, 1429)
+    NS.Router.Invalidate()
+    local rNpc = NS.Router.Recommendation()
+    t("specific NPC kill: stays a directional arrow pointing to spawn even at 20 yd (not crossbones)",
+        P.IsKillStep(npcStep) and P.IsSpecificKill(npcStep) and rNpc and rNpc.near == true and not rNpc.kill,
+        rNpc and (tostring(rNpc.near) .. " " .. tostring(rNpc.kill)))
+
+    -- 6) Ground pickup object / non-creature item (o.type == 'object' or chest/ground item): stays an arrow pointing to spawn even at 20 yd
+    LOG[3601], LOG[6462] = "log", "log"
+    local objStep = steps({ "C Kim'jael Indeed!|QID|3601|QO|1|M|58.9,28.4|Z|1429; Elwynn Forest|N|Kim'Jael's Scope. Comes from Kim'jael's Equipment, slain bodies nearby.|" })[1]
+    local chestStep = steps({ "C Troll Charm|QID|6462|QO|1|L|16602 8|M|40.9,33.6|Z|1429; Elwynn Forest|N|Troll Charm (8). Comes from Troll Chest.|" })[1]
+    P.steps = { objStep }
+    P.current, P.nowText = objStep, "Kim'Jael's Scope: 0/1"
+    PLAYER.x, PLAYER.y = 0.594, 0.284
+    PLAYER.wx, PLAYER.wy, PLAYER.inst = z2w(PLAYER.x, PLAYER.y, 1429)
+    NS.Router.Invalidate()
+    local rObj = NS.Router.Recommendation()
+    t("ground object pickup: stays an arrow even when note mentions 'slain' (not crossbones)",
+        not P.IsKillStep(objStep) and rObj and rObj.near == true and not rObj.kill,
+        rObj and (tostring(rObj.near) .. " " .. tostring(rObj.kill)))
+
+    P.steps = { chestStep }
+    P.current, P.nowText = chestStep, "Troll Charm: 2/8"
+    PLAYER.x, PLAYER.y = 0.414, 0.336
+    PLAYER.wx, PLAYER.wy, PLAYER.inst = z2w(PLAYER.x, PLAYER.y, 1429)
+    NS.Router.Invalidate()
+    local rChest = NS.Router.Recommendation()
+    t("ground chest item pickup: stays an arrow pointing to spawn (not crossbones)",
+        not P.IsKillStep(chestStep) and rChest and rChest.near == true and not rChest.kill,
+        rChest and (tostring(rChest.near) .. " " .. tostring(rChest.kill)))
+
     P.steps, P.current, P.nowText = prevSteps, prevCur, prevNow
-    LOG[872] = nil
+    LOG[872], LOG[176], LOG[3601], LOG[6462] = nil, nil, nil, nil
     C_QuestLog.GetQuestObjectives = realObjs
     PLAYER.map, PLAYER.x, PLAYER.y, PLAYER.wx, PLAYER.wy, PLAYER.inst = home[1], home[2], home[3], home[4], home[5], home[6]
 end
@@ -1477,6 +1543,149 @@ do
             A.IsQuestIgnored(firstQ) and secondQ ~= firstQ and not A.Offer({ q = firstQ, cat = "Quests" }))
         t("ignore: UnignoreLast restores the ignored quest", A.UnignoreLast() and not A.IsQuestIgnored(firstQ))
         A.ClearIgnored("Quests")
+    end
+
+    -- 7) Cross-zone turn-in endpoint resolution: P.QuestSpot(..., true) skips zone-border transition indicators
+    --    (isMapIndicatorQuest = true) on the current map in favor of the actual final endpoint on sibling zone maps,
+    --    and turnInStep locks _finalSpot so the turn-in never shifts across intermediate waypoints.
+    local realQOM, realGetMapInfo, realGetChildren = C_QuestLog.GetQuestsOnMap, C_Map.GetMapInfo, C_Map.GetMapChildrenInfo
+    local prevMap1420, prevMap1421 = MAPS[1420], MAPS[1421]
+    local prevPMap, prevPX, prevPY = PLAYER.map, PLAYER.x, PLAYER.y
+    local function setPos(m, px, py)
+        PLAYER.map, PLAYER.x, PLAYER.y = m, px, py
+        PLAYER.wx, PLAYER.wy, PLAYER.inst = z2w(px, py, m)
+    end
+    MAPS[1420] = { "Tirisfal Glades", 0, 3837.50, 3033.33, 4518.75, 3012.50, 1415, 3 }
+    MAPS[1421] = { "Silverpine Forest", 0, 1666.67, 3450.00, 4200.00, 2800.00, 1415, 3 }
+    setPos(1421, 0.43, 0.41)
+    C_Map.GetMapInfo = function(m)
+        if m == 1421 or m == 1420 then return { mapID = m, name = MAPS[m][1], parentMapID = 1415 } end
+        return realGetMapInfo and realGetMapInfo(m) or nil
+    end
+    C_Map.GetMapChildrenInfo = function(parent)
+        if parent == 1415 then return { { mapID = 1420 }, { mapID = 1421 } } end
+        return {}
+    end
+    local qomCalls = 0
+    C_QuestLog.GetQuestsOnMap = function(m)
+        qomCalls = qomCalls + 1
+        if m == 1421 then return { { questID = 99440, x = 0.675, y = 0.215, isMapIndicatorQuest = true } } end
+        if m == 1420 then return { { questID = 99440, x = 0.60, y = 0.50, isMapIndicatorQuest = false } } end
+        return {}
+    end
+    local qm, qx, qy, qfinal = P.QuestSpot(99440, nil, true)
+    t("QuestSpot finalOnly: skips zone-border indicator on current map and resolves final Tirisfal endpoint",
+        qm == 1420 and math.abs(qx - 0.60) < 1e-6 and math.abs(qy - 0.50) < 1e-6 and qfinal == true, tostring(qm))
+    local realLogQ = U.LogQuests
+    LOG[99440] = "complete"
+    U.LogQuests = function() return { 99440 } end
+    A.Start("Quests")
+    local ts1 = P.current
+    t("turnInStep: custom cross-zone quest points directly at final Tirisfal endpoint",
+        ts1 and ts1.qid and ts1.qid[1] == 99440 and ts1.zone == 1420 and ts1._finalSpot == true, ts1 and ts1.zone)
+    C_QuestLog.GetQuestsOnMap = function() return { { questID = 99440, x = 0.11, y = 0.22, isMapIndicatorQuest = true } } end
+    P.Refresh()
+    t("turnInStep: _finalSpot locks final endpoint and ignores subsequent moving transition indicators",
+        P.current and P.current.zone == 1420 and math.abs(P.current.coords[1].x - 0.60) < 1e-6)
+    LOG[99440] = nil
+    U.LogQuests = realLogQ
+    C_QuestLog.GetQuestsOnMap, C_Map.GetMapInfo, C_Map.GetMapChildrenInfo = realQOM, realGetMapInfo, realGetChildren
+    MAPS[1420], MAPS[1421] = prevMap1420, prevMap1421
+    setPos(prevPMap, prevPX, prevPY)
+
+    -- 8) Batch mode IgnoreCurrent / UnignoreLast (quest member + HomeStep "Set your home" + elite target skip + stale batch:* scrub)
+    do
+        local prevBatch = A.BatchOn()
+        local realBind = GetBindLocation
+        local realLogQ2 = U.LogQuests
+        -- Stale "batch:*" keys from older builds are scrubbed automatically by A.Store()
+        NS.db.char.auto.ignored["batch:q527"] = "Quests"
+        NS.db.char.auto.ignored["batch:q501"] = "Quests"
+        local st = A.Store()
+        t("batch ignore: stale batch:* keys scrubbed on Store()", st.ignored["batch:q527"] == nil and st.ignored["batch:q501"] == nil)
+
+        A.SetBatch(true)
+        A.ClearIgnored("Quests")
+        local prevFac8 = NS.player and NS.player.faction
+        if NS.player then NS.player.faction = "Alliance" end
+        UnitFactionGroup = function() return "Alliance" end
+        UnitLevel = function() return 15 end
+        setPos(1429, 0.437, 0.658) -- Goldshire Inn (43.7, 65.8)
+        local prevInnData, prevInnFac = NS.InnData, NS.InnFaction
+        NS.InnData = { ["Goldshire"] = { "Elwynn Forest", 43.7, 65.8 }, ["Lakeshire"] = { "Redridge Mountains", 26.7, 44.4 } }
+        NS.InnFaction = { ["Goldshire"] = "Alliance", ["Lakeshire"] = "Alliance" }
+        GetBindLocation = function() return "Lakeshire" end
+        NS.db.char.bind = nil
+        -- Put 3 quests in log that hand in near Goldshire so HomeStep offers "Set Goldshire as your home"
+        local qIds = { 98001, 98002, 98003 }
+        local bLines = {}
+        for idx, qid in ipairs(qIds) do
+            bLines[#bLines + 1] = ("A BatchQ %d|QID|%d|M|43.7,65.8|Z|1429; Elwynn Forest|LVL|15|"):format(idx, qid)
+            bLines[#bLines + 1] = ("C BatchQ %d|QID|%d|T|BatchHog %d|M|%d.0,74.0|Z|1429; Elwynn Forest|LVL|15|"):format(idx, qid, idx, 50 + idx * 2)
+            bLines[#bLines + 1] = ("T BatchQ %d|QID|%d|M|43.7,65.8|Z|1429; Elwynn Forest|LVL|15|"):format(idx, qid)
+            LOG[qid] = "log"
+        end
+        G.Register({ id = "t:batch_ignore", name = "Batch Ignore", type = "Quests", zone = 1429, minlevel = 1, maxlevel = 20, text = table.concat(bLines, "\n") })
+        local savedList = {}
+        for _, id in ipairs(G.list) do savedList[#savedList + 1] = id end
+        for i = #G.list, 1, -1 do if G.list[i] ~= "t:batch_ignore" then table.remove(G.list, i) end end
+        U.LogQuests = function() return { 98001, 98002, 98003 } end
+        A.Invalidate()
+        A.Start("Quests")
+        t("batch home ignore: HomeStep offered first at Goldshire while in Batch mode",
+            A.current and A.current.batch ~= nil and P.current and P.current.action == "h",
+            P.current and P.current.title)
+        t("batch home ignore: IgnoreCurrent dismisses HomeStep via home:* key without writing batch:*",
+            A.IgnoreCurrent() and st.ignored["home:Goldshire"] == "Quests"
+            and not (P.current and P.current.action == "h"),
+            P.current and P.current.title)
+        local hasBatchKey = false
+        for k in pairs(st.ignored) do if tostring(k):sub(1, 6) == "batch:" then hasBatchKey = true end end
+        t("batch home ignore: zero batch:* keys written and batch quests remain active",
+            not hasBatchKey and P.current and P.current.qid ~= nil)
+
+        -- Restoring via Back (UnignoreLast) brings HomeStep back
+        t("batch home ignore: UnignoreLast restores HomeStep",
+            A.UnignoreLast() and st.ignored["home:Goldshire"] == nil and P.current and P.current.action == "h")
+        A.IgnoreCurrent() -- dismiss HomeStep again so a batch quest objective is current
+
+        -- Ignoring a quest objective inside a batch ignores only that quest (q<id>), advancing to the remaining batch quests
+        local curQ = P.current and P.current.qid and P.current.qid[1]
+        t("batch quest ignore: current step is a batch member quest", curQ ~= nil)
+        A.IgnoreCurrent()
+        local nextQ = P.current and P.current.qid and P.current.qid[1]
+        t("batch quest ignore: marks member quest ignored (not batch:*) and routes to next batch member",
+            A.IsQuestIgnored(curQ) and st.ignored["q" .. tostring(curQ)] == "Quests" and nextQ ~= nil and nextQ ~= curQ,
+            tostring(curQ) .. " -> " .. tostring(nextQ))
+
+        -- Targeting an elite mob on a batch member quest marks that member quest observedElite and skips it without looping
+        NS.db.profile.groupContent = false
+        local eliteQ = P.current and P.current.qid and P.current.qid[1]
+        local eliteMob = P.current and P.current.target
+        UnitExists = function(u) return u == "target" end
+        UnitIsDead = function() return false end
+        UnitIsPlayer = function() return false end
+        UnitCanAttack = function() return true end
+        UnitClassification = function() return "elite" end
+        UnitLevel = function(u) return u == "target" and 10 or 10 end
+        UnitName = function(u) return u == "target" and eliteMob or "Player" end
+        for _, h in ipairs(NS.wowHandlers.PLAYER_TARGET_CHANGED or {}) do h("PLAYER_TARGET_CHANGED") end
+        local afterEliteQ = P.current and P.current.qid and P.current.qid[1]
+        t("batch elite skip: targeting elite mob skips that member quest instead of looping on batch:*",
+            eliteQ ~= nil and afterEliteQ ~= eliteQ, tostring(eliteQ) .. " -> " .. tostring(afterEliteQ))
+
+        for _, qid in ipairs(qIds) do LOG[qid] = nil end
+        A.ClearIgnored("Quests")
+        A.SetBatch(prevBatch)
+        if NS.player then NS.player.faction = prevFac8 end
+        UnitFactionGroup = function() return (NS.player and NS.player.faction) or "Alliance" end
+        NS.InnData, NS.InnFaction = prevInnData, prevInnFac
+        GetBindLocation = realBind
+        U.LogQuests = realLogQ2
+        for i = #G.list, 1, -1 do table.remove(G.list, i) end
+        for _, id in ipairs(savedList) do G.list[#G.list + 1] = id end
+        G.registry["t:batch_ignore"] = nil
+        setPos(prevPMap, prevPX, prevPY)
     end
 
     GetQuestTagInfo, C_QuestLog.GetQuestTagInfo = realTag, realCQLTag

@@ -1078,4 +1078,92 @@ do
     print("Legacy explore action label + criteria fallback OK")
 end
 
+-- 12) The Engraved Ring (QID 440, Silverpine -> Brill): walking along a road always aims at the final endpoint (leg.to),
+--     never jumping across intermediate road vertices in leg.via.
+do
+    local mapsPrev, roadsPrev = _G.MAPS, NS.RoadData
+    local prevMapByName = NS.Util.MapIDByName
+    local prevFaction = NS.player and NS.player.faction
+    local prevLvl = NS.player and NS.player.level
+    local prevBind = GetBindLocation
+    _G.MAPS = dofile("tools/maps_forever.lua")
+    NS.Util.MapIDByName = function(n)
+        if n == "Silverpine Forest" then return 1421 end
+        if n == "Tirisfal Glades" then return 1420 end
+        return prevMapByName(n)
+    end
+    NS.RoadData = nil
+    load("Data/Roads_ek.lua")
+    local HBD = LibStub("HereBeDragons-2.0")
+    local function setPlayer(m, px, py)
+        PLAYER.map, PLAYER.x, PLAYER.y = m, px, py
+        PLAYER.wx, PLAYER.wy, PLAYER.inst = HBD:GetWorldCoordinatesFromZone(px, py, m)
+    end
+    if NS.player then NS.player.faction = "Horde" NS.player.level = 12 end
+    GetBindLocation = function() return "The Sepulcher" end
+    local prevPolicy = NS.db.profile.routing.taxiPolicy
+    NS.db.profile.routing.assumeAllTaxi = false
+    NS.db.profile.routing.taxiPolicy = "known"
+    NS.db.char.knownTaxi = {}
+    NS.TravelGraph.Build()
+
+    local ring = NS.Guide.ParseLine("T The Engraved Ring|QID|440|M|60.0,50.0|Z|1420; Tirisfal Glades|FACTION|Horde|LVL|12|N|To Magistrate Sevren.|", 1)
+    NS.Progress.current = ring
+    NS.Progress.steps = { ring }
+    NS.Progress.order = { ring }
+    NS.Progress.nowText = nil
+
+    local endWx, endWy, endInst = HBD:GetWorldCoordinatesFromZone(0.60, 0.50, 1420)
+    assert(endWx and endWy, "missing Brill world coordinates")
+    local checkpoints = {
+        { 1421, 0.43, 0.41, "Sepulcher" },
+        { 1421, 0.54, 0.28, "Silverpine road" },
+        { 1421, 0.675, 0.215, "Silverpine border" },
+        { 1420, 0.54, 0.84, "Tirisfal south" },
+        { 1420, 0.58, 0.60, "Tirisfal road" },
+        { 1420, 0.60, 0.51, "Brill" },
+    }
+    local prevDist
+    for _, cp in ipairs(checkpoints) do
+        setPlayer(cp[1], cp[2], cp[3])
+        NS.Router.Invalidate()
+        local path = NS.Router.CurrentPath(true)
+        assert(path and path.legs and path.legs[1] and path.legs[1].mode == "walk", "expected walking path at " .. cp[4])
+        if cp[4] == "Sepulcher" then
+            assert(path.legs[1].road and path.legs[1].via and #path.legs[1].via >= 2, "expected road via vertices preserved for SafeWay at Sepulcher")
+        end
+        local rec = NS.Router.Recommendation()
+        assert(rec and math.abs(rec.wx - endWx) < 0.01 and math.abs(rec.wy - endWy) < 0.01 and rec.inst == endInst,
+            ("turn-in target moved away from Brill endpoint at %s: got (%.1f, %.1f), expected (%.1f, %.1f)"):format(
+                cp[4], rec and rec.wx or -1, rec and rec.wy or -1, endWx, endWy))
+        assert(not rec.via, "walk recommendation must not aim at intermediate road vertex at " .. cp[4])
+        local expectDist = math.sqrt((endWx - PLAYER.wx) ^ 2 + (endWy - PLAYER.wy) ^ 2)
+        assert(math.abs((rec.dist or -1) - expectDist) < 0.01, "rec.dist should match straight-line distance to endpoint at " .. cp[4])
+        if prevDist then assert(rec.dist < prevDist, "distance to endpoint should decrease monotonically along route at " .. cp[4]) end
+        prevDist = rec.dist
+    end
+
+    -- Also verify walking from Undercity Courtyard (after flying Sepulcher -> Undercity) points straight at Brill
+    NS.db.char.knownTaxi = { [10] = true, [11] = true }
+    NS.TravelGraph.Build()
+    setPlayer(1420, 0.618, 0.650)
+    NS.Router.Invalidate()
+    local ucPath = NS.Router.CurrentPath(true)
+    local ucRec = NS.Router.Recommendation()
+    assert(ucPath and ucPath.legs[1] and ucPath.legs[1].road, "expected road walk from Undercity to Brill")
+    assert(ucRec and math.abs(ucRec.wx - endWx) < 0.01 and math.abs(ucRec.wy - endWy) < 0.01 and not ucRec.via,
+        "walk from Undercity to Brill must point straight at Magistrate Sevren")
+
+    if NS.player then NS.player.faction = prevFaction NS.player.level = prevLvl end
+    GetBindLocation = prevBind
+    NS.Util.MapIDByName = prevMapByName
+    _G.MAPS, NS.RoadData = mapsPrev, roadsPrev
+    NS.db.profile.routing.taxiPolicy = prevPolicy
+    NS.db.profile.routing.assumeAllTaxi = true
+    NS.db.char.knownTaxi = {}
+    NS.TravelGraph.Build()
+    setPlayer(1429, 0.487, 0.42)
+    print("The Engraved Ring final-endpoint routing OK")
+end
+
 print("ALL OFFLINE TESTS PASSED")

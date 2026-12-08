@@ -22,6 +22,7 @@ Temp folders: CR_TEST_TMP, else /private/tmp/claude-501 when it exists, else the
 import json
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -30,10 +31,25 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEEDS = ("1", "20261112")
 
 
+def _has_wiki_db():
+    wiki_path = os.path.join(ROOT, "tools", "wiki", "wiki.sqlite")
+    if not os.path.exists(wiki_path) or os.path.getsize(wiki_path) == 0:
+        return False
+    try:
+        con = sqlite3.connect(f"file:{wiki_path}?mode=ro", uri=True)
+        try:
+            row = con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='titles'").fetchone()
+            return row is not None
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return False
+
+
 def main():
     flavors = [a for a in sys.argv[1:] if not a.startswith("-")] or ["mop", "retail"]
-    if not os.path.exists(os.path.join(ROOT, "tools", "wiki", "wiki.sqlite")):
-        print("skip: tools/wiki/wiki.sqlite is not here (generated data is not committed)")
+    if not _has_wiki_db():
+        print("skip: tools/wiki/wiki.sqlite is missing or empty (generated data is not committed)")
         return 0
     base = os.environ.get("CR_TEST_TMP") or ("/private/tmp/claude-501" if os.path.isdir("/private/tmp/claude-501") else None)
     work = tempfile.mkdtemp(prefix="cr_test_gen_determinism_", dir=base)
@@ -50,7 +66,8 @@ def main():
             outs.append(out)
         for fl in flavors:
             for name in ("Imported_Wiki_%s.lua" % fl, "Imported_Spine_%s.lua" % fl, "parts_%s.json" % fl):
-                a, b = (open(os.path.join(o, name), "rb").read() for o in outs)
+                with open(os.path.join(outs[0], name), "rb") as fa, open(os.path.join(outs[1], name), "rb") as fb:
+                    a, b = fa.read(), fb.read()
                 if name.endswith(".json"):          # the sidecar carries the day it was written
                     a, b = (json.dumps({k: v for k, v in json.loads(x).items() if k != "generated"}, sort_keys=False)
                             for x in (a, b))
@@ -70,7 +87,8 @@ def main():
                 douts.append(out)
             for fl in flavors:
                 name = "Imported_Dungeons_%s.lua" % fl
-                a, b = (open(os.path.join(o, name), "rb").read() for o in douts)
+                with open(os.path.join(douts[0], name), "rb") as fa, open(os.path.join(douts[1], name), "rb") as fb:
+                    a, b = fa.read(), fb.read()
                 same = a == b
                 bad += 0 if same else 1
                 print(("ok   " if same else "FAIL ") + name + ("" if same else ": differs between two hash seeds"))

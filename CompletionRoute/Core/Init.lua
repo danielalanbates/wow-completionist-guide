@@ -67,8 +67,8 @@ NS.defaults = {
         textSize = 2,           -- points added to the addon's small text (Core/Util.lua U.Font); half of it to the rest
         -- Core/QuestAuto.lua: accept / turn in only the quests of the guide's live window; autoChooseReward takes the
         -- reward UI/ItemScore.lua PickReward names (an upgrade, else vendor value); autoBind sets your home at an inn
-        -- when a guide step asks for it; autoModifier (SHIFT|CTRL|ALT|NONE) pauses all of them
-        autoAccept = true, autoTurnin = true, autoChooseReward = true, autoBind = true, autoModifier = "SHIFT",
+        -- when a guide step asks for it; autoFlight takes the flight path the router recommends; autoModifier pauses all
+        autoAccept = true, autoTurnin = true, autoChooseReward = true, autoBind = true, autoFlight = true, autoModifier = "SHIFT",
         -- UI/Minimap.lua: the round button on the minimap's edge, and where on the edge it sits (degrees, 0 = east,
         -- counter-clockwise; dragging it saves the angle)
         minimapButton = true, minimapAngle = 200,

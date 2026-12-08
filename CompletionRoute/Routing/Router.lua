@@ -15,10 +15,15 @@ NS.Router = R
 function R.QuestWorld(step)
     if not step or not step.qid or not C_QuestLog then return nil end
     local map = U.PlayerPos()
+    local isTurnIn = (step.action == "T" or step.action == "t")
     for _, q in ipairs(step.qid) do
         if U.IsOnQuest(q) then
             local uiMapID, qx, qy
-            if C_QuestLog.GetNextWaypoint then
+            if isTurnIn and NS.Progress and NS.Progress.QuestSpot then
+                local m, x, y = NS.Progress.QuestSpot(q, step.zone, true)
+                if m and x and y then uiMapID, qx, qy = m, x, y end
+            end
+            if not uiMapID and C_QuestLog.GetNextWaypoint then
                 local ok, a, b, c = pcall(C_QuestLog.GetNextWaypoint, q)
                 if ok and a and b and c then uiMapID, qx, qy = a, b, c end
             end
@@ -88,9 +93,11 @@ function R.StepWorld(step)
     return wx, wy, inst
 end
 
--- Nearest coordinate of a multi-coord step to the player
+-- Nearest coordinate of a multi-coord step to the player (or entrance when outside an instance)
 function R.NearestCoord(step)
     if not step or not step.coords or not step.zone then return nil end
+    local ex, ey, ei = R.EntranceFor(step)
+    if ex then return { wx = ex, wy = ey, inst = ei } end
     local map, x, y, inst, pwx, pwy = U.PlayerPos()
     local best, bd
     for _, c in ipairs(step.coords) do
@@ -246,6 +253,7 @@ end
 -- Current path to the active step (cached, refreshed when player moves)
 -- ---------------------------------------------------------------------------
 local cache = { step = nil, path = nil, at = 0, wx = nil, wy = nil }
+local arrivedHunt = { step = nil, wx = nil, wy = nil, inst = nil }
 function R.CurrentPath(force)
     local step = NS.Progress.current
     if not step then cache.path = nil return nil end
@@ -272,7 +280,7 @@ function R.CurrentPath(force)
     cache.step, cache.path, cache.at, cache.wx, cache.wy = step, path, now, wx, wy
     return path, target
 end
-function R.Invalidate() cache.step = nil cache.path = nil cache.wx = nil end
+function R.Invalidate() cache.step = nil cache.path = nil cache.wx = nil arrivedHunt.step = nil end
 NS:On("STEP_CHANGED", R.Invalidate)
 
 -- ---------------------------------------------------------------------------
@@ -352,6 +360,7 @@ local function farText(step, fly)
 end
 
 R.NEAR_YARDS = 100
+R.KILL_ARRIVE_YARDS = 60
 R.KILL_NEAR_YARDS = 240
 R.MAX_AREA_YARDS = 400
 local OBJ_ACTION = { C = true, K = true, l = true }
@@ -442,15 +451,33 @@ function R.Recommendation()
     if not target then rec.mode = "none" rec.why = "no coordinates, no quest objective and no zone on this step" return rec end
     rec.locSource = step._locSource
     rec.wx, rec.wy, rec.inst = target.wx, target.wy, target.inst
-    -- close enough to see it (owner, 2026-12-02) or inside a hunt/objective area (areaYards): show objective
-    -- progress and crossed bones on kill steps instead of directing to one exact point inside a large camp
+    -- Specific NPC kills and ground-pickup items keep the directional arrow pointing at their spawn.
+    -- Multi-mob hunt objectives send the player to the best location first (<= KILL_ARRIVE_YARDS), then switch
+    -- to crossed bones with hunt-area hysteresis while fighting around the camp.
     local isKill = (NS.Progress.IsKillStep and NS.Progress.IsKillStep(step)) and true or false
-    local nearYards = areaYards(step, target, isKill)
-    if dist and dist <= nearYards and rec.locSource ~= "zone" then
+    local specificKill = isKill and (NS.Progress.IsSpecificKill and NS.Progress.IsSpecificKill(step)) and true or false
+    local useCrossbones = isKill and not specificKill
+    local nearYards = useCrossbones and areaYards(step, target, true) or R.NEAR_YARDS
+    local huntArrived = false
+    if useCrossbones and dist and wx and rec.locSource ~= "zone" then
+        if dist <= R.KILL_ARRIVE_YARDS then
+            arrivedHunt.step, arrivedHunt.wx, arrivedHunt.wy, arrivedHunt.inst = step, target.wx, target.wy, target.inst
+            huntArrived = true
+        elseif arrivedHunt.step == step and arrivedHunt.inst == inst and arrivedHunt.wx and dist <= nearYards then
+            local hd = math.sqrt((wx - arrivedHunt.wx) ^ 2 + (wy - arrivedHunt.wy) ^ 2)
+            if hd <= nearYards then huntArrived = true else arrivedHunt.step = nil end
+        elseif arrivedHunt.step == step then
+            arrivedHunt.step = nil
+        end
+    else
+        arrivedHunt.step = nil
+    end
+    local showNear = dist and rec.locSource ~= "zone" and (useCrossbones and huntArrived or (not useCrossbones and dist <= nearYards))
+    if showNear then
         rec.mode = "walk"
         rec.near = true
-        rec.kill = isKill or nil
-        rec.area = (nearYards > R.NEAR_YARDS) or nil
+        rec.kill = useCrossbones or nil
+        rec.area = (useCrossbones and nearYards > R.NEAR_YARDS) or nil
         local G = NS.Guide
         local explorePrefix = (G and G.IsExploreStep and G.IsExploreStep(step)) and "Explore " or nil
         rec.text = NS.Progress.nowText or (explorePrefix and (explorePrefix .. (step.title or "")) or step.title)
@@ -475,12 +502,6 @@ function R.Recommendation()
     elseif leg.mode == "walk" then
         rec.mode = "walk"
         rec.wx, rec.wy, rec.inst = leg.to.wx, leg.to.wy, leg.to.inst
-        -- following a road: aim at the next road vertex that is still ahead of us, not the far end
-        if leg.via and wx then
-            for _, v in ipairs(leg.via) do
-                if math.sqrt((v.wx - wx) ^ 2 + (v.wy - wy) ^ 2) > 25 then rec.wx, rec.wy, rec.via = v.wx, v.wy, true break end
-            end
-        end
         local nxt = path.legs[2]
         if nxt then
             if nxt.mode == "taxi" then rec.text = (U.CanFly() and "Fly to flight master: " or "Flight master: ") .. (leg.to.name or "") .. " -> fly to " .. (nxt.to.name or "")
@@ -489,7 +510,7 @@ function R.Recommendation()
         elseif rec.locSource ~= "zone" then
             rec.text = farText(step, U.CanFly())
         end
-        rec.dist = leg.dist
+        rec.dist = (wx and leg.to.inst == inst) and math.sqrt((leg.to.wx - wx) ^ 2 + (leg.to.wy - wy) ^ 2) or leg.dist
     elseif leg.mode == "taxi" then
         rec.mode = "taxi"; rec.text = "Fly to " .. (leg.to.name or "?") .. (leg.discover and " (new flight path)" or "")
         rec.wx, rec.wy, rec.inst = leg.from.wx, leg.from.wy, leg.from.inst
