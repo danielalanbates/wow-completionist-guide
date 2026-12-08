@@ -13,6 +13,7 @@
 - Category routes omit the `"step N of M"` counter from the window header and point to the closest objective; clicking the **Next** arrow (or `Skip`/`Ignore this objective`) marks that objective **Ignored** (`NS.Auto.IgnoreCurrent`) and jumps straight to the next closest objective (and clicking **Back** restores it).
 - Walking legs and quest turn-ins (such as *The Engraved Ring* from Silverpine Forest to Brill) point directly toward the final endpoint instead of shifting across intermediate road vertices or zone-border transition waypoints, and the Silverpine–Tirisfal border road aligns with the pass east of Lordamere Lake.
 - Added **Auto flight path** setting (accepts flight master gossip for learn-flight-path steps and auto-flies `F` / router taxi hops with Retail `C_TaxiMap` fallback), plus `HomeStep` ignore checks and legacy `batch:*` ignored-key cleanup.
+- Turning in a quest at a lone quest giver while on a quest guide automatically accepts any uncompleted non-repeatable quests offered there.
 - Quest objectives now keep a directional arrow pointing to the spawn for specific NPC kills (`1/1`) and ground object pickups, while multi-mob hunt objectives route the arrow to the best camp location first (within 60 yards) before switching to crossbones across the hunt area.
 - Contribute also records where a quest item was used.
 - WoW Forever: objective places for more new quests.

@@ -1354,6 +1354,143 @@ do
     NumTaxiNodes, TaxiNodeGetType, TaxiNodeName, TaxiNodeCost, GetMoney, TakeTaxiNode = nil, nil, nil, nil, nil, nil
 end
 
+-- Lone quest giver turn-in: automatically accept uncompleted quests when doing a quest guide
+do
+    local NS = harness("forever", "gossip")
+    local QA, P, G = NS.QuestAuto, NS.Progress, NS.Guide
+    assert(loadfile("CompletionRoute/Core/AutoRoute.lua"))("CompletionRoute", NS)
+    local keep = {}
+    for _, id in ipairs(NS.Guide.list) do keep[#keep + 1] = id end
+    local elwynn = NS.Util.MapIDByName("Elwynn Forest") or 1429
+    local zoneTag = ("|Z|%d; Elwynn Forest|"):format(elwynn)
+    G.Register({
+        id = "t:lone_q", name = "Elwynn Quest Guide", type = "Leveling", zone = elwynn, minlevel = 1, maxlevel = 20,
+        text = "A First|QID|9701|M|40,40" .. zoneTag .. "\nT First|QID|9701|M|40,40" .. zoneTag,
+    })
+    G.Register({
+        id = "t:lone_dung", name = "Deadmines", type = "Dungeons", zone = elwynn, minlevel = 15, maxlevel = 25,
+        text = "A Lead|QID|9701|M|40,40" .. zoneTag .. "\nT Lead|QID|9701|M|40,40" .. zoneTag,
+    })
+
+    NS.Progress.Load("t:lone_q")
+    NS.db.profile.autoAccept, NS.db.profile.autoTurnin = true, true
+
+    -- 1) Direct lone quest giver turn-in -> QUEST_DETAIL accepts uncompleted out-of-window quest
+    newNPC()
+    W.quests[9701] = "complete"
+    P.Refresh()
+    dialog(9701, "First", { completable = true, choices = {} })
+    local c1 = fire("QUEST_PROGRESS")
+    local c2 = fire("QUEST_COMPLETE")
+    t("lone giver (quest guide): turn-in completes cleanly", one(c1, "CompleteQuest 9701") and one(c2, "GetQuestReward 0"))
+    W.quests[9701] = "done"
+    fire("QUEST_FINISHED")
+    dialog(9702, "Followup Outside Window")
+    local c3 = fire("QUEST_DETAIL")
+    t("lone giver (quest guide): uncompleted out-of-window quest is accepted after turn-in",
+        one(c3, "AcceptQuest 9702"), show(c3) .. " " .. tostring(why()))
+
+    -- 2) Completed and repeatable quests on that same lone giver are still refused
+    W.quests[9703] = "done"
+    dialog(9703, "Already Completed")
+    t("lone giver (quest guide): already-completed quest refused", none(fire("QUEST_DETAIL")) and why() == "already completed")
+    dialog(9704, "Daily Repeatable", { daily = true })
+    t("lone giver (quest guide): daily/repeatable quest refused", none(fire("QUEST_DETAIL")) and why() == "repeatable")
+
+    -- 3) Different NPC without a turn-in still requires the guide window
+    newNPC()
+    dialog(9705, "Other NPC Quest")
+    t("lone giver: different NPC without turn-in keeps to guide window", none(fire("QUEST_DETAIL")) and why() == "not in window")
+
+    -- 4) Gossip lone quest giver (<= LONE_MAX_OFFERS) picks & accepts after turn-in; 4+ hub list does not
+    newNPC()
+    W.quests[9701] = "complete"
+    P.Reset()
+    P.Load("t:lone_q")
+    D.active = { { q = 9701, title = "First", complete = true } }
+    D.offers = { { q = 9706, title = "Camp Side Quest" } }
+    t("lone giver (gossip): picks turn-in first", one(fire("GOSSIP_SHOW"), "C_GossipInfo.SelectActiveQuest 9701"))
+    dialog(9701, "First", { completable = true, choices = {} })
+    fire("QUEST_PROGRESS")
+    fire("QUEST_COMPLETE")
+    W.quests[9701] = "done"
+    fire("QUEST_FINISHED")
+    D.active = {}
+    D.offers = { { q = 9706, title = "Camp Side Quest" }, { q = 9707, title = "Second Camp Quest" } }
+    local cSide = fire("GOSSIP_SHOW")
+    t("lone giver (gossip): picks uncompleted out-of-window quest after turn-in",
+        one(cSide, "C_GossipInfo.SelectAvailableQuest 9706"), show(cSide) .. " " .. tostring(why()))
+
+    newNPC()
+    W.quests[9701] = "complete"
+    D.active = { { q = 9701, title = "First", complete = true } }
+    D.offers = {
+        { q = 9711, title = "Hub 1" }, { q = 9712, title = "Hub 2" },
+        { q = 9713, title = "Hub 3" }, { q = 9714, title = "Hub 4" },
+    }
+    fire("GOSSIP_SHOW")
+    dialog(9701, "First", { completable = true, choices = {} })
+    fire("QUEST_PROGRESS")
+    fire("QUEST_COMPLETE")
+    W.quests[9701] = "done"
+    fire("QUEST_FINISHED")
+    D.active = {}
+    t("hub giver (4+ offers): does not bypass window rules", none(fire("GOSSIP_SHOW")))
+
+    -- 5) Manual turn-in (reward choice or autoTurnin off -> QUEST_TURNED_IN) still triggers follow-up accept on quest guide
+    newNPC()
+    NS.db.profile.autoTurnin = false
+    dialog(9720, "Manual Turnin", { completable = true, choices = {} })
+    fire("QUEST_PROGRESS")
+    fire("QUEST_COMPLETE")
+    fire("QUEST_TURNED_IN", 9720)
+    fire("QUEST_FINISHED")
+    dialog(9721, "Manual Turnin Followup")
+    local cMan = fire("QUEST_DETAIL")
+    t("lone giver (manual turn-in): QUEST_TURNED_IN lets quest guide accept uncompleted follow-up",
+        one(cMan, "AcceptQuest 9721"), show(cMan) .. " " .. tostring(why()))
+    NS.db.profile.autoTurnin = true
+
+    -- 6) Non-quest guides (e.g. Dungeons) never auto-accept out-of-window quests after turn-in
+    newNPC()
+    NS.Progress.Load("t:lone_dung")
+    W.quests[9701] = "complete"
+    dialog(9701, "Lead", { completable = true, choices = {} })
+    fire("QUEST_PROGRESS")
+    fire("QUEST_COMPLETE")
+    W.quests[9701] = "done"
+    fire("QUEST_FINISHED")
+    dialog(9722, "Random Dungeon Extra")
+    t("lone giver (non-quest Dungeons guide): out-of-window quest still refused",
+        none(fire("QUEST_DETAIL")) and why() == "not in window", tostring(why()))
+
+    -- 7) Auto:Quests category route at a lone quest giver accepts grey (xpOnly) / high-level uncompleted offers after turn-in
+    for i = #NS.Guide.list, 1, -1 do if NS.Guide.list[i] ~= "t:lone_q" then table.remove(NS.Guide.list, i) end end
+    W.quests[9701] = "complete"
+    W.level = 20
+    NS.db.profile.xpOnly = true
+    NS.QuestLevel = { [9701] = 20, [9730] = 3, [9731] = 25000 + 25 }
+    NS.Auto.Invalidate()
+    place(elwynn, 0.40, 0.40)
+    NS.Auto.Start("quests")
+    newNPC()
+    dialog(9701, "First", { completable = true, choices = {} })
+    fire("QUEST_PROGRESS")
+    fire("QUEST_COMPLETE")
+    W.quests[9701] = "done"
+    fire("QUEST_FINISHED")
+    dialog(9730, "Grey Quest At Lone NPC")
+    t("lone giver (auto:Quests): accepts uncompleted low-level quest even with xpOnly on",
+        one(fire("QUEST_DETAIL"), "AcceptQuest 9730"), tostring(why()))
+    dialog(9731, "High Quest At Lone NPC")
+    t("lone giver (auto:Quests): accepts uncompleted higher-level offer after turn-in",
+        one(fire("QUEST_DETAIL"), "AcceptQuest 9731"), tostring(why()))
+
+    NS.QuestLevel = nil
+    for i = #NS.Guide.list, 1, -1 do table.remove(NS.Guide.list, i) end
+    for i, id in ipairs(keep) do NS.Guide.list[i] = id end
+end
+
 for _, line in ipairs(cpu) do print("cpu  " .. line) end
 
 print(("%d passed, %d failed"):format(passed, failed))

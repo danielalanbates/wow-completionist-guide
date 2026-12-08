@@ -30,6 +30,8 @@ NS.QuestAuto = QA
 QA.PAUSE_GAP = 10       -- seconds: a paused conversation stays paused while its dialogs keep coming at most this far apart
 QA.MEMORY_S = 60        -- seconds: a quest picked or acted on at an NPC is not picked / acted on again within this time
 QA.BUSY_S = 2           -- seconds: a repeated list event of the same NPC waits for the dialog to move on
+QA.TURNIN_GRACE_S = 15  -- seconds: right after turning in a quest at a lone quest giver, its uncompleted offers follow
+QA.LONE_MAX_OFFERS = 3  -- list offers above this mark a multi-quest hub rather than a lone quest giver
 QA.RECENT = 20          -- decisions kept for /cr auto and /cr bug
 QA.recent = {}
 QA.KEYS = { "SHIFT", "CTRL", "ALT", "NONE" }
@@ -141,6 +143,14 @@ local function byKey(list)
     end
     return m
 end
+local QUEST_GUIDE = { Quests = true, Storylines = true, Missions = true, Leveling = true, Dailies = true, Reputation = true }
+local function isQuestGuide(g)
+    if not g then return false end
+    if g.auto then return g.auto == "Quests" end
+    local G = NS.Guide
+    local ty = (G and G.NormalizeType) and G.NormalizeType(g.type) or g.type
+    return QUEST_GUIDE[ty] and true or false
+end
 local function dailyGuide(g)
     local G = NS.Guide
     local ty = (G and G.NormalizeType) and G.NormalizeType(g.type) or g.type
@@ -174,8 +184,9 @@ function QA.Window()
     local fresh = list ~= P.order       -- read straight from the pending steps, not Progress's own refresh
     local Sk = NS.Skip
     -- the Quests route is every quest worth doing, so any of them an NPC has is automated (owner, 2026-12-02); with
-    -- one step loaded at a time, "the next steps" would leave the other quests of the same NPC waiting for a click
-    local w = { quests = {}, noAccept = {}, noTurnin = {}, guide = g, n = 0, fresh = fresh, any = g.auto == "Quests" }
+    -- one step loaded at a time, "the next steps" would leave the other quests of the same NPC waiting for a click.
+    -- questGuide marks any questing route so turning in at a lone quest giver accepts its uncompleted offers too.
+    local w = { quests = {}, noAccept = {}, noTurnin = {}, guide = g, n = 0, fresh = fresh, any = g.auto == "Quests", questGuide = isQuestGuide(g) }
     local dg = dailyGuide(g)
     -- follow-ups the NPC may already be offering: their prerequisite is taken but not yet turned in
     if P.Pending and NS.Cond then
@@ -267,7 +278,7 @@ local function isQuestRepeatable(q)
     return false
 end
 
--- May this quest be accepted?  offer = what the dialog says about it: { daily, weekly, repeatable, money (copper) }.
+-- May this quest be accepted?  offer = what the dialog says about it: { daily, weekly, repeatable, money (copper), loneTurnIn }.
 function QA.CanAccept(q, offer, w)
     if not QA.Enabled("accept") then return false, "off" end
     w = w or QA.Window()
@@ -276,18 +287,24 @@ function QA.CanAccept(q, offer, w)
     local why = removedWhy(q)
     if why then return false, why end
     if U.IsQuestComplete(q) then return false, "already completed" end
+    offer = offer or {}
+    local loneTurnIn = offer.loneTurnIn and w.questGuide and true or false
     local e = w.quests[q]
     if not e then
-        if not w.any then return false, "not in window" end
+        if not (w.any or loneTurnIn) then return false, "not in window" end
         if NS.Account and NS.Account.Enabled() and NS.Account.OtherDidQuest and NS.Account.OtherDidQuest({ q }) then
             return false, "done by another character"
         end
-        -- the same filter the route uses: level, XP only, holiday quests
-        if not (NS.Auto and NS.Auto.Offer({ q = q, cat = "Quests" })) then return false, "filtered out" end
+        -- When turning in at a lone quest giver while on a quest guide, accept any uncompleted solo quests offered
+        -- there (even if below xpOnly or outside +/- level), except holiday/event quests or explicitly skipped ones.
+        if loneTurnIn then
+            if NS.QuestEvent and NS.QuestEvent[q] then return false, "filtered out" end
+        elseif not (NS.Auto and NS.Auto.Offer({ q = q, cat = "Quests" })) then
+            return false, "filtered out"
+        end
         e = {}
     end
     if w.noAccept[q] then return false, "step skipped" end
-    offer = offer or {}
     if (tonumber(offer.money) or 0) > 0 then return false, "costs gold" end
     if offer.repeatable or isQuestRepeatable(q) then return false, "repeatable" end
     if (offer.daily or offer.weekly) and not e.daily then return false, "repeatable" end
@@ -597,9 +614,30 @@ end
 local offered = {}      -- q -> { daily, repeatable } as the list showed it (QUEST_DETAIL may not say "repeatable")
 local busy = {}         -- the list event that last acted: { key, at }
 local pendingBind       -- { guid, step, at } when GOSSIP_SHOW selected the innkeeper binder option
+local listSeen = {}     -- npc guid -> { at, lone } when GOSSIP_SHOW/QUEST_GREETING showed a quest list
+local completeNPC       -- { guid, at } of the quest giver on QUEST_PROGRESS / QUEST_COMPLETE
+local lastTurnIn        -- { guid, at, lone } recorded on QUEST_COMPLETE turn-in or QUEST_TURNED_IN
 local function clearBusy() busy.key = nil end
 local function isBusy(key) return busy.key == key and now() - busy.at < QA.BUSY_S end
 local function markBusy(key) busy.key, busy.at = key, now() end
+
+local function recordList(guid, list)
+    if not (guid and list) then return end
+    listSeen[guid] = { at = now(), lone = #list.available <= QA.LONE_MAX_OFFERS }
+end
+local function recordTurnIn(guid)
+    if not guid then return end
+    local entry = listSeen[guid]
+    local recent = entry and (now() - entry.at <= QA.TURNIN_GRACE_S) and entry or nil
+    lastTurnIn = { guid = guid, at = now(), lone = (not recent) or recent.lone }
+end
+local function isLoneTurnIn(guid, list)
+    if not (guid and lastTurnIn and lastTurnIn.guid == guid and lastTurnIn.lone and now() - lastTurnIn.at <= QA.TURNIN_GRACE_S) then
+        return false
+    end
+    if list and #list.available > QA.LONE_MAX_OFFERS then return false end
+    return true
+end
 
 -- A full quest log is said once per conversation (quest giver, or "item" for a quest started from an item), however
 -- many window quests it keeps out: the list names the first and counts the rest, the quest text does not repeat it.
@@ -630,12 +668,13 @@ local function onList(evt, list, guid, w)
         end
     end
     if QA.Enabled("accept") then
+        local loneTurn = isLoneTurnIn(npcGUID(), list)
         local full = {}     -- window quests a full log kept out: one chat line for all of them
         for _, e in ipairs(list.available) do
             local q = e.q or QA.QuestByTitle(w, e.title)
             if q then offered[q] = { daily = e.daily, repeatable = e.repeatable } end
             if not e.ignored then
-                local ok, why = QA.CanAccept(q, { daily = e.daily, repeatable = e.repeatable }, w)
+                local ok, why = QA.CanAccept(q, { daily = e.daily, repeatable = e.repeatable, loneTurnIn = loneTurn }, w)
                 local key = "pick:" .. guid .. ":" .. tostring(q or e.title)
                 if ok and not seen(key) then
                     remember(key)
@@ -694,6 +733,7 @@ function QA.OnList(evt)
     if hStep and NS.Progress and NS.Progress.current == hStep and tryBind(evt, guid, hStep) then return true end
     local list
     if evt == "QUEST_GREETING" then list = QA.ReadGreeting() else list = QA.ReadGossip() end
+    recordList(npcGUID(), list)
     local w = list and QA.Window() or nil
     if list and w and onList(evt, list, guid, w) then return true end
     if hStep and tryBind(evt, guid, hStep) then return true end
@@ -722,7 +762,8 @@ function QA.OnDetail(evt, startItem)
                     weekly = safe(api("QuestIsWeekly")) and true or false,
                     repeatable = (safe(api("QuestIsRepeatable")) or isQuestRepeatable(q) or seenOffer.repeatable) and true or false,
                     group = (tonumber(safe(api("GetSuggestedGroupNum"))) or 0) > 1,
-                    money = tonumber(safe(api("GetQuestMoneyToGet"))) or 0 }
+                    money = tonumber(safe(api("GetQuestMoneyToGet"))) or 0,
+                    loneTurnIn = isLoneTurnIn(guid) }
     local ok, why = QA.CanAccept(q, offer, w)
     if not ok then
         if why == "log full" then
@@ -741,6 +782,7 @@ end
 
 local function turnInQuest(evt)
     local guid = npcGUID()
+    if guid then completeNPC = { guid = guid, at = now() } end
     if QA.Paused(guid) then return nil, note(evt, nil, nil, "paused") end
     if not guid then return nil, note(evt, nil, nil, "no quest giver (popup)") end
     local w = QA.Window()
@@ -754,6 +796,8 @@ end
 -- QUEST_PROGRESS: the "do you have it?" page.  Complete only when the client says the quest can be completed.
 function QA.OnProgress(evt)
     clearBusy()
+    local g = npcGUID()
+    if g then completeNPC = { guid = g, at = now() } end
     if not QA.Enabled("turnin") then return false end
     local q, title = turnInQuest(evt)
     if not q then return false end
@@ -773,6 +817,8 @@ end
 -- QUEST_COMPLETE: the reward page.
 function QA.OnComplete(evt)
     clearBusy()
+    local g = npcGUID()
+    if g then completeNPC = { guid = g, at = now() } end
     if not QA.Enabled("turnin") then return false end
     local q, title = turnInQuest(evt)
     if not q then return false end
@@ -790,6 +836,7 @@ function QA.OnComplete(evt)
             local pick, how, amount = NS.ItemScore.PickReward(choices)
             if pick then
                 remember(key)
+                recordTurnIn(npcGUID())
                 safe(api("GetQuestReward"), pick)
                 if how == "upgrade" and amount < 1 then
                     NS:Print(("Auto turn-in: took %s, an upgrade (same item level, better stats)."):format(tostring(choices[pick].link)))
@@ -817,6 +864,7 @@ function QA.OnComplete(evt)
         return note(evt, q, nil, why, title)
     end
     remember(key)
+    recordTurnIn(npcGUID())
     -- the quest frame passes 0 when there is nothing to choose and 1 when the single choice is preselected
     safe(api("GetQuestReward"), n == 1 and 1 or 0)
     return note(evt, q, "turn in", nil, title)
@@ -982,7 +1030,13 @@ NS:RegisterEvent("CONFIRM_BINDER", function(evt, area) QA.OnConfirmBinder(evt, a
 NS:RegisterEvent("TAXIMAP_OPENED", function(evt) QA.OnTaxiMap(evt) end)
 for _, e in ipairs({ "GOSSIP_CLOSED", "QUEST_FINISHED" }) do NS:RegisterEvent(e, clearBusy) end
 for _, e in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do
-    NS:RegisterEvent(e, function() stale = true clearBusy() end)
+    NS:RegisterEvent(e, function(evt)
+        stale = true clearBusy()
+        if evt == "QUEST_TURNED_IN" then
+            local g = npcGUID() or (completeNPC and now() - completeNPC.at <= 30 and completeNPC.guid) or nil
+            if g then recordTurnIn(g) end
+        end
+    end)
 end
 NS:On("PROGRESS_REFRESHED", function() stale = false end)
 
@@ -1211,8 +1265,8 @@ end
 
 -- for tools/test_quest_auto.lua: forget every conversation (memory, pause, busy, hints)
 function QA.ResetState()
-    acted, actedN, hinted, offered = {}, 0, {}, {}
-    pause.guid, busy.key, pendingBind, stale = nil, nil, nil, false
+    acted, actedN, hinted, offered, listSeen = {}, 0, {}, {}, {}
+    pause.guid, busy.key, pendingBind, completeNPC, lastTurnIn, stale = nil, nil, nil, nil, nil, false
     lastTaxiGossipAt, lastTaxiTakeAt = -1e9, -1e9
     QA.recent, QA.last = {}, nil
 end

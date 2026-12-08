@@ -114,4 +114,8 @@ INSERT INTO issues VALUES
 INSERT INTO runs VALUES
  ('2026-12-08','release.sh dry run in isolated Muse clone (HOME/WOW_DIR absent)','all','pass','check_all + test_publish (0 failed) + package_release GATE PASS (133 files, 10.81 MB zip); nothing uploaded'),
  ('2026-12-08','full Lua+Python validation sweep (48 suites) + vplayer category smoke runs','all','pass','47/48 suites pass (test_dungeons 48/49 pre-existing Retail Hellfire Citadel/Floodgate data gap); vplayer Quests/Dungeons/Items/batch 0 stalls 0 errors');
+INSERT INTO issues VALUES
+ ('2026-12-08','Turning in a quest at a lone quest giver while doing a quest guide refused uncompleted quests outside the live step window or filtered by xpOnly/level','fixed','Core/QuestAuto.lua tracks lone quest-giver turn-ins (QUEST_COMPLETE / QUEST_TURNED_IN with <=3 list offers) and auto-accepts uncompleted solo non-repeatable quests when on a quest guide (Quests, Leveling, Storylines, Missions, Dailies, Reputation)');
+INSERT INTO runs VALUES
+ ('2026-12-08','test_quest_auto (lone quest giver turn-in) + test_auto_route + check_all + test_publish','all','pass','1325 quest_auto, 267 auto_route, check_all + test_publish all pass');
 COMMIT;
