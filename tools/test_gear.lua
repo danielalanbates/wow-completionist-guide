@@ -190,5 +190,38 @@ t("warrior: grey trash still never replaces green weapon", wGrey == nil)
 NS.player.class = CLASS
 C_Item.GetItemStats = prevStats
 
+-- empty slot lighter wearable armor: hunter/warrior equips a white cloth headpiece when Head is empty, upgrades back
+-- into own armor type when a leather headpiece arrives, and refuses grey or heavier off-armor pieces
+ITEMS.white_cloth_helm = { "INVTYPE_HEAD", 4, 1, 10, 1, 0, 5, 1 }
+ITEMS.white_cloth_zero = { "INVTYPE_HEAD", 4, 1, 0, 1, 0, 1, 1 }
+ITEMS.grey_cloth_helm = { "INVTYPE_HEAD", 4, 1, 10, 1, 0, 1, 0 }
+ITEMS.mail_helm = { "INVTYPE_HEAD", 4, 3, 10, 1, 0, 5, 1 }
+ITEMS.leather_helm = { "INVTYPE_HEAD", 4, 2, 10, 1, 0, 8, 1 }
+NS.player.class = "HUNTER"
+WORN, BAG, equipped, said = {}, { "white_cloth_helm" }, {}, {}
+AE.Run()
+t("empty head: hunter auto-equips white cloth headpiece when nothing is equipped",
+    #equipped == 1 and equipped[1] == "white_cloth_helm@1", table.concat(equipped, " "))
+WORN, BAG, equipped, said = {}, { "white_cloth_zero" }, {}, {}
+AE.Run()
+t("empty head: even ilvl-0 white cloth headpiece equips into empty slot",
+    #equipped == 1 and equipped[1] == "white_cloth_zero@1" and said[1] and said[1]:find("empty slot", 1, true) ~= nil,
+    table.concat(equipped, " ") .. " " .. tostring(said[1]))
+WORN, BAG, equipped = {}, { "grey_cloth_helm", "mail_helm" }, {}
+AE.Run()
+t("empty head: refuses grey off-armor and heavier (mail) armor on hunter", #equipped == 0, table.concat(equipped, " "))
+WORN, BAG, equipped = { [1] = "white_cloth_helm" }, { "leather_helm" }, {}
+AE.Run()
+t("head: hunter wearing white cloth upgrades back to same-ilvl leather headpiece",
+    #equipped == 1 and equipped[1] == "leather_helm@1", table.concat(equipped, " "))
+NS.player.class = "MAGE"
+WORN, BAG, equipped = {}, { "white_cloth_helm" }, {}
+local gtEmpty = GetTime
+GetTime = function() return 2000 end
+AE.Run()
+GetTime = gtEmpty
+t("empty head: mage also auto-equips white cloth headpiece", #equipped == 1 and equipped[1] == "white_cloth_helm@1")
+NS.player.class = CLASS
+
 print(("\n%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

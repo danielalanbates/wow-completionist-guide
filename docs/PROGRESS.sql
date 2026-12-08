@@ -118,4 +118,8 @@ INSERT INTO issues VALUES
  ('2026-12-08','Turning in a quest at a lone quest giver while doing a quest guide refused uncompleted quests outside the live step window or filtered by xpOnly/level','fixed','Core/QuestAuto.lua tracks lone quest-giver turn-ins (QUEST_COMPLETE / QUEST_TURNED_IN with <=3 list offers) and auto-accepts uncompleted solo non-repeatable quests when on a quest guide (Quests, Leveling, Storylines, Missions, Dailies, Reputation)');
 INSERT INTO runs VALUES
  ('2026-12-08','test_quest_auto (lone quest giver turn-in) + test_auto_route + check_all + test_publish','all','pass','1325 quest_auto, 267 auto_route, check_all + test_publish all pass');
+INSERT INTO issues VALUES
+ ('2026-12-08','Auto equip skipped white cloth headpieces (and lighter wearable armor) when the equipment slot was completely empty','fixed','UI/ItemScore.lua AE.Upgrade allows Common+ wearable lighter armor (sub >= CLOTH and <= ArmorType, including ilvl 0) when target slot is empty and upgrades back to primary ArmorType at equal ilvl');
+INSERT INTO runs VALUES
+ ('2026-12-08','test_gear + check_all + test_publish','all','pass','53 gear checks, check_all + test_publish pass');
 COMMIT;

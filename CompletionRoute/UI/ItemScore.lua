@@ -331,9 +331,13 @@ function AE.Upgrade(it, bound)
     if it.bind == 4 then return nil, "a quest item" end
     local loc = it.loc
     local targets, sameKind
+    local armorType = AE.ArmorType()
     if ARMOR_SLOT[loc] then
-        if it.class ~= 4 or it.sub ~= AE.ArmorType() then return nil, "not your armor type" end
-        targets = { ARMOR_SLOT[loc] }
+        local slot = ARMOR_SLOT[loc]
+        local worn_ = GetInventoryItemLink and GetInventoryItemLink("player", slot) or nil
+        local emptyLighter = worn_ == nil and (it.quality or 1) >= 1 and it.sub and it.sub >= CLOTH and armorType and it.sub <= armorType
+        if it.class ~= 4 or (it.sub ~= armorType and not emptyLighter) then return nil, "not your armor type" end
+        targets = { slot }
     elseif ANY_SLOT[loc] then
         targets = ANY_SLOT[loc]
     elseif HAND_SLOT[loc] then
@@ -366,7 +370,7 @@ function AE.Upgrade(it, bound)
                 oldS = IS.Score(w.link) or 0
             end
             if not w then
-                g = it.level
+                g = (it.level and it.level > 0) and it.level or 0.1
             elseif newS > 0 or oldS > 0 then
                 if newS + 0.01 < oldS then
                     why = ("lower class score (%.1f vs %.1f worn)"):format(newS, oldS)
@@ -374,9 +378,13 @@ function AE.Upgrade(it, bound)
                     g = ilvlDiff > 0 and ilvlDiff or 0.5
                 elseif ilvlDiff > 0 then
                     g = ilvlDiff
+                elseif ARMOR_SLOT[loc] and w.sub and w.sub ~= armorType and it.sub == armorType and ilvlDiff == 0 and (it.quality or 1) >= 1 then
+                    g = 0.5
                 end
             elseif ilvlDiff > 0 then
                 g = ilvlDiff
+            elseif ARMOR_SLOT[loc] and w.sub and w.sub ~= armorType and it.sub == armorType and ilvlDiff == 0 and (it.quality or 1) >= 1 then
+                g = 0.5
             end
             if g > 0 and (not gain or g > gain) then best, gain, fromLvl = slot, g, w and w.level or 0
             elseif g <= 0 and (newS + 0.01 >= oldS) then
@@ -444,6 +452,7 @@ function AE.Run()
                 local target, gain, from = AE.Upgrade(it, bound)
                 if target and (not best or gain > best.gain) then
                     best = { link = link, slot = target, gain = gain, from = from, to = it.level, quality = it.quality,
+                        empty = not GetInventoryItemLink("player", target),
                         binds = not bound and it.bind == 2 }
                 end
             end
@@ -466,9 +475,10 @@ function AE.Run()
     if best.binds then
         verb = (best.quality or 9) <= AE.CONFIRM_QUALITY and "Equipping and binding" or "Rare or better, so the game is asking you:"
     end
-    local whyText = best.from == best.to and "same item level, better stats"
-        or (best.gain < 1 and ("better class stats, item level %d -> %d"):format(best.from, best.to)
-            or ("item level %d -> %d"):format(best.from, best.to))
+    local whyText = (best.empty and best.to == 0) and "empty slot"
+        or (best.from == best.to and "same item level, better stats"
+            or (best.gain < 1 and ("better class stats, item level %d -> %d"):format(best.from, best.to)
+                or ("item level %d -> %d"):format(best.from, best.to)))
     NS:Print(("%s %s (%s). /cr equip off stops this."):format(verb, best.link, whyText))
     return best
 end
