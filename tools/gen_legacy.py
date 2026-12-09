@@ -475,8 +475,9 @@ def generate(write=True):
                                   note=f"{c['desc']} {c['points']} Legacy Point.{extra}"))
                 mark(c["id"], "")
             stats[f"steps {root}"] = len(lines)
-            add(re.sub(r"[^a-z]+", "-", root.lower()).strip("-"), root, lines, {"Classes": 1, "Tradeskills": 2,
-                                                                                "Player vs. Player": 3}[root])
+            # Tradeskills sits last in the Legacy list: anyone can do it, and it is mostly a gold sink (owner, 2026-12-09)
+            add(re.sub(r"[^a-z]+", "-", root.lower()).strip("-"), root, lines, {"Classes": 1, "Player vs. Player": 3,
+                                                                                "Tradeskills": 10}[root])
             continue
         for c in cs:
             leaves = tree.leaves(c["tree"])

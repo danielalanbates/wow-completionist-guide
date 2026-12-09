@@ -52,7 +52,7 @@ C Experienced Warrior|ACH|61500|C|Warrior|NOGEO|counter|N|Reach level 45 for the
 C Master Warrior|ACH|61501|C|Warrior|NOGEO|counter|N|Reach level 60 for the first time on a Warrior. 1 Legacy Point. Counts the first time any character of this class reaches the level.|
 ]==] })
 
-R({ id="legacy:forever:tradeskills", name="Tradeskills", type="Legacy Points", folder="Legacy Points", folderOrder=2, forever=true, author="Blizzard achievement data + Warcraft Wiki contributors (CC BY-SA 4.0)", source="CompletionRoute", text=[==[
+R({ id="legacy:forever:tradeskills", name="Tradeskills", type="Legacy Points", folder="Legacy Points", folderOrder=10, forever=true, author="Blizzard achievement data + Warcraft Wiki contributors (CC BY-SA 4.0)", source="CompletionRoute", text=[==[
 C Journeyman Alchemist|ACH|62012|NOGEO|counter|N|Reach 150 skill in Alchemy for the first time. 1 Legacy Point. Use a Alchemy guide from the Professions list.|
 C Expert Alchemist|ACH|62013|NOGEO|counter|N|Reach 225 skill in Alchemy for the first time. 1 Legacy Point. Use a Alchemy guide from the Professions list.|
 C Artisan Alchemist|ACH|62014|NOGEO|counter|N|Reach 300 skill in Alchemy for the first time. 1 Legacy Point. Use a Alchemy guide from the Professions list.|
