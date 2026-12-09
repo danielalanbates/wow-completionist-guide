@@ -286,9 +286,8 @@ function G.Register(def)
     return def
 end
 
--- Location corrections (NS.QuestCoordFixes): keyed by the step's own wrong location, so only that step moves.  No
--- such table ships today (no TOC loads one), so G.Steps applies nothing; the hook stays for corrections learned from
--- play (docs/IDEAS.md).
+-- Location corrections (NS.QuestCoordFixes, Data/QuestCoordFixes.lua): keyed by the step's own wrong location, so only
+-- that step moves.  The Classic TOCs load the table; a key that matches nothing changes nothing.
 function G.CoordFixKey(s)
     if not (s.qid and #s.qid == 1 and (s.action == "A" or s.action == "C" or s.action == "T")) then return nil end
     local c = s.coords and s.coords[1]

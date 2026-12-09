@@ -48,6 +48,7 @@ Data\Transit.lua
 Data\Teleports.lua
 Data\Inns.lua
 Data\Farm_routes.lua
+Data\QuestCoordFixes.lua
 Data\ZoneAliases.lua
 Data\Community.lua
 Data\Roads_ek.lua
