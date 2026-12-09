@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Auto accept batching: when a quest list still has quests after one is accepted or turned in, the open list is read once more (capped per NPC visit). The client may not send the list event again while the window stays open.
 - Gold is a category again on every client: the closest gold route that fits your level and is not done. Its data file is loaded by each TOC.
 - Routes list: the Advanced toggle is gone. Each category row expands to its routes, with "Auto: closest" first (the automatic route, as the category click did before). Clicking a category name opens it; the Auto row starts the route. The level filter row stays on the list.
 - `/cr left [count] [category]`: what is left on this character, counted once per step, and the nearest remaining steps in yards (same instance only). Achievement steps are flagged manual on clients with no achievement tracking.

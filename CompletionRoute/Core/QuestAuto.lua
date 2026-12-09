@@ -1029,6 +1029,24 @@ NS:RegisterEvent("QUEST_ACCEPT_CONFIRM", function(evt, who, title, q) QA.OnConfi
 NS:RegisterEvent("CONFIRM_BINDER", function(evt, area) QA.OnConfirmBinder(evt, area) end)
 NS:RegisterEvent("TAXIMAP_OPENED", function(evt) QA.OnTaxiMap(evt) end)
 for _, e in ipairs({ "GOSSIP_CLOSED", "QUEST_FINISHED" }) do NS:RegisterEvent(e, clearBusy) end
+-- Batching (owner, 2026-12-09): a quest list with several quests offered at once.  After one is accepted or turned in,
+-- the window can stay open with the rest of the list, and the client does not always send the list event again.  So
+-- the open list is read once more, shortly after, for the next quest.  Capped per NPC visit, so it cannot loop: the
+-- quest just taken is remembered (QA.MEMORY_S) and never picked twice.
+local RECHECK_MAX = 8
+local recheck = { guid = nil, n = 0, at = -1e9 }
+local function recheckList()
+    local QF, GF = _G.QuestFrame, _G.GossipFrame
+    local evt
+    if QF and QF.IsShown and QF:IsShown() then evt = "QUEST_GREETING"
+    elseif GF and GF.IsShown and GF:IsShown() then evt = "GOSSIP_SHOW" end
+    if not evt or not (C_Timer and C_Timer.After) then return end
+    local g = npcGUID() or "?"
+    if recheck.guid ~= g or now() - recheck.at > QA.MEMORY_S then recheck.guid, recheck.n = g, 0 end
+    if recheck.n >= RECHECK_MAX then return end
+    recheck.n, recheck.at = recheck.n + 1, now()
+    C_Timer.After(0.5, function() clearBusy() QA.OnList(evt) end)
+end
 for _, e in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do
     NS:RegisterEvent(e, function(evt)
         stale = true clearBusy()
@@ -1036,6 +1054,7 @@ for _, e in ipairs({ "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do
             local g = npcGUID() or (completeNPC and now() - completeNPC.at <= 30 and completeNPC.guid) or nil
             if g then recordTurnIn(g) end
         end
+        if evt ~= "QUEST_REMOVED" then recheckList() end
     end)
 end
 NS:On("PROGRESS_REFRESHED", function() stale = false end)
