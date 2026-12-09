@@ -1,5 +1,12 @@
 # Changes
 
+## Unreleased
+
+- `/cr left [count] [category]`: what is left on this character, counted once per step, and the nearest remaining steps in yards (same instance only). Achievement steps are flagged manual on clients with no achievement tracking.
+- Achievement steps in the step card say **account-wide** or **this character only** (achievement flag 0x20000), read from the client.
+- Contribute point check: a quest accepted or turned in at the NPC (quest dialog open) that is more than 40 yards from the guide's point is recorded as a `CONFLICT` line in `/cr contribute export` and reported once in chat.
+- Legacy guide leaves out character-bound challenges (Explorer).
+
 ## 2.0.0-beta1 (not yet published)
 
 - Routes to the nearest thing not done: quests, dungeons, professions, achievements, legacy points, items.

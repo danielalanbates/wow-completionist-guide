@@ -17,6 +17,7 @@ SlashCmdList.COMPLETIONROUTE = function(msg)
         local c = NS.Auto and NS.Auto.Canon((cmd == "category" or cmd == "cat") and rest or msg)
         if c then NS.Auto.Start(c) else NS:Print("Categories: " .. table.concat(NS.Auto.Categories(), ", ")) end
     elseif cmd == "list" then NS.Recommend.PrintList(rest)
+    elseif cmd == "left" then NS.Recommend.PrintLeft(rest)
     elseif cmd == "abandon" then
         if rest == "on" or rest == "off" then NS.QuestAuto.SetAbandonGrey(rest == "on")
         else

@@ -216,6 +216,24 @@ end
 -- every second.  tools/audit_step_text.lua counts what this saves; tools/test_step_window.lua checks the cases.
 G.ASIDE_MIN = 150
 local SOURCE_TAIL = { "^%(location:", "^%(zone only", "^%(wiki:", "^%(point:", "^%(Blizzard " }
+-- Achievement steps: is the achievement shared by the account (flag 0x20000, ACCOUNT_WIDE) or kept per character, and
+-- can this client tick it at all?  GetAchievementInfo's 9th return is the flags.  Cached per achievement (flags never
+-- change).  nil for steps that are not achievements.  Plain arithmetic: the add-on's Lua has no bit operators.
+local scopeOf = {}
+function G.AchievementScope(step)
+    local id = step and step.ach
+    if not id then return nil end
+    if not GetAchievementInfo then return "manual: this client has no achievement tracking" end
+    local v = scopeOf[id]
+    if v == nil then
+        local ok, _, _, _, _, _, _, _, _, flags = pcall(GetAchievementInfo, id)
+        if not ok or type(flags) ~= "number" then return nil end
+        v = (math.floor(flags / 0x20000) % 2 == 1) and "account-wide" or "this character only"
+        scopeOf[id] = v
+    end
+    return v
+end
+
 function G.CardNote(step)
     local note = step and step.note
     if not note or note == "" then return "", "" end

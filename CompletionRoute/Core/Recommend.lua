@@ -415,5 +415,59 @@ function R.PrintProf()
     if partial then NS:Print("Some skills are hidden: expand every header in the Skills pane to see them all.") end
 end
 
+-- /cr left [count] [category]: what is left on this character, and the nearest remaining steps.  Counts every guide in
+-- the list per category; the ranking is straight-line yards from where the player stands, in the same instance only
+-- (a step in another zone or instance is counted, not ranked).  Achievement steps are flagged on clients with no
+-- achievement API (Era, TBC): nothing can tick them there.  On demand only: a retail install has many thousands of steps.
+function R.PrintLeft(rest)
+    local n, want = 8, nil
+    for w in (rest or ""):gmatch("%S+") do
+        local num = tonumber(w)
+        if num then n = math.max(1, math.min(50, math.floor(num))) else want = R.CanonCategory(w) or want end
+    end
+    local map, _, _, pinst, pwx, pwy = U.PlayerPos()
+    local counts, ranked, noPoint, elsewhere, manual = {}, {}, 0, 0, 0
+    local noAchApi = GetAchievementInfo == nil
+    local seen = {}          -- a step is one step whatever routes repeat it (Leveling and Quests share quest steps)
+    for _, g in ipairs(G.Available() or {}) do
+        local cat = G.NormalizeType(g.type)
+        if not want or cat == want then
+            for _, s in ipairs(G.Steps(g.id) or {}) do
+                if s.key and not seen[s.key] and not NS.Progress.IsDone(s) then
+                    seen[s.key] = true
+                    counts[cat] = (counts[cat] or 0) + 1
+                    if s.ach and noAchApi then manual = manual + 1 end
+                    local wx, wy, inst
+                    if s.coords and s.zone then wx, wy, inst = NS.Router.StepWorld(s) end
+                    if not wx then
+                        noPoint = noPoint + 1
+                    elseif pwx and inst == pinst then
+                        ranked[#ranked + 1] = { d = math.sqrt((wx - pwx) ^ 2 + (wy - pwy) ^ 2), s = s, g = g }
+                    else
+                        elsewhere = elsewhere + 1
+                    end
+                end
+            end
+        end
+    end
+    table.sort(ranked, function(a, b) return a.d < b.d end)
+    local cats = {}
+    for cat in pairs(counts) do cats[#cats + 1] = cat end
+    table.sort(cats)
+    local parts = {}
+    for _, cat in ipairs(cats) do parts[#parts + 1] = ("%s %d"):format(cat, counts[cat]) end
+    NS:Print("Left on this character: " .. (#parts > 0 and table.concat(parts, ", ") or "nothing in this list"))
+    NS:Print(("  %d without a point, %d in another zone or instance"):format(noPoint, elsewhere))
+    if manual > 0 then
+        NS:Print(("  %d achievement steps are manual here: this client has no achievement tracking, so tick them yourself"):format(manual))
+    end
+    if not pwx then NS:Print("  Position unknown: nothing ranked by distance yet.") end
+    for i = 1, math.min(n, #ranked) do
+        local e = ranked[i]
+        NS:Print(("  %5d yd  %s %s  (%s)"):format(math.floor(e.d + 0.5), tostring(e.s.action or ""), tostring(e.s.title or "?"),
+            G.DisplayName(e.g) or "?"))
+    end
+end
+
 -- a learned skill or recipe can change what fits; levels and the guide list key the cache on their own
 NS:On("PROFESSIONS_CHANGED", R.Invalidate)

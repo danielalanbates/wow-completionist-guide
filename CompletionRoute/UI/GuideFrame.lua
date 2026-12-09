@@ -533,6 +533,8 @@ function GF.Update()
     -- the card shows what to do; where a map point came from ("(location: ...)", "(zone only ...)") stays in the
     -- tooltip and the Details panel, which show the note whole (Core/Guide.lua G.CardNote)
     local note = G.CardNote(s)
+    local scope = G.AchievementScope(s)      -- achievement steps say whether the account or this character earns them
+    if scope then note = note .. (note ~= "" and " " or "") .. "|cff888888[" .. scope .. "]|r" end
     if s.optional then note = "|cff888888(optional)|r " .. note end
     card.note:SetText(note)
     local list = P.CurrentSteps and P.CurrentSteps()

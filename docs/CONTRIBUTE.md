@@ -76,6 +76,19 @@ cells are removed and the rest is searched again. A leftover lighter than 15% of
 is noise. Up to four areas per step, heaviest first, each with a centre and a radius (at least 0.3 map %). One stray
 forward-arrow click far from five accepts therefore changes nothing.
 
+## Point check (built 2026-12-09, offline-tested only)
+
+When a quest is accepted or turned in with the quest dialog open, the player stands at the giver or the ender. If the
+guide's point for that step is more than `C.POINT_YD` (40) yards away on the same map and instance, the point is wrong.
+The record `contrib.conflicts[flavor][A:<quest>|T:<quest>]` keeps the zone, the stored point, where the player stood,
+the distance and a count. `/cr contribute export` writes one line per record:
+
+    CONFLICT|<flavor>|<build>|<key>|<zone>|<stored x,y>|<player x,y>|<yards>|<count>
+
+The chat message fires once per key per session. Auto-accepted and item-started quests are never checked, because the
+dialog is not open then. The data repository does not read `CONFLICT` lines yet: they need a review step before they
+change a point.
+
 ## How the places are used
 
 * **Routing.** `Router.StepWorld` gives a step without a point of its own its heaviest learned area (after the live

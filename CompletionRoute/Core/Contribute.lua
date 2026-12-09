@@ -69,6 +69,23 @@ local function store(create)
     if not t and create then t = {} g.contrib.spots[flavor()] = t end
     return t
 end
+-- contrib.conflicts[flavor][key] = { zone, sx, sy, px, py, yd, n }: a quest accepted or turned in at a guide point that
+-- is far from where the player stood (C.CheckPoint).  Kept beside the samples; exported as CONFLICT lines.
+local function conflictStore(create)
+    if not NS.db then return nil end
+    local g = NS.db.global
+    if not g.contrib then
+        if not create then return nil end
+        g.contrib = { v = 1, spots = {} }
+    end
+    if not g.contrib.conflicts then
+        if not create then return nil end
+        g.contrib.conflicts = {}
+    end
+    local f = g.contrib.conflicts[flavor()]
+    if not f and create then f = {} g.contrib.conflicts[flavor()] = f end
+    return f
+end
 -- contrib.rare[flavor][N:<id>] = true: the creature is a rare.  Kept beside the cells, never inside a record.
 local function rareStore(create)
     if not NS.db then return nil end
@@ -311,6 +328,7 @@ function C.Clear()
         NS.db.global.contrib.spots[flavor()] = nil
         if NS.db.global.contrib.links then NS.db.global.contrib.links[flavor()] = nil end
         if NS.db.global.contrib.rare then NS.db.global.contrib.rare[flavor()] = nil end
+        if NS.db.global.contrib.conflicts then NS.db.global.contrib.conflicts[flavor()] = nil end
     end
     areasCache, worldCache = {}, {}
     wipe(lastAt)
@@ -343,6 +361,15 @@ function C.Export()
         for _, p in ipairs(parse(t[k])) do parts[#parts + 1] = ("%d,%.1f,%.1f,%d"):format(p.m, p.x, p.y, p.w) end
         if #parts > 0 then lines[#lines + 1] = ("%s|%s|%s|%s"):format(flavor(), build, k, table.concat(parts, ";")) end
     end
+    local cf = conflictStore(false) or {}
+    local ck = {}
+    for k in pairs(cf) do ck[#ck + 1] = k end
+    table.sort(ck)
+    for _, k in ipairs(ck) do
+        local r = cf[k]
+        lines[#lines + 1] = ("CONFLICT|%s|%s|%s|%d|%.1f,%.1f|%.1f,%.1f|%d|%d"):format(flavor(), build, k,
+            r.zone, r.sx, r.sy, r.px, r.py, r.yd, r.n)
+    end
     return table.concat(lines, "\n"), #lines
 end
 
@@ -355,13 +382,57 @@ NS:On("STEP_DONE", function(step, manual, wasCurrent)
 end)
 
 -- 2. accept and turn-in, straight from the client: the player is standing at the giver or the ender
+-- 4. point check: a quest accepted or turned in while the quest dialog is open stands the player at the giver or the
+-- ender.  If the guide's point for that step is more than C.POINT_YD yards from there, the point is wrong: it is kept
+-- as a CONFLICT line (exported with the samples) and reported once per session.  Only the dialog counts, so quests
+-- started from an item or by an auto-accept (the player is elsewhere) are never flagged.
+C.POINT_YD = 40
+local pointSeen = {}
+local function stepWithPoint(key)
+    local cur = NS.Progress and NS.Progress.current
+    if not (cur and cur.guide and NS.Guide) then return nil end
+    for _, s in ipairs(NS.Guide.Steps(cur.guide) or {}) do
+        if s.coords and s.zone and C.KeyFor(s) == key then return s end
+    end
+    return nil
+end
+function C.CheckPoint(key, how)
+    if not (key and enabled() and not inInstance()) then return end
+    if not (QuestFrame and QuestFrame.IsShown and QuestFrame:IsShown()) then return end
+    local s = stepWithPoint(key)
+    if not s then return end
+    local c = s.coords[1]
+    local swx, swy, sinst = U.World(s.zone, c.x, c.y)
+    local map, px, py, pinst, pwx, pwy = U.PlayerPos()
+    if not (swx and pwx and map == s.zone and pinst == sinst) then return end
+    local d = math.sqrt((swx - pwx) ^ 2 + (swy - pwy) ^ 2)
+    if d < C.POINT_YD then return end
+    local f = conflictStore(true)
+    if not f then return end
+    local r = f[key]
+    if not r then
+        local count = 0
+        for _ in pairs(f) do count = count + 1 end
+        if count >= 200 then return end
+    end
+    local n = (r and r.n or 0) + 1
+    f[key] = { zone = s.zone, sx = c.x * 100, sy = c.y * 100, px = (px or 0) * 100, py = (py or 0) * 100,
+               yd = math.floor(d + 0.5), n = n }
+    if not pointSeen[key] then
+        pointSeen[key] = true
+        NS:Print(("Point check: %s is %d yd from the guide's point (you %s it here). Saved for Contribute: /cr contribute export.")
+            :format(NS.Guide.StepTitle(s) or s.title or key, math.floor(d + 0.5), how))
+    end
+    NS:Fire("CONTRIBUTE_SAMPLE", key, "conflict")
+end
+
 NS:RegisterEvent("QUEST_ACCEPTED", function(_, a, b)
     local q = tonumber(b) or tonumber(a)      -- (questID) on Retail, (log index, questID) on the Classic clients
-    if q and enabled() then C.Record("A:" .. q, "a") end
+    if q and enabled() then C.Record("A:" .. q, "a") C.CheckPoint("A:" .. q, "accepted") end
 end)
 NS:RegisterEvent("QUEST_TURNED_IN", function(_, q)
     q = tonumber(q)
-    if q and enabled() then C.Record("T:" .. q, "a") end
+    if q and enabled() then C.Record("T:" .. q, "a") C.CheckPoint("T:" .. q, "turned in") end
 end)
 
 -- 3. objective progress on the quests of the guide's next steps: where the count went up is where the thing is
