@@ -10,6 +10,8 @@
 --   Professions   the closest profession route that fits the character's skill (or an apprentice route).
 --   Achievements  the closest undone achievement / criterion step (quest-based criteria one quest at a time).
 --   Legacy Points the closest undone WoW Forever Legacy challenge.
+--   Gold          (owner 2026-12-09, back on the list for everyone) the closest gold route that fits your level and is
+--                 not done: one unit per guide.
 --   Items         (owner 2026-11-28, replaces Gold) the closest item this character does not own yet, one item id per
 --                 unit, from every route step that names an item (loot, buy, treasure, quest objective items, mount and
 --                 pet routes).  Owned = in bags/bank, or the step that gets it is done.  Coverage is the items our
@@ -34,7 +36,7 @@ local U, G, Cond = NS.Util, NS.Guide, NS.Cond
 local A = {}
 NS.Auto = A
 
-A.ORDER = { "Quests", "Dungeons", "Items", "Professions", "Achievements", "Legacy Points" }
+A.ORDER = { "Quests", "Dungeons", "Items", "Professions", "Gold", "Achievements", "Legacy Points" }
 A.BATCH_MAX = 15
 -- a batch is what lies together (owner, 2026-12-02: it pulled quests thousands of yards off): a quest joins when it
 -- starts this close to the picked one (or to the player) and none of its points reaches farther than this from it
@@ -45,6 +47,7 @@ A.SOURCES = {
     Quests = { Quests = true, Storylines = true, Missions = true, Leveling = true, Dailies = true, Reputation = true },
     Achievements = { Achievements = true },
     ["Legacy Points"] = { ["Legacy Points"] = true },
+    Gold = { Gold = true },
 }
 A.SHORTLIST = 6          -- units priced with the travel graph per pick
 A.OTHER_INST = 2         -- of those, at most this many from other continents / instances
@@ -55,7 +58,7 @@ A.OFFSPINE_PENALTY = 900 -- seconds: a quest the leveling spine leaves out (even
 local CAT_ALIAS = { quest = "Quests", quests = "Quests", q = "Quests", dungeon = "Dungeons", dungeons = "Dungeons", d = "Dungeons",
     items = "Items", item = "Items", i = "Items", prof = "Professions", profs = "Professions", profession = "Professions", professions = "Professions",
     ach = "Achievements", achievement = "Achievements", achievements = "Achievements", legacy = "Legacy Points",
-    ["legacy points"] = "Legacy Points", lp = "Legacy Points" }
+    ["legacy points"] = "Legacy Points", lp = "Legacy Points", gold = "Gold", gp = "Gold" }
 function A.Canon(s) return s and CAT_ALIAS[U.trim(tostring(s)):lower()] or nil end
 local function autoId(cat) return "auto:" .. cat:lower():gsub("%s+", "-") end
 A.AutoId = autoId
@@ -893,6 +896,18 @@ end
 
 local function guideUnit(cat, g)
     return { key = "g" .. g.id, cat = cat, steps = G.Steps(g.id) or {}, guide = g, pre = {}, whole = true }
+end
+-- Whole guides (Gold): the closest one that fits the level and is not done.  One unit per guide (never per step), priced
+-- like the other categories' units; batching does not apply to whole guides.
+local GUIDE_POOL = 40
+local function nextGuide(cat)
+    local units = {}
+    for _, c in ipairs(guideCands(cat)) do
+        if #units >= GUIDE_POOL then break end
+        units[#units + 1] = guideUnit(cat, c.g)
+    end
+    local u, s = A.PickClosest(units)
+    return u, s
 end
 local function nextProfession()
     local cands = guideCands("Professions", function(e) return e.reqRank ~= 0 end)
@@ -1806,6 +1821,7 @@ function A.Advance()
         local u, s, secs, counts
         if cat == "Dungeons" then u, s = nextDungeon()
         elseif cat == "Professions" then u, s = nextProfession()
+        elseif cat == "Gold" then u, s = nextGuide(cat)
         else
             local pool = A.Pool(cat)
             if cat == "Quests" then pool = A.AddLogQuests(pool) end
@@ -1953,6 +1969,7 @@ function A.Describe(cat)
     end
     if cat == "Dungeons" then local d = A.Store().dungeon return d and G.registry[d] and ("now: " .. G.DisplayName(G.registry[d])) or "closest level-fitting dungeon" end
     if cat == "Professions" then return "next band of your professions" end
+    if cat == "Gold" then return "closest gold route you have not done" end
     return A.BatchOn() and "batch: nearby together" or "closest undone first"
 end
 function A.Active() local g = NS.Progress and NS.Progress.guide return g and g.auto or nil end

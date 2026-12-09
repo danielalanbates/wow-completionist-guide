@@ -212,15 +212,11 @@ local onlyLevel = viewCheck("CompletionRouteGuideMenuOnlyLevel", 14, "Only guide
     "Hide every guide that does not fit the level in the box: its bracket contains that level, or (professions) its skill band contains your skill. Guides with no level data are hidden too.", "onlyLevel")
 local GROUP_X = 262
 local groupLevel = viewCheck("CompletionRouteGuideMenuGroupLevel", GROUP_X, "Sort into level brackets",
-    "Split the guide list into level brackets, each holding its guides. Guides with no level go under Any level. Only used in the Advanced list.", "groupByLevel")
+    "Split each category's routes into level brackets, each holding its routes. Routes with no level go under Any level.", "groupByLevel")
 
--- Owner spec 2026-11-27: the list shows only the route CATEGORIES (Core/AutoRoute.lua); "Advanced" brings back the
--- full list of single routes (for testing).
-local advanced = CreateFrame("CheckButton", "CompletionRouteGuideMenuAdvanced", f, "UICheckButtonTemplate")
-advanced:SetSize(20, 20); advanced:SetPoint("TOPRIGHT", -30, -6)
-local advLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
-advLabel:SetPoint("RIGHT", advanced, "LEFT", -2, 0); advLabel:SetText("Advanced")
-advanced:SetScript("OnClick", function(self) listPrefs().advanced = self:GetChecked() and true or false M.UpdateLevelControls() M.Refresh() end)
+-- Owner spec 2026-12-09: no Advanced toggle.  The list shows the route CATEGORIES (Core/AutoRoute.lua).  Expanding a
+-- category shows "Auto: closest" first (routes to the closest thing not done), then that category's own routes, so a
+-- player can choose a goal.  The level filter boxes apply to those routes.
 -- Owner spec 2026-11-28: "Batch" ticks several nearby quests together (Core/AutoRoute.lua A.BatchOn).
 local batch = CreateFrame("CheckButton", "CompletionRouteGuideMenuBatch", f, "UICheckButtonTemplate")
 batch:SetSize(20, 20); batch:SetPoint("RIGHT", advLabel, "LEFT", -10, 0)
@@ -393,8 +389,6 @@ function M.UpdateLevelControls()
     if not (levelBox.HasFocus and levelBox:HasFocus()) then levelBox:SetText(tostring(v)) end
     levelHint:SetText(v == myLevel() and "your level" or ("your level: " .. myLevel()))
     local prefs = listPrefs()
-    local adv = prefs.advanced and true or false
-    advanced:SetChecked(adv)
     batch:SetChecked(NS.Auto and NS.Auto.BatchOn() or false)
     xpOnly:SetChecked((NS.Auto and NS.Auto.XPOnly()) and true or false)
     local canMark = NS.Beacon and NS.Beacon.CanMark() and true or false
@@ -410,19 +404,19 @@ function M.UpdateLevelControls()
     drop:SetChecked(NS.db.profile.autoAbandonGrey and true or false)
     groupContent:SetChecked((NS.Auto and NS.Auto.GroupContentOn and NS.Auto.GroupContentOn()) and true or false)
     flight:SetChecked((NS.QuestAuto and NS.QuestAuto.FlightOn and NS.QuestAuto.FlightOn()) and true or false)
-    if f.SetHeight then f:SetHeight(adv and 590 or 560) end
-    if M.scroll then      -- Advanced shows the level filter row below the checkboxes without overlapping them
+    if f.SetHeight then f:SetHeight(590) end
+    if M.scroll then      -- the level filter row sits below the checkboxes; the list starts under it
         M.scroll:ClearAllPoints()
-        M.scroll:SetPoint("TOPLEFT", 12, (adv and -276 or -253) - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
+        M.scroll:SetPoint("TOPLEFT", 12, -276 - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
     end
-    -- Keep every checkbox row visible and never overlap it with the Advanced level-filter row
+    -- Keep every checkbox row visible and never overlap it with the level-filter row
     for _, w in ipairs({ steps, stepsLabel, talk, talkLabel, xpOnly, xpLabel, equip, equipLabel, reward, rewardLabel, boe, boeLabel, drop, dropLabel, groupContent, groupContentLabel, flight, flightLabel }) do
         setShown(w, true)
     end
     onlyLevel:SetChecked(prefs.onlyLevel and true or false)
     groupLevel:SetChecked(prefs.groupByLevel and true or false)
     for _, cb in ipairs({ onlyLevel, groupLevel }) do
-        setShown(cb, adv); setShown(cb.label, adv)
+        setShown(cb, true); setShown(cb.label, true)
     end
     -- the labels grow with the text size: the buttons fit their labels, and the second tick box moves right of the
     -- first one's label when that runs past where it sits
@@ -1068,39 +1062,56 @@ local function appendItemKinds(rows, depth)
             label = k.name, desc = k.desc }
     end
 end
--- Flatten visible tree into rows: { kind = "node"|"guide", depth, node|guide }
+-- The routes under a tree folder, one row per folder and route (the same rows the full tree had).
+local function walkTree(n, depth, rows)
+    for _, k in ipairs(n.kids) do
+        rows[#rows + 1] = { kind = "node", depth = depth, node = k }
+        if expanded[k.path] then walkTree(k, depth + 1, rows) end
+    end
+    for _, g in ipairs(n.guides) do
+        rows[#rows + 1] = { kind = "guide", depth = depth, guide = g, inNext = n.synthetic and not n.recent }
+    end
+end
+local function catPath(cat) return "\\Category\\" .. cat end
+-- Flatten the category list into rows.  A category row expands (its routes are the tree folders named for it, or for
+-- the types that feed it: Core/AutoRoute.lua A.SOURCES); "Auto: closest" is the first row under it and starts the
+-- automatic route.  Items keep their own kinds, the first of which is the automatic one.
 local function categoryRows()
     local rows = {}
     local Auto = NS.Auto
     if not Auto then return rows end
+    local tree
     for _, cat in ipairs(Auto.Categories()) do
         if cat == "Items" and Auto.ITEM_KINDS then
             rows[#rows + 1] = { kind = "cat", depth = 0, cat = cat, togglePath = ITEMS_PATH }
             if expanded[ITEMS_PATH] then appendItemKinds(rows, 1) end
         else
-            rows[#rows + 1] = { kind = "cat", depth = 0, cat = cat }
+            local togglePath = catPath(cat)
+            rows[#rows + 1] = { kind = "cat", depth = 0, cat = cat, togglePath = togglePath }
+            if expanded[togglePath] then
+                rows[#rows + 1] = { kind = "cat", depth = 1, cat = cat, autoRow = true, label = "Auto: closest",
+                    desc = "routes to the closest one you have not done" }
+                tree = tree or buildTree()
+                local srcs = (Auto.SOURCES and Auto.SOURCES[cat]) or { [cat] = true }
+                for _, k in ipairs(tree.kids) do
+                    if srcs[k.name] then
+                        if k.name == cat then
+                            walkTree(k, 1, rows)
+                        else
+                            rows[#rows + 1] = { kind = "node", depth = 1, node = k }
+                            if expanded[k.path] then walkTree(k, 2, rows) end
+                        end
+                    end
+                end
+            end
         end
     end
     return rows
 end
 local function visibleRows()
-    if NS.Auto and not listPrefs().advanced then return categoryRows() end
+    if NS.Auto then return categoryRows() end
     local rows = {}
-    local function walk(n, depth)
-        for _, k in ipairs(n.kids) do
-            rows[#rows + 1] = { kind = "node", depth = depth, node = k }
-            if expanded[k.path] then walk(k, depth + 1) end
-        end
-        for _, g in ipairs(n.guides) do
-            rows[#rows + 1] = { kind = "guide", depth = depth, guide = g, inNext = n.synthetic and not n.recent }
-        end
-    end
-    walk(buildTree(), 0)
-    if NS.Auto and NS.Auto.ITEM_KINDS then
-        rows[#rows + 1] = { kind = "node", depth = 0,
-            node = { path = ITEMS_PATH, name = "Items", count = #NS.Auto.ITEM_KINDS, styleKey = "Items", guides = {} } }
-        if expanded[ITEMS_PATH] then appendItemKinds(rows, 1) end
-    end
+    walkTree(buildTree(), 0, rows)
     return rows
 end
 
@@ -1149,7 +1160,11 @@ function M.Refresh()
             end)
             b.opt:Hide()
             b:SetScript("OnClick", function(self)
-                if self.cat then NS.Auto.Start(self.cat, self.itemKind) f:Hide()
+                -- a category row opens its routes; its "Auto: closest" row, and each Items kind, starts the route
+                if self.togglePath then
+                    expanded[self.togglePath] = not expanded[self.togglePath] or nil
+                    M.Refresh()
+                elseif self.cat then NS.Auto.Start(self.cat, self.itemKind) f:Hide()
                 elseif self.nodePath then
                     expanded[self.nodePath] = not expanded[self.nodePath] or nil
                     M.Refresh()
@@ -1196,15 +1211,16 @@ function M.Refresh()
         b.text:ClearAllPoints()
         b.text:SetPoint("LEFT", indent, 0)
         b.text:SetPoint("RIGHT", b.right, "LEFT", -8, 0)
-        b.cat, b.itemKind, b.togglePath = nil, nil, nil
+        b.cat, b.itemKind, b.togglePath, b.autoRow = nil, nil, nil, nil
         if b.opt then b.opt:Hide() end
         if row.kind == "cat" then
             b.nodePath, b.gid, b.cat, b.itemKind, b.togglePath = nil, nil, row.cat, row.itemKind, row.togglePath
+            b.autoRow = row.autoRow and true or nil
             local st = catStyle(row.cat)
             local on = NS.Auto.Active() == row.cat
             if row.label then
                 local curK = NS.Auto.ItemKind and NS.Auto.ItemKind()
-                local kMatch = on and ((row.allItems and curK == nil) or (row.itemKind ~= nil and curK == row.itemKind))
+                local kMatch = on and (row.autoRow or (row.allItems and curK == nil) or (row.itemKind ~= nil and curK == row.itemKind))
                 b.text:SetText(("%s |cff%s%s|r  |cff999999%s|r%s"):format(tex(st.icon, 14), st.color, row.label, row.desc or "",
                     kMatch and "  |cff00ff00(active)|r" or ""))
                 b.right:SetText("")
@@ -1212,8 +1228,7 @@ function M.Refresh()
                 b.text:SetText(("%s |cff%s%s|r  |cff999999%s|r%s"):format(tex(st.icon, 16), st.color, row.cat, NS.Auto.Describe(row.cat),
                     on and "  |cff00ff00(active)|r" or ""))
                 if row.togglePath then
-                    b.right:SetText(expanded[row.togglePath] and "|cff6ac9ffoptions [-]|r" or "|cff6ac9ffoptions [+]|r")
-                    if b.opt then b.opt:Show() end
+                    b.right:SetText(expanded[row.togglePath] and "|cffaaaaaa[-]|r" or "|cffaaaaaa[+]|r")
                 else
                     b.right:SetText("")
                 end

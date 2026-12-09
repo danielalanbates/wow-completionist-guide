@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Gold is a category again on every client: the closest gold route that fits your level and is not done. Its data file is loaded by each TOC.
+- Routes list: the Advanced toggle is gone. Each category row expands to its routes, with "Auto: closest" first (the automatic route, as the category click did before). Clicking a category name opens it; the Auto row starts the route. The level filter row stays on the list.
 - `/cr left [count] [category]`: what is left on this character, counted once per step, and the nearest remaining steps in yards (same instance only). Achievement steps are flagged manual on clients with no achievement tracking.
 - Achievement steps in the step card say **account-wide** or **this character only** (achievement flag 0x20000), read from the client.
 - Contribute point check: a quest accepted or turned in at the NPC (quest dialog open) that is more than 40 yards from the guide's point is recorded as a `CONFLICT` line in `/cr contribute export` and reported once in chat.
