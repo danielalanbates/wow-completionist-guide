@@ -349,6 +349,21 @@ def step(text, *tags, note=""):
     return f"C {clean(text)}|{body}|N|{clean(note)}|" if body else f"C {clean(text)}|N|{clean(note)}|"
 
 
+ACCOUNT_WIDE = 0x20000   # Achievement.Flags bit: ACCOUNT_WIDE (warcraft.wiki.gg API:GetAchievementInfo)
+
+
+def character_bound(c, ach_rows, tree):
+    """True when the point is earned once per character, so the account guides leave it out.  The challenge itself is
+    not account-wide, or it needs an achievement that is not (Explorer needs Explore Azeroth, flags 0, and each
+    continent and zone under it).  Every other challenge is account-wide: once one character earns it, it counts."""
+    if not (int(ach_rows[c["id"]].get("Flags") or 0) & ACCOUNT_WIDE):
+        return True
+    for _, _, typ, asset in tree.leaves(c["tree"]):
+        if typ == "8" and asset in ach_rows and not (int(ach_rows[asset].get("Flags") or 0) & ACCOUNT_WIDE):
+            return True
+    return False
+
+
 def generate(write=True):
     import gen_completion_guides as G
     W = pages()
@@ -357,6 +372,8 @@ def generate(write=True):
     tree = Tree(rows(FL, "CriteriaTree"), rows(FL, "Criteria"))
     place = G.Places(FL)
     ach_rows = {int(r["ID"]): r for r in rows(FL, "Achievement")}
+    left_out = [c for c in chs if character_bound(c, ach_rows, tree)]
+    left_out_ids = {c["id"] for c in left_out}
     wiki_text = (GUIDES / f"Imported_Wiki_{FL}.lua").read_text(encoding="utf-8")
     dung_text = (GUIDES / f"Imported_Dungeons_{FL}.lua").read_text(encoding="utf-8")
     entr = dungeon_entrances(dung_text)
@@ -419,7 +436,9 @@ def generate(write=True):
     lines.append(step("Legacy Points overview", wtag, note=f"{len(chs)} challenges, {total} Legacy Points: " +
                       ", ".join(f"{k} {v}" for k, v in by_root.items()) + ". Points are account-wide (Hardcore apart) and "
                       "each challenge counts once per account. Open the Legacy window (Y) to see yours. "
-                      f"({wsrc or 'no point'})"))
+                      + (f"Left out of these guides, earned once on one character (not per account): "
+                         f"{', '.join(c['title'] for c in left_out)}. " if left_out else "")
+                      + f"({wsrc or 'no point'})"))
     for pts, item, kind in rew:
         lines.append(step(f"{item} ({pts} Legacy Points)", wtag,
                           note=f"Season reward at {pts} Legacy Points ({kind}, account-wide; wiki: Legacy System). "
@@ -431,6 +450,10 @@ def generate(write=True):
     explore_ach = None
     groups = collections.defaultdict(list)
     for c in chs:
+        if c["id"] in left_out_ids:
+            located[c["id"]] = "left out"
+            stats["left out (character-bound)"] += 1
+            continue
         groups[c["root"]].append(c)
     for root, cs in groups.items():
         if root in ("Classes", "Tradeskills", "Player vs. Player"):
@@ -629,6 +652,21 @@ def selfcheck():
     check(order == [1, 3, 4], "chain: class copy 2 folded into 1, unrelated quest left out, story order")
     check("|PRE|1|" in ql[3][0] and "|PRE|3|" in ql[4][0], "PRE rewritten onto kept quests")
     check(step("A|B", "ACH|5", "", "NOGEO|pvp", note="n|m") == "C A/B|ACH|5|NOGEO|pvp|N|n/m|", "step escaping")
+    # character-bound: the challenge is not account-wide, or it needs an achievement that is not (Explorer's chain)
+    acc_rows = {
+        10: {"ID": "10", "Flags": str(ACCOUNT_WIDE), "Criteria_tree": "100"},
+        11: {"ID": "11", "Flags": "0", "Criteria_tree": "110"},
+        12: {"ID": "12", "Flags": str(ACCOUNT_WIDE), "Criteria_tree": "120"},
+    }
+    tr = Tree([{"ID": "100", "Parent": "0", "CriteriaID": "0", "OrderIndex": "0", "Description_lang": "a"},
+               {"ID": "101", "Parent": "100", "CriteriaID": "7", "OrderIndex": "0", "Description_lang": "kill"},
+               {"ID": "120", "Parent": "0", "CriteriaID": "0", "OrderIndex": "0", "Description_lang": "b"},
+               {"ID": "121", "Parent": "120", "CriteriaID": "8", "OrderIndex": "0", "Description_lang": "chain"}],
+              [{"ID": "7", "Type": "0", "Asset": "1"}, {"ID": "8", "Type": "8", "Asset": "11"}])
+    chk = lambda cid, tree_id: {"id": cid, "tree": tree_id}
+    check(character_bound(chk(11, 110), acc_rows, tr), "a challenge that is not account-wide is character-bound")
+    check(not character_bound(chk(10, 100), acc_rows, tr), "account-wide challenge with plain criteria is kept")
+    check(character_bound(chk(12, 120), acc_rows, tr), "account-wide challenge that needs a character-bound achievement is left out")
     print("selfcheck:", "ok" if not fails else f"{fails} failed")
     return fails
 

@@ -34,11 +34,19 @@ if out.exists():
         sys.path.insert(0, str(ROOT / "tools"))
         import csv, gen_legacy as L
         cats = list(csv.DictReader((ach_csv.parent / "Achievement_Category.csv").open(encoding="utf-8")))
-        chs = L.challenges(list(csv.DictReader(ach_csv.open(encoding="utf-8"))), cats)
+        achs = list(csv.DictReader(ach_csv.open(encoding="utf-8")))
+        chs = L.challenges(achs, cats)
+        tree = L.Tree(list(csv.DictReader((ach_csv.parent / "CriteriaTree.csv").open(encoding="utf-8"))),
+                      list(csv.DictReader((ach_csv.parent / "Criteria.csv").open(encoding="utf-8"))))
+        ach_rows = {int(r["ID"]): r for r in achs}
+        left = [c["title"] for c in chs if L.character_bound(c, ach_rows, tree)]
         have = {int(x) for x in re.findall(r"\|ACH\|(\d+)\|FIXED\|", s)} | \
                {int(x) for x in re.findall(r"^C [^|]*\|ACH\|(\d+)\|", s, re.M)}
-        miss = [c["title"] for c in chs if c["id"] not in have]
-        check(not miss, f"every one of {len(chs)} challenges has a step" + (f" (missing {miss})" if miss else ""))
+        miss = [c["title"] for c in chs if c["title"] not in left and c["id"] not in have]
+        check(not miss, f"every account-wide challenge of {len(chs)} has a step" + (f" (missing {miss})" if miss else ""))
+        leaked = [t for t in left if re.search(r"\|ACH\|\d+\|FIXED\|[^\n]*\b" + re.escape(t) + r"\b", s)]
+        check(not leaked, f"character-bound challenges {left} left out of the account guides"
+              + (f" (still present: {leaked})" if leaked else ""))
     for m in re.finditer(r"\|M\|([\d.]+),([\d.]+)\|Z\|", s):
         if not (0 <= float(m.group(1)) <= 100 and 0 <= float(m.group(2)) <= 100):
             check(False, f"point out of range {m.group(0)}")

@@ -1,4 +1,4 @@
--- Completionist's Guide :: QuestIndex_forever.lua - GENERATED 2026-11-28 by tools/gen_quest_index.lua
+-- Completionist's Guide :: QuestIndex_forever.lua - GENERATED 2026-12-09 by tools/gen_quest_index.lua
 -- The quest ids each quest route turns in, for the quest counts in the routes list (Core/QuestCounts.lua).  Made from
 -- the route files this client loads: Imported_Wiki_forever.lua and what is built on it (Warcraft Wiki,
 -- https://warcraft.wiki.gg, CC BY-SA 4.0, see Guides/WIKI_DATA_LICENSE.md; quest membership: Blizzard client data).
@@ -7,7 +7,7 @@
 -- Generated, gitignored.  Re-run after the route files change.
 local _, NS = ...
 if (NS.dataFlavor or NS.flavor) ~= "forever" then return end
-NS.QuestIndex = { flavor = "forever", v = 2, routes = 202, quests = 3644, noquest = 28,
+NS.QuestIndex = { flavor = "forever", v = 2, routes = 202, quests = 3644, noquest = 26,
 conds = {
 "Alliance\9\9",
 "Horde\9\9",
@@ -301,7 +301,7 @@ r = {
 ["dungeon:forever:onyxia-s-lair:Horde"]="1060||2:7490,7491",
 ["dungeon:forever:ruins-of-ahn-qiraj"]="35076|8791|13:8692,8700,8708|50:8696,8704,8712|3:8691,8699,8707|51:8695,8703,8711|4:8689,8697,8705|5:8693,8701,8709|52:8690,8698,8706|6:8694,8702,8710|14:8556,8557,8558",
 ["dungeon:forever:temple-of-ahn-qiraj"]="1168|8801,8579,8802",
-["legacy:forever:rewards"]="1242",
+["legacy:forever:rewards"]="1326",
 ["legacy:forever:classes"]="5004",
 ["legacy:forever:tradeskills"]="2973",
 ["legacy:forever:player-vs-player"]="1701",
@@ -310,8 +310,6 @@ r = {
 ["legacy:forever:experienced-spelunker"]="2001",
 ["legacy:forever:master-spelunker"]="3138",
 ["legacy:forever:raids"]="3637",
-["legacy:forever:explore-eastern-kingdoms"]="63550",
-["legacy:forever:explore-kalimdor"]="44337",
 ["OR_Human_01_06_Northshire"]="4916|783,7,5261,33,15,21,18,3903,3904,3905,6,54|3:3104|51:3101|4:3103|5:3102|6:3105|14:3100",
 ["OR_OrcTroll_01_06_ValleyOfTrials"]="2057|4641,788,790,792,4402,794,805",
 } }
