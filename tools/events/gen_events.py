@@ -113,6 +113,12 @@ def main():
         for r in csv.DictReader(f, delimiter="\t"):
             items[int(r["id"])] = r
 
+    # reward items per quest: the items whose quest-reward list names it (choice rewards are all listed)
+    rewards = defaultdict(list)
+    for iid, r in items.items():
+        for q in ints(r["questRewards"]):
+            rewards[q].append(iid)
+
     sort_of = {}
     for q, r in quests.items():
         z = int(r["zoneOrSort"] or 0)
@@ -131,6 +137,7 @@ def main():
            "-- The holiday calendar (client Holidays table) and, per event, a quest guide and an item guide.  Quest ids and",
            "-- positions come from Questie's Forever database (facts only; CREDITS.md); names and dates from the client.",
            "local _, NS = ...",
+           "NS.EventRepeatable = {}",
            "NS.EventCalendar = {"]
     keys = []
     report = []
@@ -151,6 +158,7 @@ def main():
         qs = sorted(qs, key=lambda q: (int(quests[q]["requiredLevel"] or 0), int(quests[q]["questLevel"] or 0), q))
 
         steps, nostart, noend = [], 0, 0
+        repeatable, rep_skipped = [], 0
         npcs = set()
         objs = set()
         for q in qs:
@@ -163,6 +171,19 @@ def main():
             start = place([("c", e) for e in sc]) or place([("g", e) for e in so])
             end = place([("c", e) for e in ec]) or place([("g", e) for e in eo])
             title = clean(f"{holiday} quest {q}")
+            if int(r.get("specialFlags") or 0) & 1:
+                # a repeatable quest is not on the event's route: the auto route picks the most valuable one at run time
+                if start and end:
+                    m, x, y = start
+                    m2, x2, y2 = end
+                    names = [clean(item_name.get(str(i)) or f"Item {i}") for i in rewards.get(q, [])]
+                    note = "Repeatable. Rewards: " + (", ".join(names) if names else "none listed") + "."
+                    repeatable.append((q, rewards.get(q, []), [
+                        f"A {title}|QID|{q}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|LVL|{lvl}|N|{note}|",
+                        f"T {title}|QID|{q}|M|{x2:.1f},{y2:.1f}|Z|{m2}; {clean(map_name.get(str(m2), m2))}|N|Turn it in at the marked spot.|"]))
+                else:
+                    rep_skipped += 1
+                continue
             if start:
                 m, x, y = start
                 steps.append(f"A {title}|QID|{q}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|LVL|{lvl}|N|Accept it from the marked spot.|")
@@ -175,6 +196,11 @@ def main():
             else:
                 noend += 1
         qtext = "\n".join(steps)
+        out.append(f'NS.EventRepeatable["{key}"] = {{')
+        for q, rw, lines in repeatable:
+            out.append("  { qid = %d, rewards = {%s}, lines = {%s} }," % (q, ", ".join(str(i) for i in rw), ", ".join(lua_str(l) for l in lines)))
+        out.append("}")
+        report.append((key, f"repeatable candidates {len(repeatable)} (no position for both ends, skipped {rep_skipped})"))
         out.append(f'NS.Guide.Register({{ id = "event:forever:{key}:quests", name = {lua_str(holiday + ": quests")}, type = "Events",')
         out.append(f'    eventKey = "{key}", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,')
         out.append('    text = [==[\n' + qtext + '\n]==] })')

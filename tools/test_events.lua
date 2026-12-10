@@ -105,6 +105,46 @@ g = A.current and A.current.guide
 check(not (g and g.eventKey), "with no event running, the quest route offers no event guide")
 check(A.Describe("Events"):find("no event is running", 1, true) ~= nil, "the category says no event is running")
 
+-- repeatable quests: the event's quest guide lists only the non-repeatable ones; the running event's route adds the one
+-- worth the most on the latest scan
+local dark = NS.EventRepeatable["darkmoon-faire"] or {}
+check(#dark > 0, "the Darkmoon Faire repeatable quests are listed (" .. #dark .. ")")
+local repIds = {}
+for _, c in ipairs(dark) do repIds[c.qid] = true end
+local dg = G.registry["event:forever:darkmoon-faire:quests"]
+local repListed = false
+for qid in dg.text:gmatch("QID|(%d+)|") do if repIds[tonumber(qid)] then repListed = true end end
+check(not repListed, "the Darkmoon quest guide lists no repeatable quest")
+
+C_Calendar = {
+    OpenCalendar = function() end,
+    GetMonthInfo = function() return { month = 12, year = 2026 } end,
+    GetNumDayEvents = function(off, day) return (off == 0 and day == 6) and 1 or 0 end,
+    GetDayEvent = function() return { title = "Darkmoon Faire" } end,
+}
+EV.calendarLoaded = true
+NOW = at(2026, 12, 6)
+check(EV.Active()[1] == "darkmoon-faire", "Darkmoon Faire is the running event on December 6")
+
+-- a candidate whose reward item no other candidate gives
+local pick
+for _, c in ipairs(dark) do
+    local unique = c.rewards[1] ~= nil
+    for _, o in ipairs(dark) do
+        if o ~= c then for _, r in ipairs(o.rewards) do if r == c.rewards[1] then unique = false end end end
+    end
+    if unique then pick = c break end
+end
+check(pick ~= nil, "a Darkmoon repeatable quest with a reward no other candidate gives")
+local realQuote = NS.AuctionProfit.Quote
+NS.AuctionProfit.Quote = function(id) if pick and id == pick.rewards[1] then return 500000 end return nil end
+local best = EV.Prepare()
+check(best and pick and best.qid == pick.qid, "the repeatable quest worth the most is chosen: " .. tostring(best and best.qid))
+check(dg.text:find("QID|" .. pick.qid .. "|", 1, true) ~= nil and dg.text:find("Repeatable.", 1, true) ~= nil, "its steps are in the Darkmoon quest guide, marked repeatable")
+NS.AuctionProfit.Quote = function() return nil end
+check(EV.Prepare() == nil and not dg.text:find("QID|" .. pick.qid .. "|", 1, true), "with no prices, no repeatable quest is added")
+NS.AuctionProfit.Quote = realQuote
+
 NOW = nil
 time = realTime
 print(("%d checks, %d failed"):format(n, fails))

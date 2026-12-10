@@ -27,14 +27,14 @@ end
 
 local quests = load_data(dir .. "/foreverQuestDB.lua", "questData")
 local out = assert(io.open(dir .. "/quests.tsv", "w"))
-out:write("id\tzoneOrSort\tstartCreatures\tstartObjects\tendCreatures\tendObjects\trequiredLevel\tquestLevel\tobjectiveItems\trequiredSourceItems\n")
+out:write("id\tzoneOrSort\tstartCreatures\tstartObjects\tendCreatures\tendObjects\trequiredLevel\tquestLevel\tobjectiveItems\trequiredSourceItems\tspecialFlags\n")
 local nq = 0
 for id, q in pairs(quests) do
     nq = nq + 1
     local st, en = q[2] or {}, q[3] or {}
     local obj = q[10] or {}
     out:write(table.concat({ id, q[17] or "", list(st[1]), list(st[2]), list(en[1]), list(en[2]),
-        q[4] or "", q[5] or "", list(obj[3]), list(q[21]) }, "\t"), "\n")
+        q[4] or "", q[5] or "", list(obj[3]), list(q[21]), q[24] or "" }, "\t"), "\n")
 end
 out:close()
 

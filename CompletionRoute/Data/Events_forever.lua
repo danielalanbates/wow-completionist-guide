@@ -3,6 +3,7 @@
 -- The holiday calendar (client Holidays table) and, per event, a quest guide and an item guide.  Quest ids and
 -- positions come from Questie's Forever database (facts only; CREDITS.md); names and dates from the client.
 local _, NS = ...
+NS.EventRepeatable = {}
 NS.EventCalendar = {
   ["darkmoon-faire"] = { name = "Darkmoon Faire", windows = { {12, 8, 2024, 168}, {1, 5, 2025, 168}, {2, 9, 2025, 168}, {3, 9, 2025, 168}, {4, 6, 2025, 168}, {5, 4, 2025, 168}, {6, 8, 2025, 168}, {7, 6, 2025, 168}, {8, 3, 2025, 168}, {9, 7, 2025, 168}, {10, 5, 2025, 168}, {11, 9, 2025, 168}, {12, 7, 2025, 168}, {1, 4, 2026, 168}, {2, 8, 2026, 168}, {3, 8, 2026, 168}, {4, 5, 2026, 168}, {5, 3, 2026, 168}, {6, 7, 2026, 168}, {7, 5, 2026, 168}, {8, 2, 2026, 168}, {9, 6, 2026, 168}, {10, 4, 2026, 168}, {11, 8, 2026, 168}, {12, 6, 2026, 168}, {1, 3, 2027, 168}, {2, 7, 2027, 168}, {3, 7, 2027, 168}, {4, 4, 2027, 168}, {5, 2, 2027, 168}, {6, 6, 2027, 168}, {7, 4, 2027, 168}, {8, 8, 2027, 168}, {9, 5, 2027, 168}, {10, 3, 2027, 168}, {11, 7, 2027, 168}, {12, 5, 2027, 168}, {2, 6, 2028, 168} } },
   ["lunar-festival"] = { name = "Lunar Festival", windows = { {1, 26, 2006, 336}, {2, 15, 2007, 336}, {2, 4, 2008, 336}, {1, 23, 2009, 336}, {2, 11, 2010, 336}, {2, 0, 2011, 336}, {1, 20, 2012, 336}, {2, 7, 2013, 336}, {1, 23, 2020, 336}, {2, 4, 2021, 336}, {1, 29, 2022, 336}, {1, 19, 2023, 336}, {2, 2, 2024, 336}, {1, 27, 2025, 336}, {2, 15, 2026, 336}, {2, 1, 2027, 336} } },
@@ -13,95 +14,53 @@ NS.EventCalendar = {
   ["noblegarden"] = { name = "Noblegarden", windows = { {4, 15, 2006, 24}, {4, 11, 2020, 24}, {4, 3, 2021, 24}, {4, 16, 2022, 24}, {4, 8, 2023, 24}, {3, 30, 2024, 24}, {4, 19, 2025, 24}, {4, 5, 2026, 24}, {3, 28, 2027, 24}, {4, 16, 2028, 24}, {4, 1, 2029, 24}, {4, 21, 2030, 24} } },
 }
 NS.EventOrder = { "darkmoon-faire", "lunar-festival", "midsummer-fire-festival", "hallows-end", "feast-of-winter-veil", "love-is-in-the-air", "noblegarden" }
+NS.EventRepeatable["darkmoon-faire"] = {
+  { qid = 7881, rewards = {19182}, lines = {"A Darkmoon Faire quest 7881|QID|7881|M|37.2,42.5|Z|1412; Mulgore|LVL|1|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7881|QID|7881|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7889, rewards = {19182}, lines = {"A Darkmoon Faire quest 7889|QID|7889|M|38.6,46.4|Z|1412; Mulgore|LVL|1|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7889|QID|7889|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7894, rewards = {19182}, lines = {"A Darkmoon Faire quest 7894|QID|7894|M|38.0,44.3|Z|1412; Mulgore|LVL|1|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7894|QID|7894|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7899, rewards = {19182}, lines = {"A Darkmoon Faire quest 7899|QID|7899|M|38.4,46.2|Z|1412; Mulgore|LVL|1|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7899|QID|7899|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7930, rewards = {19295}, lines = {"A Darkmoon Faire quest 7930|QID|7930|M|38.1,44.7|Z|1412; Mulgore|LVL|6|N|Repeatable. Rewards: Darkmoon Flower.|", "T Darkmoon Faire quest 7930|QID|7930|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7934, rewards = {19291}, lines = {"A Darkmoon Faire quest 7934|QID|7934|M|38.1,44.7|Z|1412; Mulgore|LVL|6|N|Repeatable. Rewards: Darkmoon Storage Box.|", "T Darkmoon Faire quest 7934|QID|7934|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7882, rewards = {19182}, lines = {"A Darkmoon Faire quest 7882|QID|7882|M|37.2,42.5|Z|1412; Mulgore|LVL|10|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7882|QID|7882|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7890, rewards = {19182}, lines = {"A Darkmoon Faire quest 7890|QID|7890|M|38.6,46.4|Z|1412; Mulgore|LVL|10|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7890|QID|7890|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7895, rewards = {19182}, lines = {"A Darkmoon Faire quest 7895|QID|7895|M|38.0,44.3|Z|1412; Mulgore|LVL|10|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7895|QID|7895|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7900, rewards = {19182}, lines = {"A Darkmoon Faire quest 7900|QID|7900|M|38.4,46.2|Z|1412; Mulgore|LVL|10|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7900|QID|7900|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7931, rewards = {19298}, lines = {"A Darkmoon Faire quest 7931|QID|7931|M|38.1,44.7|Z|1412; Mulgore|LVL|15|N|Repeatable. Rewards: Minor Darkmoon Prize.|", "T Darkmoon Faire quest 7931|QID|7931|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7883, rewards = {19182}, lines = {"A Darkmoon Faire quest 7883|QID|7883|M|37.2,42.5|Z|1412; Mulgore|LVL|20|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7883|QID|7883|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7891, rewards = {19182}, lines = {"A Darkmoon Faire quest 7891|QID|7891|M|38.6,46.4|Z|1412; Mulgore|LVL|20|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7891|QID|7891|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7896, rewards = {19182}, lines = {"A Darkmoon Faire quest 7896|QID|7896|M|38.0,44.3|Z|1412; Mulgore|LVL|20|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7896|QID|7896|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7901, rewards = {19182}, lines = {"A Darkmoon Faire quest 7901|QID|7901|M|38.4,46.2|Z|1412; Mulgore|LVL|20|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7901|QID|7901|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7935, rewards = {19292}, lines = {"A Darkmoon Faire quest 7935|QID|7935|M|38.1,44.7|Z|1412; Mulgore|LVL|25|N|Repeatable. Rewards: Last Month's Mutton.|", "T Darkmoon Faire quest 7935|QID|7935|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7884, rewards = {19182}, lines = {"A Darkmoon Faire quest 7884|QID|7884|M|37.2,42.5|Z|1412; Mulgore|LVL|30|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7884|QID|7884|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7892, rewards = {19182}, lines = {"A Darkmoon Faire quest 7892|QID|7892|M|38.6,46.4|Z|1412; Mulgore|LVL|30|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7892|QID|7892|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7897, rewards = {19182}, lines = {"A Darkmoon Faire quest 7897|QID|7897|M|38.0,44.3|Z|1412; Mulgore|LVL|30|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7897|QID|7897|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7902, rewards = {19182}, lines = {"A Darkmoon Faire quest 7902|QID|7902|M|38.4,46.2|Z|1412; Mulgore|LVL|30|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7902|QID|7902|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7932, rewards = {19297}, lines = {"A Darkmoon Faire quest 7932|QID|7932|M|38.1,44.7|Z|1412; Mulgore|LVL|30|N|Repeatable. Rewards: Lesser Darkmoon Prize.|", "T Darkmoon Faire quest 7932|QID|7932|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7885, rewards = {19182}, lines = {"A Darkmoon Faire quest 7885|QID|7885|M|37.2,42.5|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7885|QID|7885|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7893, rewards = {19182}, lines = {"A Darkmoon Faire quest 7893|QID|7893|M|38.6,46.4|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7893|QID|7893|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7898, rewards = {19182}, lines = {"A Darkmoon Faire quest 7898|QID|7898|M|38.0,44.3|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7898|QID|7898|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7903, rewards = {19182}, lines = {"A Darkmoon Faire quest 7903|QID|7903|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7903|QID|7903|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7939, rewards = {19182}, lines = {"A Darkmoon Faire quest 7939|QID|7939|M|38.6,46.4|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7939|QID|7939|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7941, rewards = {19182}, lines = {"A Darkmoon Faire quest 7941|QID|7941|M|37.2,42.5|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7941|QID|7941|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7942, rewards = {19182}, lines = {"A Darkmoon Faire quest 7942|QID|7942|M|38.0,44.3|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7942|QID|7942|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7943, rewards = {19182}, lines = {"A Darkmoon Faire quest 7943|QID|7943|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7943|QID|7943|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 8222, rewards = {19182}, lines = {"A Darkmoon Faire quest 8222|QID|8222|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 8222|QID|8222|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 8223, rewards = {19182}, lines = {"A Darkmoon Faire quest 8223|QID|8223|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 8223|QID|8223|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7933, rewards = {19296}, lines = {"A Darkmoon Faire quest 7933|QID|7933|M|38.1,44.7|Z|1412; Mulgore|LVL|45|N|Repeatable. Rewards: Greater Darkmoon Prize.|", "T Darkmoon Faire quest 7933|QID|7933|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7936, rewards = {19293}, lines = {"A Darkmoon Faire quest 7936|QID|7936|M|38.1,44.7|Z|1412; Mulgore|LVL|45|N|Repeatable. Rewards: Last Year's Mutton.|", "T Darkmoon Faire quest 7936|QID|7936|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7940, rewards = {19426}, lines = {"A Darkmoon Faire quest 7940|QID|7940|M|38.1,44.7|Z|1412; Mulgore|LVL|55|N|Repeatable. Rewards: Orb of the Darkmoon.|", "T Darkmoon Faire quest 7940|QID|7940|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7981, rewards = {19491}, lines = {"A Darkmoon Faire quest 7981|QID|7981|M|38.1,44.7|Z|1412; Mulgore|LVL|55|N|Repeatable. Rewards: Amulet of the Darkmoon.|", "T Darkmoon Faire quest 7981|QID|7981|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+}
 NS.Guide.Register({ id = "event:forever:darkmoon-faire:quests", name = "Darkmoon Faire: quests", type = "Events",
     eventKey = "darkmoon-faire", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
 A Darkmoon Faire quest 7946|QID|7946|M|37.0,42.6|Z|1412; Mulgore|LVL|1|N|Accept it from the marked spot.|
 T Darkmoon Faire quest 7946|QID|7946|M|37.0,42.6|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-N Darkmoon Faire quest 7907|QID|7907|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
-T Darkmoon Faire quest 7907|QID|7907|M|37.4,45.0|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-N Darkmoon Faire quest 7927|QID|7927|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
-T Darkmoon Faire quest 7927|QID|7927|M|37.4,45.0|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-N Darkmoon Faire quest 7928|QID|7928|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
-T Darkmoon Faire quest 7928|QID|7928|M|37.4,45.0|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-N Darkmoon Faire quest 7929|QID|7929|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
-T Darkmoon Faire quest 7929|QID|7929|M|37.4,45.0|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7881|QID|7881|M|37.2,42.5|Z|1412; Mulgore|LVL|1|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7881|QID|7881|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7889|QID|7889|M|38.6,46.4|Z|1412; Mulgore|LVL|1|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7889|QID|7889|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7894|QID|7894|M|38.0,44.3|Z|1412; Mulgore|LVL|1|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7894|QID|7894|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7899|QID|7899|M|38.4,46.2|Z|1412; Mulgore|LVL|1|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7899|QID|7899|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7930|QID|7930|M|38.1,44.7|Z|1412; Mulgore|LVL|6|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7930|QID|7930|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7934|QID|7934|M|38.1,44.7|Z|1412; Mulgore|LVL|6|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7934|QID|7934|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7882|QID|7882|M|37.2,42.5|Z|1412; Mulgore|LVL|10|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7882|QID|7882|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7890|QID|7890|M|38.6,46.4|Z|1412; Mulgore|LVL|10|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7890|QID|7890|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7895|QID|7895|M|38.0,44.3|Z|1412; Mulgore|LVL|10|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7895|QID|7895|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7900|QID|7900|M|38.4,46.2|Z|1412; Mulgore|LVL|10|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7900|QID|7900|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|
 N Darkmoon Faire quest 7937|QID|7937|LVL|10|N|No position for its giver in the data; find the quest's NPC.|
 T Darkmoon Faire quest 7937|QID|7937|M|84.8,64.4|Z|1429; Elwynn Forest|N|Turn it in at the marked spot.|
 N Darkmoon Faire quest 7938|QID|7938|LVL|10|N|No position for its giver in the data; find the quest's NPC.|
-N Darkmoon Faire quest 7944|QID|7944|LVL|10|N|No position for its giver in the data; find the quest's NPC.|
 N Darkmoon Faire quest 7945|QID|7945|LVL|10|N|No position for its giver in the data; find the quest's NPC.|
 T Darkmoon Faire quest 7945|QID|7945|M|36.2,64.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7931|QID|7931|M|38.1,44.7|Z|1412; Mulgore|LVL|15|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7931|QID|7931|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7883|QID|7883|M|37.2,42.5|Z|1412; Mulgore|LVL|20|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7883|QID|7883|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7891|QID|7891|M|38.6,46.4|Z|1412; Mulgore|LVL|20|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7891|QID|7891|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7896|QID|7896|M|38.0,44.3|Z|1412; Mulgore|LVL|20|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7896|QID|7896|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7901|QID|7901|M|38.4,46.2|Z|1412; Mulgore|LVL|20|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7901|QID|7901|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7935|QID|7935|M|38.1,44.7|Z|1412; Mulgore|LVL|25|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7935|QID|7935|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7884|QID|7884|M|37.2,42.5|Z|1412; Mulgore|LVL|30|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7884|QID|7884|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7892|QID|7892|M|38.6,46.4|Z|1412; Mulgore|LVL|30|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7892|QID|7892|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7897|QID|7897|M|38.0,44.3|Z|1412; Mulgore|LVL|30|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7897|QID|7897|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7902|QID|7902|M|38.4,46.2|Z|1412; Mulgore|LVL|30|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7902|QID|7902|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7932|QID|7932|M|38.1,44.7|Z|1412; Mulgore|LVL|30|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7932|QID|7932|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7885|QID|7885|M|37.2,42.5|Z|1412; Mulgore|LVL|40|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7885|QID|7885|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7893|QID|7893|M|38.6,46.4|Z|1412; Mulgore|LVL|40|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7893|QID|7893|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7898|QID|7898|M|38.0,44.3|Z|1412; Mulgore|LVL|40|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7898|QID|7898|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7903|QID|7903|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7903|QID|7903|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7939|QID|7939|M|38.6,46.4|Z|1412; Mulgore|LVL|40|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7939|QID|7939|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7941|QID|7941|M|37.2,42.5|Z|1412; Mulgore|LVL|40|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7941|QID|7941|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7942|QID|7942|M|38.0,44.3|Z|1412; Mulgore|LVL|40|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7942|QID|7942|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7943|QID|7943|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7943|QID|7943|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 8222|QID|8222|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 8222|QID|8222|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 8223|QID|8223|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 8223|QID|8223|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7933|QID|7933|M|38.1,44.7|Z|1412; Mulgore|LVL|45|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7933|QID|7933|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7936|QID|7936|M|38.1,44.7|Z|1412; Mulgore|LVL|45|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7936|QID|7936|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7940|QID|7940|M|38.1,44.7|Z|1412; Mulgore|LVL|55|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7940|QID|7940|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Darkmoon Faire quest 7981|QID|7981|M|38.1,44.7|Z|1412; Mulgore|LVL|55|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7981|QID|7981|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|
 ]==] })
 NS.Guide.Register({ id = "event:forever:darkmoon-faire:items", name = "Darkmoon Faire: items", type = "Events",
     eventKey = "darkmoon-faire", eventKind = "item", minlevel = 1, maxlevel = 60, forever = true,
@@ -134,6 +93,8 @@ G Vibrant Plume|M|23.7,49.4|Z|1425; The Hinterlands|N|Dropped by a creature here
 N Warlords Deck|N|No source in the data.|
 G Whirring Bronze Gizmo|M|17.0,88.4|Z|1417; Arathi Highlands|N|Dropped by a creature here.|
 ]==] })
+NS.EventRepeatable["lunar-festival"] = {
+}
 NS.Guide.Register({ id = "event:forever:lunar-festival:quests", name = "Lunar Festival: quests", type = "Events",
     eventKey = "lunar-festival", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
@@ -277,6 +238,8 @@ NS.Guide.Register({ id = "event:forever:lunar-festival:items", name = "Lunar Fes
     text = [==[
 N Coin of Ancestry|N|A reward of quest 8619.|
 ]==] })
+NS.EventRepeatable["midsummer-fire-festival"] = {
+}
 NS.Guide.Register({ id = "event:forever:midsummer-fire-festival:quests", name = "Midsummer Fire Festival: quests", type = "Events",
     eventKey = "midsummer-fire-festival", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
@@ -320,6 +283,8 @@ NS.Guide.Register({ id = "event:forever:midsummer-fire-festival:items", name = "
     text = [==[
 
 ]==] })
+NS.EventRepeatable["hallows-end"] = {
+}
 NS.Guide.Register({ id = "event:forever:hallows-end:quests", name = "Hallow's End: quests", type = "Events",
     eventKey = "hallows-end", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
@@ -356,6 +321,10 @@ N Stormwind Nougat|N|A reward of quest 8356.|
 N Thunder Bluff Marzipan|N|A reward of quest 8360.|
 N Undercity Mint|N|A reward of quest 8354.|
 ]==] })
+NS.EventRepeatable["feast-of-winter-veil"] = {
+  { qid = 8981, rewards = {22218, 22200, 21812}, lines = {"A Feast of Winter Veil quest 8981|QID|8981|M|80.5,37.9|Z|1453; Stormwind City|LVL|1|N|Repeatable. Rewards: Handful of Rose Petals, Silver Shafted Arrow, Box of Chocolates.|", "T Feast of Winter Veil quest 8981|QID|8981|M|80.5,37.9|Z|1453; Stormwind City|N|Turn it in at the marked spot.|"} },
+  { qid = 8993, rewards = {22218, 22200, 21812}, lines = {"A Feast of Winter Veil quest 8993|QID|8993|M|80.5,37.9|Z|1453; Stormwind City|LVL|1|N|Repeatable. Rewards: Handful of Rose Petals, Silver Shafted Arrow, Box of Chocolates.|", "T Feast of Winter Veil quest 8993|QID|8993|M|80.5,37.9|Z|1453; Stormwind City|N|Turn it in at the marked spot.|"} },
+}
 NS.Guide.Register({ id = "event:forever:feast-of-winter-veil:quests", name = "Feast of Winter Veil: quests", type = "Events",
     eventKey = "feast-of-winter-veil", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
@@ -369,10 +338,6 @@ A Feast of Winter Veil quest 8827|QID|8827|M|50.0,13.6|Z|1411; Durotar|LVL|1|N|A
 T Feast of Winter Veil quest 8827|QID|8827|M|33.2,65.4|Z|1455; Ironforge|N|Turn it in at the marked spot.|
 A Feast of Winter Veil quest 8828|QID|8828|M|50.0,13.6|Z|1411; Durotar|LVL|1|N|Accept it from the marked spot.|
 T Feast of Winter Veil quest 8828|QID|8828|M|52.5,69.2|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8981|QID|8981|M|80.5,37.9|Z|1453; Stormwind City|LVL|1|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8981|QID|8981|M|80.5,37.9|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8993|QID|8993|M|80.5,37.9|Z|1453; Stormwind City|LVL|1|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8993|QID|8993|M|80.5,37.9|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
 A Feast of Winter Veil quest 8803|QID|8803|M|52.4,69.3|Z|1454; Orgrimmar|LVL|10|N|Accept it from the marked spot.|
 T Feast of Winter Veil quest 8803|QID|8803|M|52.4,69.3|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
 A Feast of Winter Veil quest 6961|QID|6961|M|53.3,66.5|Z|1454; Orgrimmar|LVL|10|N|Accept it from the marked spot.|
@@ -435,6 +400,8 @@ B Ice Cold Milk|M|49.1,55.1|Z|1424; Hillsbrad Foothills|N|Sold by an NPC here.|
 G Pouch of Reindeer Dust|M|43.8,10.8|Z|1418; Badlands|N|Dropped by a creature here.|
 G Stolen Treats|M|29.9,61.0|Z|1416; Alterac Mountains|N|Dropped by a creature here.|
 ]==] })
+NS.EventRepeatable["love-is-in-the-air"] = {
+}
 NS.Guide.Register({ id = "event:forever:love-is-in-the-air:quests", name = "Love is in the Air: quests", type = "Events",
     eventKey = "love-is-in-the-air", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
@@ -461,6 +428,8 @@ NS.Guide.Register({ id = "event:forever:love-is-in-the-air:items", name = "Love 
 N Guardian's Moldy Card|N|No source in the data.|
 N Stormwind Guard's Card|N|No source in the data.|
 ]==] })
+NS.EventRepeatable["noblegarden"] = {
+}
 NS.Guide.Register({ id = "event:forever:noblegarden:quests", name = "Noblegarden: quests", type = "Events",
     eventKey = "noblegarden", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[

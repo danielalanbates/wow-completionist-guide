@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Events: the quest route lists only non-repeatable quests, and adds the one repeatable quest worth the most on the latest auction scan (its reward items' prices; the data has no gold reward). Darkmoon Faire's repeatable quests are no longer on its fixed steps.
 - The Hidden Niche (quest 461): the turn-in note says the Dusty Shelf is inside the keep's southwest tower, on the left past the doorway, and to clear the mobs at the entrance. The arrow still points at the keep.
 - Gold > Enchanting profit guides are back: one guide per skill band, the most profitable recipes by auction price. The disenchant route only skills to 60, so the enchanting guides cover the rest.
 - Quests with no position go last in the route: a quest whose accept step has no coordinates (e.g. Crest of Lordaeron, which starts from an item with no position on the wiki) is no longer the next step; its steps and the steps that need it wait behind the located ones.

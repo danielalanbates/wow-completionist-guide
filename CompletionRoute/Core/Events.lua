@@ -91,6 +91,48 @@ function EV.Describe()
     return (CAL[key] and CAL[key].name or key) .. " is running"
 end
 
+-- The quest route of the running event (owner, 2026-12-10): its non-repeatable quests, and the one repeatable quest worth
+-- the most.  A repeatable quest is worth the auction price of its reward items on the latest scan (the data has no gold
+-- reward); a choice reward counts as its best item.  The event's text as the data gives it is kept in BASE.
+local BASE = {}
+for _, key in ipairs(ORDER) do
+    local id = ("event:forever:%s:quests"):format(key)
+    local g = NS.Guide and NS.Guide.registry and NS.Guide.registry[id]
+    if g then BASE[id] = g.text end
+end
+
+-- The repeatable quest of an event worth the most on the latest scan: { qid, value, lines }, or nil when no candidate has a price
+function EV.BestRepeatable(key)
+    local AP = NS.AuctionProfit
+    local best
+    for _, c in ipairs((NS.EventRepeatable and NS.EventRepeatable[key]) or {}) do
+        local value = 0
+        for _, item in ipairs(c.rewards or {}) do
+            local p = AP and AP.Quote and AP.Quote(item)
+            if p and p > value then value = p end
+        end
+        if value > 0 and (not best or value > best.value or (value == best.value and c.qid < best.qid)) then
+            best = { qid = c.qid, value = value, lines = c.lines }
+        end
+    end
+    return best
+end
+
+-- Puts the running event's best repeatable quest into its quest guide, after the data's steps.  The guide is parsed again
+-- on its next use.  Returns the quest chosen, or nil.
+function EV.Prepare()
+    local key = EV.Active()[1]
+    if not key then return nil end
+    local id = ("event:forever:%s:quests"):format(key)
+    local g = NS.Guide and NS.Guide.registry and NS.Guide.registry[id]
+    if not (g and BASE[id]) then return nil end
+    local best = EV.BestRepeatable(key)
+    local text = (BASE[id]:gsub("\n+$", ""))
+    if best then text = text .. "\n" .. table.concat(best.lines, "\n") end
+    if g.text ~= text then g.text = text g.steps = nil end
+    return best
+end
+
 NS:RegisterEvent("CALENDAR_UPDATE_EVENT_LIST", function() EV.calendarLoaded = true end)
 NS:RegisterEvent("PLAYER_ENTERING_WORLD", function()
     if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
