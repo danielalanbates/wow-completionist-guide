@@ -2,8 +2,9 @@
 -- Copyright (c) 2026 Daniel Bates / Bates LLC.
 -- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
--- Hunter pet guides for WoW Forever (owner, 2026-12-10): for each pet family, three automatic routes (PvP, Solo, Party).
--- Each route is one guide with one note step.  Picks are family-level and come only from the sources named; a family and
+-- Hunter pet guides for WoW Forever (owner, 2026-12-10): a guide for each pet family and mode, filed under the Hunter class
+-- folder.  Three automatic routes (PvP, Solo, Party) each cover every family: they pick the closest family with a sourced
+-- pick for that mode.  Each guide is one note step.  Picks are family-level and come only from the sources named; a family and
 -- mode without a sourced pick says so.  Sources: Rankedboost (tier list updated 2026-11-22), PlayHub (undated), ExitLag,
 -- Leprestore (beta), Destructoid.  Add a pick only with a source, and name the source.
 local _, NS = ...
@@ -31,11 +32,10 @@ local PICKS = {
 }
 
 local order = 0
-for fi, family in ipairs(FAMILIES) do
-    for mi, mode in ipairs(MODES) do
+for _, family in ipairs(FAMILIES) do
+    for _, mode in ipairs(MODES) do
         order = order + 1
-        local kind = family:lower() .. ":" .. mode:lower()
-        local label = family .. ": " .. mode
+        local id = family:lower() .. ":" .. mode:lower()
         local pick = PICKS[family .. "|" .. mode]
         local text
         if pick then
@@ -46,8 +46,8 @@ for fi, family in ipairs(FAMILIES) do
         else
             text = ("N %s for %s: no verified pick yet|N|The sources do not rank this family for this mode. Pick from the family's other modes or check a current Forever list."):format(family, mode)
         end
-        local desc = pick and (pick[1] .. " (" .. MODE_DESC[mode] .. ")") or ("no verified pick yet (" .. MODE_DESC[mode] .. ")")
-        NS.Guide.Register({ id = "pets:" .. kind, name = label .. " pet", type = "Pets", minlevel = 1, maxlevel = 60,
-            forever = true, petKind = kind, petLabel = label, petDesc = desc, petOrder = order, text = text })
+        NS.Guide.Register({ id = "pets:" .. id, name = family .. ": " .. mode .. " pet", type = "Pets",
+            classFolder = "Hunter", minlevel = 1, maxlevel = 60, forever = true,
+            petKind = mode:lower(), petFamily = family, petPick = pick ~= nil, petOrder = order, text = text })
     end
 end

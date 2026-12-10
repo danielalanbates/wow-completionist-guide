@@ -940,6 +940,12 @@ local function goldKindOf(g)
 end
 A.GoldKindOf = goldKindOf
 local KIND_FIELD = { Items = "itemKind", Professions = "profKind", Gold = "goldKind", Pets = "petKind" }
+-- Pets (owner, 2026-12-10): three automatic routes, one per mode, each covering every pet family
+local PET_MODES = {
+    { id = "pvp", name = "PvP", desc = "closest PvP pet pick you have not done (any family)" },
+    { id = "solo", name = "Solo", desc = "closest solo pet pick you have not done (any family)" },
+    { id = "party", name = "Party", desc = "closest party pet pick you have not done (any family)" },
+}
 A.KIND_FIELD = KIND_FIELD
 function A.KindOf(cat)
     local st = NS.db and NS.db.char and NS.db.char.auto
@@ -957,13 +963,10 @@ function A.KindsOf(cat)
         return out
     end
     if cat == "Pets" then
-        -- one kind per pet family and mode, in the order the guide file gives them (Data/HunterPets_forever.lua)
-        local list = {}
-        for _, g in ipairs(G.Available("Pets")) do
-            if g.petKind then list[#list + 1] = { id = g.petKind, name = g.petLabel or g.petKind, desc = g.petDesc or "", order = g.petOrder or 0 } end
-        end
-        table.sort(list, function(a, b) if a.order ~= b.order then return a.order < b.order end return a.id < b.id end)
-        for _, e in ipairs(list) do out[#out + 1] = { id = e.id, name = e.name, desc = e.desc } end
+        -- a mode is listed when some family has a sourced pick for it
+        local have = {}
+        for _, g in ipairs(G.Available("Pets")) do if g.petPick and g.petKind then have[g.petKind] = true end end
+        for _, m in ipairs(PET_MODES) do if have[m.id] then out[#out + 1] = { id = m.id, name = m.name, desc = m.desc } end end
         return out
     end
     if not KIND_FIELD[cat] then return out end
@@ -995,7 +998,8 @@ end
 local function nextGuide(cat, kind)
     if not kind then return nil end
     local units = {}
-    for _, c in ipairs(guideCands(cat, function(e) return kindOfGuide(cat, e.g) == kind end)) do
+    -- a pet route covers every family, and only the families with a sourced pick for its mode
+    for _, c in ipairs(guideCands(cat, function(e) return kindOfGuide(cat, e.g) == kind and (cat ~= "Pets" or e.g.petPick) end)) do
         if #units >= GUIDE_POOL then break end
         units[#units + 1] = guideUnit(cat, c.g)
     end
