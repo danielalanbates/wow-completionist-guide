@@ -579,12 +579,31 @@ end
 
 -- Best guess guide for current level (used on first run).
 -- Prefer guides with an explicit level range containing the player, tightest range, native first.
+-- A race's starting zone (Classic/Forever data) at levels 1-10 belongs to that race.  A character of another race is not
+-- offered it: a Night Elf was told to follow Elwynn Forest, the Human start (owner, 2026-12-09).  Zones not listed are
+-- shared by every race.  The routes list's Recommended section and the login fallbacks both use this.
+local RACE_START = {
+    [1429] = "Human",          -- Elwynn Forest
+    [1438] = "NightElf",       -- Teldrassil
+    [1426] = "Dwarf;Gnome",    -- Dun Morogh
+    [1411] = "Orc;Troll",      -- Durotar
+    [1412] = "Tauren",         -- Mulgore
+    [1420] = "Undead",         -- Tirisfal Glades
+}
+function G.WrongStarter(g)
+    if not (g and g.zone and RACE_START[g.zone] and NS.player) then return false end
+    -- wiki guides are typed Quests, the spine chain Leveling; a guide with no known minimum level is left alone
+    local t, mn = (g.type or ""):lower(), tonumber(g.minlevel)
+    if (t ~= "leveling" and t ~= "quests") or not mn or mn > 10 then return false end
+    return not Cond.RaceMatch(RACE_START[g.zone])
+end
+
 function G.Suggest()
     local lvl = U.PlayerLevel()
     local best, bestScore
     for _, g in ipairs(G.Available("Leveling")) do
         local minl, maxl = g.minlevel, g.maxlevel
-        if (minl or 0) <= lvl and (maxl or 999) >= lvl then
+        if (minl or 0) <= lvl and (maxl or 999) >= lvl and not G.WrongStarter(g) then
             local score = 0
             if minl and maxl then score = score + 1000 - (maxl - minl) end  -- explicit, tight ranges first
             if minl then score = score + minl * 2 end                       -- closest start below our level
@@ -641,7 +660,8 @@ function G.SuggestNext(excludeId)
     local Prog = NS.Progress
     local function waiting(g) return Prog and Prog.ParkedWaiting and Prog.ParkedWaiting(g.id) end
     for _, g in ipairs(G.Available("Leveling")) do
-        if g.id ~= excludeId and (g.minlevel or 0) <= lvl + 0.5 and (g.maxlevel or 999) >= lvl and not waiting(g) then
+        if g.id ~= excludeId and (g.minlevel or 0) <= lvl + 0.5 and (g.maxlevel or 999) >= lvl and not waiting(g)
+            and not G.WrongStarter(g) then
             cands[#cands + 1] = g
         end
     end

@@ -1402,7 +1402,7 @@ function P.Refresh(force)
         if nxt and G.IsSideGuide(nxt) then nxt = nil end
         -- a chain guide we have outleveled is passed over; the chain goes on from the next one that fits
         local hops = 0
-        while nxt and not fitsLevel(nxt) and hops < 1000 do
+        while nxt and (not fitsLevel(nxt) or G.WrongStarter(nxt)) and hops < 1000 do
             hops = hops + 1
             nxt = nxt.next and G.registry[nxt.next] or nil
             if nxt and G.IsSideGuide(nxt) then nxt = nil end
@@ -1886,6 +1886,12 @@ end)
 local function autoload(attempt)
     local ok, err = pcall(function()
         local id = NS.db.char.guide
+        if id and G.registry[id] and G.WrongStarter(G.registry[id]) then
+            -- saved before the race check: another race's starting zone is not this character's route
+            NS:Print("Saved route " .. tostring(G.DisplayName(G.registry[id])) .. " is another race's start: pick this character's route.")
+            NS.db.char.guide = nil
+            id = nil
+        end
         if id and G.registry[id] then
             P.chainLoading = true
             P.Load(id)

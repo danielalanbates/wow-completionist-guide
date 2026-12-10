@@ -120,6 +120,7 @@ local function infoFor(g)
     elseif mx then inf.label = "[1-" .. mx .. "]"
     else inf.label = "" end
     inf.applies = Cond.FactionMatch(g.faction) and (not g.class or Cond.ClassMatch(g.class)) and (not g.race or Cond.RaceMatch(g.race))
+        and not G.WrongStarter(g)
     infos[g.id] = inf
     return inf
 end

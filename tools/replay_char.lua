@@ -23,6 +23,7 @@ while i <= #arg do
     elseif a == "--class" then O.class = v i = i + 1
     elseif a == "--faction" then O.faction = v i = i + 1
     elseif a == "--batch" then O.batch = true
+    elseif a == "--no-route" then O.noRoute = true
     elseif a == "--home" then O.home = v i = i + 1
     elseif a == "--sv" then O.sv = v i = i + 1
     elseif a == "--charsv" then O.charsv = v i = i + 1
@@ -103,6 +104,8 @@ local function show(label)
     end
 end
 local R = { NS = NS, LOG = LOG, DONE = DONE, show = show }
-A.Start("quests")
-show("FIRST STEP on login:")
+if not O.noRoute then
+    A.Start("quests")
+    show("FIRST STEP on login:")
+end
 return R
