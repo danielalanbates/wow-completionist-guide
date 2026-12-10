@@ -1268,6 +1268,41 @@ local function parkGuide(g, quiet)
 end
 local function fitsLevel(g) return not (g.maxlevel and U.PlayerLevel() > g.maxlevel + 0.9) end
 
+-- Quests with no position go last (owner, 2026-12-10).  A quest whose accept step has no coordinates (its position is not
+-- in the guide or the data) is never the next step: its steps, and the steps of any quest that needs it (PRE), move to the
+-- end of the window.  The located steps keep their order and come first.
+local function quests(s, field)
+    local out = {}
+    for _, q in ipairs(s[field] or {}) do out[#out + 1] = q end
+    return out
+end
+function P.DeferUnlocated(list)
+    local unlocated = {}
+    for _, s in ipairs(list) do
+        if (s.action == "A" or s.action == "a") and not s.coords then for _, q in ipairs(quests(s, "qid")) do unlocated[q] = true end end
+    end
+    if next(unlocated) == nil then return list end
+    local deferred, changed = {}, true
+    while changed do
+        changed = false
+        for i, s in ipairs(list) do
+            if not deferred[i] then
+                local hit = false
+                for _, q in ipairs(quests(s, "qid")) do if unlocated[q] then hit = true end end
+                for _, q in ipairs(quests(s, "pre")) do if unlocated[q] then hit = true end end
+                if hit then
+                    deferred[i], changed = true, true
+                    for _, q in ipairs(quests(s, "qid")) do unlocated[q] = true end
+                end
+            end
+        end
+    end
+    local out, late = {}, {}
+    for i, s in ipairs(list) do if deferred[i] then late[#late + 1] = s else out[#out + 1] = s end end
+    for _, s in ipairs(late) do out[#out + 1] = s end
+    return out
+end
+
 function P.Refresh(force)
     if not P.guide then return end
     -- Pending's cursor assumes a step never un-completes without one of the paths below clearing it.
@@ -1337,6 +1372,7 @@ function P.Refresh(force)
         local okH, ordered = pcall(NS.Auto.WithHome, upcoming)
         if okH and ordered then upcoming = ordered elseif not okH then NS:Debug("home: " .. tostring(ordered)) end
     end
+    upcoming = P.DeferUnlocated(upcoming)
     P.order = upcoming
     local newcur = upcoming[1]
     local moved = newcur ~= P.current

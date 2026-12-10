@@ -64,7 +64,7 @@ local GUIDES = {
         "N Deliver the note|N|To Smith Argus.|",
         "N Last|" }, "\n") },
     { id = "f:notalk", name = "No talk", type = "Professions", text = table.concat({
-        "A A Threat Within|QID|9001|N|From Deputy Willem.|",
+        "A A Threat Within|QID|9001|M|50,50|Z|1429; Elwynn Forest|N|From Deputy Willem.|",
         "C Speak up|QID|9002|N|Speak with Deputy Willem.|",
         "K Kill the kobold|T|Kobold Vermin|",
         "B Buy a pick|T|Deputy Willem|",
@@ -74,7 +74,7 @@ local GUIDES = {
         "B Buy a mining pick|U|2901|",
         "B Buy thread|ITEM|2320|COUNT|5|",
         "C Rings|QID|9003|L|3505 7|",
-        "A Needs a key|QID|9004|L|5000 1|",
+        "A Needs a key|QID|9004|M|50,50|Z|1429; Elwynn Forest|L|5000 1|",
         "N Odd count|L|6000 0|",
         "N Last|" }, "\n") },
     { id = "f:world", name = "World", type = "Professions", text = table.concat({
