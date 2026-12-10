@@ -278,7 +278,7 @@ function G.NormalizeType(t)
 end
 
 -- Gold and profession guides are always picked by the player, never as the "next" guide (see Progress.Refresh).
-function G.IsSideGuide(g) return g ~= nil and (g.type == "Gold" or g.type == "Professions") end
+function G.IsSideGuide(g) return g ~= nil and (g.type == "Gold" or g.type == "Professions" or g.type == "Pets") end
 
 -- Cached unfiltered G.Available(): the guide list asks on every keystroke and it is a full sort.
 local availableAll

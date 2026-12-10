@@ -25,6 +25,7 @@ step luajit tools/test_taxi_forever.lua
 step luajit tools/test_hearth_bind.lua
 step luajit tools/test_flight_guidance.lua
 step luajit tools/test_auction_profit.lua
+step luajit tools/test_hunter_pets.lua
 step luajit tools/test_community.lua
 step luajit tools/test_gear.lua
 step luajit tools/test_doors.lua

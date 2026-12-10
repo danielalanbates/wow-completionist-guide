@@ -219,6 +219,7 @@ RULES = (
     R("Data/Transit.lua", "own-data", OWN, "hand-authored boats, zeppelins, trams and portals", "hand-authored", "tracked"),
     R("Data/Inns.lua", "own-data", OWN, "hand-authored innkeeper seed list", "hand-authored", "tracked"),
     R("Data/Enchanting_forever.lua", "own-data", OWN, "Classic-era Enchanting recipes that create an item: skill band, product, reagents (wago.tools DB2 exports)", "tools/auction/gen_enchanting.py", "generated"),
+    R("Data/HunterPets_forever.lua", "own-data", OWN, "hunter pet picks per family and mode, each with its source (WoW Forever tier lists)", "hand-authored", "tracked"),
     R("Data/Farm_routes.lua", "own-data", OWN, "hand-authored coarse farm rings", "hand-authored", "tracked"),
     R("Data/Roads_*.lua", "own-data", OWN, "roads authored from the zone maps or traced in game",
       "hand-authored; tools/roads_from_trace.py, tools/trace_roads.py", "tracked"),

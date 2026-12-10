@@ -36,7 +36,7 @@ local U, G, Cond = NS.Util, NS.Guide, NS.Cond
 local A = {}
 NS.Auto = A
 
-A.ORDER = { "Quests", "Dungeons", "Items", "Professions", "Gold", "Achievements", "Legacy Points" }
+A.ORDER = { "Quests", "Dungeons", "Items", "Professions", "Gold", "Pets", "Achievements", "Legacy Points" }
 A.BATCH_MAX = 15
 -- a batch is what lies together (owner, 2026-12-02: it pulled quests thousands of yards off): a quest joins when it
 -- starts this close to the picked one (or to the player) and none of its points reaches farther than this from it
@@ -58,7 +58,7 @@ A.OFFSPINE_PENALTY = 900 -- seconds: a quest the leveling spine leaves out (even
 local CAT_ALIAS = { quest = "Quests", quests = "Quests", q = "Quests", dungeon = "Dungeons", dungeons = "Dungeons", d = "Dungeons",
     items = "Items", item = "Items", i = "Items", prof = "Professions", profs = "Professions", profession = "Professions", professions = "Professions",
     ach = "Achievements", achievement = "Achievements", achievements = "Achievements", legacy = "Legacy Points",
-    ["legacy points"] = "Legacy Points", lp = "Legacy Points", gold = "Gold", gp = "Gold" }
+    ["legacy points"] = "Legacy Points", lp = "Legacy Points", gold = "Gold", gp = "Gold", pets = "Pets", pet = "Pets" }
 function A.Canon(s) return s and CAT_ALIAS[U.trim(tostring(s)):lower()] or nil end
 local function autoId(cat) return "auto:" .. cat:lower():gsub("%s+", "-") end
 A.AutoId = autoId
@@ -938,7 +938,7 @@ local function goldKindOf(g)
     return "Gathering"
 end
 A.GoldKindOf = goldKindOf
-local KIND_FIELD = { Items = "itemKind", Professions = "profKind", Gold = "goldKind" }
+local KIND_FIELD = { Items = "itemKind", Professions = "profKind", Gold = "goldKind", Pets = "petKind" }
 A.KIND_FIELD = KIND_FIELD
 function A.KindOf(cat)
     local st = NS.db and NS.db.char and NS.db.char.auto
@@ -953,6 +953,16 @@ function A.KindsOf(cat)
         for _, k in ipairs(A.ITEM_KINDS or {}) do
             if k.id then out[#out + 1] = { id = k.id, name = k.name, desc = k.desc } end
         end
+        return out
+    end
+    if cat == "Pets" then
+        -- one kind per pet family and mode, in the order the guide file gives them (Data/HunterPets_forever.lua)
+        local list = {}
+        for _, g in ipairs(G.Available("Pets")) do
+            if g.petKind then list[#list + 1] = { id = g.petKind, name = g.petLabel or g.petKind, desc = g.petDesc or "", order = g.petOrder or 0 } end
+        end
+        table.sort(list, function(a, b) if a.order ~= b.order then return a.order < b.order end return a.id < b.id end)
+        for _, e in ipairs(list) do out[#out + 1] = { id = e.id, name = e.name, desc = e.desc } end
         return out
     end
     if not KIND_FIELD[cat] then return out end
@@ -976,10 +986,15 @@ function A.KindsOf(cat)
     return out
 end
 -- A kind's own route only: nil kind means no route (there is no master route over a category).
+-- the kind a guide belongs to within its category: a gold kind, or a pet family and mode
+local function kindOfGuide(cat, g)
+    if cat == "Gold" then return goldKindOf(g) end
+    return g.petKind
+end
 local function nextGuide(cat, kind)
     if not kind then return nil end
     local units = {}
-    for _, c in ipairs(guideCands(cat, function(e) return goldKindOf(e.g) == kind end)) do
+    for _, c in ipairs(guideCands(cat, function(e) return kindOfGuide(cat, e.g) == kind end)) do
         if #units >= GUIDE_POOL then break end
         units[#units + 1] = guideUnit(cat, c.g)
     end
@@ -1898,7 +1913,7 @@ function A.Advance()
         local u, s, secs, counts
         if cat == "Dungeons" then u, s = nextDungeon()
         elseif cat == "Professions" then u, s = nextProfession(A.KindOf(cat))
-        elseif cat == "Gold" then u, s = nextGuide(cat, A.KindOf(cat))
+        elseif cat == "Gold" or cat == "Pets" then u, s = nextGuide(cat, A.KindOf(cat))
         else
             local pool = A.Pool(cat)
             if cat == "Quests" then pool = A.AddLogQuests(pool) end
@@ -2056,7 +2071,7 @@ function A.Describe(cat)
         return "pick a kind below"
     end
     if cat == "Dungeons" then local d = A.Store().dungeon return d and G.registry[d] and ("now: " .. G.DisplayName(G.registry[d])) or "closest level-fitting dungeon" end
-    if cat == "Professions" or cat == "Gold" then
+    if cat == "Professions" or cat == "Gold" or cat == "Pets" then
         local k = A.KindOf(cat)
         for _, e in ipairs(A.KindsOf(cat)) do
             if e.id == k then return e.name .. ": " .. e.desc end
