@@ -37,8 +37,8 @@ NS.defaults = {
         routing = { enabled = true, reorder = true, baked = true, hearth = true, taxi = true, transit = true, window = 24,
                     teleports = true,         -- class teleports, hearth toys, engineering transporters (Data/Teleports.lua)
                     mountSpeed = nil, taxiSpeed = 32,   -- runSpeed, terrainFactor: Routing/CostModel.lua sets them
-                    -- "known": fly only INTO flight paths this character has discovered (account-wide on retail and
-                    -- WoW Forever, where the client shares them); walking to a new flight master to pick it up is fine.
+                    -- "known": fly only INTO flight paths this character has discovered (account-wide on retail, where the
+                    -- client shares them; per character on WoW Forever); walking to a new flight master to pick it up is fine.
                     -- "faction": every flight master your faction can use, discovered or not (the old default).
                     taxiPolicy = "known",
                     preferTaxi = false,       -- comfort mode: favors flight paths when available
@@ -173,10 +173,15 @@ NS:RegisterEvent("ADDON_LOADED", function(_, name)
         routing.assumeAllTaxi = nil
         routing.taxiKnown1 = true
     end
-    -- Only retail and WoW Forever share discovered flight paths between characters. Older builds copied the account-wide
+    -- Only retail shares discovered flight paths between characters (Forever's are per character). Older builds copied the account-wide
     -- set into every character on every client, so a Classic character's own set is not known: it starts empty once (the
     -- merged set is kept as knownTaxiMerged, unused) and the next login harvest or flight-master visit fills it.
-    NS.taxiShared = (NS.flavor == "retail") or NS.isForever or false
+    NS.taxiShared = (NS.flavor == "retail") or false
+    -- WoW Forever flight paths belong to each character (owner, 2026-12-10: a new character was sent to a flight path other
+    -- characters had found).  The old harvest read undiscovered flight masters as discovered, both factions alike, so the
+    -- sets saved on Forever are cleared once; each character's own flight map refills its set.
+    if NS.isForever and not CompletionRouteCharDB.taxiCleared2 then CompletionRouteCharDB.knownTaxi = {} CompletionRouteCharDB.taxiCleared2 = true end
+    if NS.isForever and not CompletionRouteDB.taxiCleared2 then CompletionRouteDB.knownTaxi = {} CompletionRouteDB.taxiCleared2 = true end
     CompletionRouteDB.knownTaxi = CompletionRouteDB.knownTaxi or {}
     CompletionRouteCharDB.knownTaxi = CompletionRouteCharDB.knownTaxi or {}
     for id in pairs(CompletionRouteCharDB.knownTaxi) do CompletionRouteDB.knownTaxi[id] = true end

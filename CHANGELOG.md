@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Flight paths on WoW Forever: a flight path counts as found only when the client's own state says so (Reachable or Current in Enum.FlightPathState), or isUndiscovered is false. Forever flight paths are per character (no account-wide set). The saved Forever sets are cleared once, and each character's flight map refills its own. Before, undiscovered flight masters were routed to as if known.
 - "Only goals that give exp" (was "Only quests that give XP") applies to every guide: a grey quest's steps are left out of the guide being followed, unless a later step needs that quest first. The auto routes already applied it.
 - Contribute point check: a quest accepted or turned in at the giver or ender is recorded as a conflict when the guide's point is more than 5 yards away (was 40).
 - Kinds instead of master routes: Gold, Professions and Items each expand to their kinds, and each kind starts its own automatic route. Gold kinds are Herbalism, Mining, Skinning (Gathering split by profession from the guide's name), Fishing, Mob Farming, Methods, and Daily Gold or Instances where the flavor has them. Professions are the profession guides' skills. The Items master row ('All collectible items') and the Gold and Professions 'Auto: closest' rows are gone; a start with no kind is refused and lists the kinds.

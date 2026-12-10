@@ -306,7 +306,7 @@ end
 -- else each character has its own: the account-wide set (CompletionRouteDB.knownTaxi) is kept but not routed on.
 function TG.TaxiShared()
     if NS.taxiShared ~= nil then return NS.taxiShared end
-    return NS.flavor == "retail" or NS.isForever or false
+    return NS.flavor == "retail" or false
 end
 function TG.IsTaxiKnownID(id)
     if not id then return false end
@@ -354,12 +354,21 @@ TG.MarkTaxiKnown = markKnown
 --   C_TaxiMap.GetAllTaxiNodes (flight map open): entries carry `state` (Current / Reachable / Unreachable)
 --   C_TaxiMap.GetTaxiNodesForMap (world map data, any time): entries carry `isUndiscovered` where the client has it;
 --     only an explicit false counts, an entry without the field says nothing about this character
+-- A node is discovered when the client's own state names it (Reachable or Current in Enum.FlightPathState), or the
+-- client says isUndiscovered = false.  No state number is guessed: without the enum, a guessed Unreachable value made
+-- every flight master count as discovered on WoW Forever (owner, 2026-12-10).
 local function harvestList(list)
     local learned = 0
-    local unreachable = (Enum and Enum.FlightPathState and Enum.FlightPathState.Unreachable) or 2
+    local enum = Enum and Enum.FlightPathState
     for _, n in ipairs(list or {}) do
-        local known = n.nodeID and ((n.state ~= nil and n.state ~= unreachable) or (n.state == nil and n.isUndiscovered == false))
-        if known and markKnown(n.nodeID) then learned = learned + 1 end
+        local known
+        if n.state ~= nil then
+            known = enum ~= nil and enum.Reachable ~= nil and enum.Current ~= nil
+                and (n.state == enum.Reachable or n.state == enum.Current)
+        else
+            known = n.isUndiscovered == false
+        end
+        if n.nodeID and known and markKnown(n.nodeID) then learned = learned + 1 end
     end
     return learned
 end
