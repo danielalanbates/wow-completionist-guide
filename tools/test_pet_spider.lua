@@ -1,0 +1,41 @@
+-- CompletionRoute :: tools/test_pet_spider.lua
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
+--
+-- The PvP pet guide points at the Spider closest to the hunter's level without going over (Core/PetPick.lua).  The level is
+-- stubbed.  Run from the repo root:  luajit tools/test_pet_spider.lua
+arg = { [0] = "driver", "--no-route", "--level", "20", "--race", "Orc", "--class", "HUNTER", "--faction", "Horde", "--at", "1438,50,50" }
+local R = dofile("tools/replay_char.lua")
+local NS = R.NS
+local PP, G = NS.PetPick, NS.Guide
+local fails, n = 0, 0
+local function check(ok, what) n = n + 1 if ok then print("ok   " .. what) else fails = fails + 1 print("FAIL " .. what) end end
+local function name(c) return c and c.name or "nil" end
+
+check(#NS.PetSpiders == 15, "fifteen spiders in the data (" .. #NS.PetSpiders .. ")")
+check(name(PP.Spider(10)) == "Vicious Night Web Spider", "at level 10 the spider is the one topping out at 10: " .. name(PP.Spider(10)))
+check(name(PP.Spider(9)) == "Mine Spider", "at level 9 it is not the level-10 spider: " .. name(PP.Spider(9)))
+check(name(PP.Spider(4)) == "Night Web Spider", "at level 4, a tie goes by name: " .. name(PP.Spider(4)))
+check(name(PP.Spider(60)) == "Greater Lava Spider", "at level 60 it is the highest spider there is: " .. name(PP.Spider(60)))
+check(PP.Spider(1) == nil, "at level 1 there is no spider to point at")
+for _, c in ipairs(NS.PetSpiders) do if c.maxLevel > 60 then check(false, "a spider above 60") end end
+
+-- the PvP guide's text, from the level
+local realUtil = NS.Util.PlayerLevel
+local base = G.registry["pets:pvp"].text
+NS.Util.PlayerLevel = function() return 10 end
+PP.Prepare()
+local txt = G.registry["pets:pvp"].text
+check(txt:find("Tame Vicious Night Web Spider (level 9-10)", 1, true) ~= nil, "the PvP guide names the spider for level 10")
+check(txt:find("|M|", 1, true) ~= nil and txt:find("Z|1420; Tirisfal Glades", 1, true) ~= nil, "the spider's step has its position and zone")
+check(txt:find(base, 1, true) ~= nil, "the family pick's text stays under it")
+NS.Util.PlayerLevel = function() return 9 end
+PP.Prepare()
+check(G.registry["pets:pvp"].text:find("Tame Mine Spider", 1, true) ~= nil and not G.registry["pets:pvp"].text:find("Vicious", 1, true), "the guide changes when the level changes")
+NS.Util.PlayerLevel = function() return 1 end
+PP.Prepare()
+check(G.registry["pets:pvp"].text == base, "below every spider the guide is the family pick, as the data gives it")
+NS.Util.PlayerLevel = realUtil
+
+print(("%d checks, %d failed"):format(n, fails))
+os.exit(fails == 0 and 0 or 1)

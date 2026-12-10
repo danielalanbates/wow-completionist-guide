@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- PvP pet guide points at the Spider closest to your level without going over (Mine Spider at 9, Vicious Night Web Spider at 10, and so on). The data has no creature family, so the spiders are the creatures named Spider; tameability is not checked.
 - Routes list: opening a section closes the others (and what is under them), so the list stays compact.
 - Events: the quest route lists only non-repeatable quests, and adds the one repeatable quest worth the most on the latest auction scan (its reward items' prices; the data has no gold reward). Darkmoon Faire's repeatable quests are no longer on its fixed steps.
 - The Hidden Niche (quest 461): the turn-in note says the Dusty Shelf is inside the keep's southwest tower, on the left past the doorway, and to clear the mobs at the entrance. The arrow still points at the keep.

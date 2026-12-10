@@ -1009,6 +1009,8 @@ local function nextGuide(cat, kind)
     if not kind then return nil end
     -- the running event's quest route gets its best repeatable quest first (Core/Events.lua)
     if cat == "Events" and kind == "quest" and NS.Events and NS.Events.Prepare then NS.Events.Prepare() end
+    -- the PvP pet route points at the spider for the hunter's level (Core/PetPick.lua)
+    if cat == "Pets" and kind == "pvp" and NS.PetPick and NS.PetPick.Prepare then NS.PetPick.Prepare() end
     local units = {}
     -- a pet route covers every family, and only the families with a sourced pick for its mode
     -- a pet route covers every family, and only the families with a sourced pick for its mode; an event route is only the
