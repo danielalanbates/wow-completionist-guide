@@ -1248,8 +1248,8 @@ function M.Refresh()
         else
             local g = row.guide
             b.nodePath, b.gid = nil, g.id
-            -- in flat search results the tree context is gone, so show the category icon per guide
-            local prefix = filter ~= "" and (tex(catStyle(normCat(g.type)).icon, 14) .. " ") or ""
+            -- every guide has its own icon (Core/Guide.lua G.AssignIcon); the category icon is the fallback
+            local prefix = tex(g.icon or catStyle(normCat(g.type)).icon, 14) .. " "
             b.text:SetText(prefix .. guideLabel(g, row.inNext) .. (P.guide and P.guide.id == g.id and "  |cff00ff00(active)|r" or ""))
             local v = scanned[g.id]
             -- quests done out of the route's quests; nil until the scan has read them, 0 of 0 for a route without quests

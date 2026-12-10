@@ -25,7 +25,7 @@ check(A.GoldKindOf({ goldKind = "Gathering", name = "Shore watch" }) == "Gatheri
 check(A.GoldKindOf({ goldKind = "Fishing", name = "Anything" }) == "Fishing", "other gold kinds keep their goldKind")
 
 -- the kind lists: no master entry, and the kinds this flavor has
-NS.AuctionProfit.RegisterDisenchantGuide()   -- registered at login in the game
+NS.Disenchant.RegisterGuide()   -- registered at login in the game
 local gold = ids(A.KindsOf("Gold"))
 check(gold.Herbalism and gold.Mining and gold.Skinning and gold.Fishing and gold["Mob Farming"] and gold.Disenchanting, "gold: herbalism, mining, skinning, fishing, mob farming, disenchanting are kinds")
 check(not gold.Methods, "gold: no Methods kind (the methods guides were removed)")

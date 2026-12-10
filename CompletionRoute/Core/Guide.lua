@@ -286,6 +286,24 @@ function G.InvalidateAvailable() availableAll = nil end
 
 -- Register a guide.  def = { id, name, type ('Leveling'), zone, faction, minlevel, maxlevel, next, author, source, text (string) or fn () -> string }
 -- Optional: prof, skillMin, skillMax, tier, requires ("Herbalism;75"), goldKind, folder, loop, farm (see docs/GUIDE_FORMAT.md).
+-- One icon per guide, unique within a session: the guide id hashes to a place in the icon list (Data/GuideIcons.lua)
+-- and the next free icon is taken when that one is used.  Registration order is the load order, so the same install
+-- gives the same icons.
+local iconTaken = {}
+local function assignIcon(id)
+    local list = NS.GuideIcons
+    if type(list) ~= "table" or #list == 0 then return nil end
+    local h = 0
+    for i = 1, #id do h = (h * 31 + id:byte(i)) % 2147483647 end
+    local at = h % #list + 1
+    for _ = 1, #list do
+        if not iconTaken[at] then iconTaken[at] = true return list[at] end
+        at = at % #list + 1
+    end
+    return nil
+end
+G.AssignIcon = assignIcon
+
 function G.Register(def)
     if not def or not def.id then return end
     if G.registry[def.id] then return G.registry[def.id] end
@@ -297,6 +315,7 @@ function G.Register(def)
     end
     def.type = G.NormalizeType(def.type)
     def.source = def.source or "CompletionRoute"
+    if not def.icon then def.icon = assignIcon(def.id) end
     G.registry[def.id] = def
     tinsert(G.list, def.id)
     G.InvalidateAvailable()
