@@ -20,6 +20,20 @@ check(name(PP.Spider(60)) == "Greater Lava Spider", "at level 60 it is the highe
 check(PP.Spider(1) == nil, "at level 1 there is no spider to point at")
 for _, c in ipairs(NS.PetSpiders) do if c.maxLevel > 60 then check(false, "a spider above 60") end end
 
+-- the spot: nearest on the hunter's own map, else by travel; always a spider of the top level for the hunter's level
+local near, nearD
+for _, sp in ipairs(NS.PetSpiders) do if sp.maxLevel == 10 then for _, s in ipairs(sp.spots) do
+    if s.map == 1420 then
+        local d = (s.x - 50) ^ 2 + (s.y - 50) ^ 2
+        if not nearD or d < nearD then near, nearD = s, d end
+    end
+end end end
+local pc, ps = PP.Pick(10, 1420, 0.5, 0.5)
+check(pc and pc.name == "Vicious Night Web Spider" and ps.map == 1420 and ps.x == near.x and ps.y == near.y, "on its own map the spot nearest the hunter is named")
+local oc, os_ = PP.Pick(10, 1429, 0.5, 0.5)
+check(oc and oc.name == "Vicious Night Web Spider" and os_ ~= nil, "off its maps a spot of the top level is still named")
+check(PP.Pick(1, 1420, 0.5, 0.5) == nil, "below every spider no spot is named")
+
 -- the PvP guide's text, from the level
 local realUtil = NS.Util.PlayerLevel
 local base = G.registry["pets:pvp"].text
