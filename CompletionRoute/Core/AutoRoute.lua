@@ -941,11 +941,11 @@ local function goldKindOf(g)
 end
 A.GoldKindOf = goldKindOf
 local KIND_FIELD = { Items = "itemKind", Professions = "profKind", Gold = "goldKind", Pets = "petKind", Events = "eventKind" }
--- Pets (owner, 2026-12-10): three automatic routes, one per mode, each covering every pet family
+-- Pets (owner, 2026-12-10): one top pick per mode
 local PET_MODES = {
-    { id = "pvp", name = "PvP", desc = "closest PvP pet pick you have not done (any family)" },
-    { id = "solo", name = "Solo", desc = "closest solo pet pick you have not done (any family)" },
-    { id = "party", name = "Party", desc = "closest party pet pick you have not done (any family)" },
+    { id = "pvp", name = "PvP" },
+    { id = "solo", name = "Solo" },
+    { id = "party", name = "Party" },
 }
 A.KIND_FIELD = KIND_FIELD
 function A.KindOf(cat)
@@ -964,10 +964,12 @@ function A.KindsOf(cat)
         return out
     end
     if cat == "Pets" then
-        -- a mode is listed when some family has a sourced pick for it
-        local have = {}
-        for _, g in ipairs(G.Available("Pets")) do if g.petPick and g.petKind then have[g.petKind] = true end end
-        for _, m in ipairs(PET_MODES) do if have[m.id] then out[#out + 1] = { id = m.id, name = m.name, desc = m.desc } end end
+        -- one top pick per mode: its guide names the pet
+        local top = {}
+        for _, g in ipairs(G.Available("Pets")) do if g.petPick and g.petKind then top[g.petKind] = g.petFamily end end
+        for _, m in ipairs(PET_MODES) do
+            if top[m.id] then out[#out + 1] = { id = m.id, name = m.name, desc = "top " .. m.name .. " pet: " .. top[m.id] } end
+        end
         return out
     end
     if cat == "Events" then

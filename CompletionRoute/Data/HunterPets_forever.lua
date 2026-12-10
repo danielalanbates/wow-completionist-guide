@@ -2,9 +2,8 @@
 -- Copyright (c) 2026 Daniel Bates / Bates LLC.
 -- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
--- Hunter pet guides for WoW Forever (owner, 2026-12-10): a guide for each pet family and mode, filed under the Hunter class
--- folder.  Three automatic routes (PvP, Solo, Party) each cover every family: they pick the closest family with a sourced
--- pick for that mode.  Each guide is one note step.  Picks are family-level and come only from the sources named; a family and
+-- Hunter pet guides for WoW Forever (owner, 2026-12-10): one top pick per mode (PvP, Solo, Party), filed under the Hunter
+-- class folder.  Each guide is one note step naming the pick and its sources.  Picks are family-level and come only from the sources named; a family and
 -- mode without a sourced pick says so.  Sources: Rankedboost (tier list updated 2026-11-22), PlayHub (undated), ExitLag,
 -- Leprestore (beta), Destructoid.  Add a pick only with a source, and name the source.
 local _, NS = ...
@@ -31,23 +30,18 @@ local PICKS = {
     ["Tallstrider|Party"] = { "Tallstrider", "For a hunter whose own physical damage matters most.", "Leprestore" },
 }
 
+-- One top pick per mode, from the PICKS above: the family its sources rank first for that mode.  Three guides, one per mode.
+local TOP = { PvP = "Spider", Solo = "Cat", Party = "Wolf" }
 local order = 0
-for _, family in ipairs(FAMILIES) do
-    for _, mode in ipairs(MODES) do
-        order = order + 1
-        local id = family:lower() .. ":" .. mode:lower()
-        local pick = PICKS[family .. "|" .. mode]
-        local text
-        if pick then
-            -- the guide format splits steps on ";", so the source list uses commas
-            local why = pick[2]:gsub(";", ",")
-            local src = pick[3]:gsub(";", ",")
-            text = ("N %s for %s: %s|N|%s Source: %s."):format(family, mode, pick[1], why, src)
-        else
-            text = ("N %s for %s: no verified pick yet|N|The sources do not rank this family for this mode. Pick from the family's other modes or check a current Forever list."):format(family, mode)
-        end
-        NS.Guide.Register({ id = "pets:" .. id, name = family .. ": " .. mode .. " pet", type = "Pets",
-            classFolder = "Hunter", minlevel = 1, maxlevel = 60, forever = true,
-            petKind = mode:lower(), petFamily = family, petPick = pick ~= nil, petOrder = order, text = text })
-    end
+for _, mode in ipairs(MODES) do
+    order = order + 1
+    local family = TOP[mode]
+    local pick = PICKS[family .. "|" .. mode]
+    -- the guide format splits steps on ";", so the source list uses commas
+    local why = pick[2]:gsub(";", ",")
+    local src = pick[3]:gsub(";", ",")
+    local text = ("N %s for %s: %s|N|%s Source: %s."):format(family, mode, pick[1], why, src)
+    NS.Guide.Register({ id = "pets:" .. mode:lower(), name = mode .. " pet: " .. family, type = "Pets",
+        classFolder = "Hunter", minlevel = 1, maxlevel = 60, forever = true,
+        petKind = mode:lower(), petFamily = family, petPick = true, petOrder = order, text = text })
 end
