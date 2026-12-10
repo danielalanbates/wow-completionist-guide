@@ -51,6 +51,18 @@ P.Load("auction:enchanting:75-150", { quiet = true })
 local first = P.Upcoming(1)[1]
 check(first and first.action == "N" and first.title:find("Top 10 by AH profit", 1, true) ~= nil, "the band guide is one note step listing the top 10")
 
+-- a second source fills an item Auctionator does not have, and Auctionator still wins where it has the item
+AP.RegisterSource({ name = "Other", price = function(id) if id == 4470 then return 999 end if id == 11287 then return 1 end return nil end })
+check(AP.Quote(11287) == 160, "Auctionator is asked first: 11287 is 160 there, not the other source's 1")
+check(AP.Quote(4470) == 10, "an item Auctionator has is priced from Auctionator")
+check(AP.Quote(999999) == nil, "an item no source has has no price")
+local fallback = { name = "Fallback", price = function(id) if id == 10938 then return 40 end return nil end }
+AP.sources[#AP.sources + 1] = fallback
+check(AP.Quote(10938) == 50 and select(2, AP.Quote(10938)) == "Auctionator", "the first source with a price answers, here Auctionator's 50")
+AP.sources[#AP.sources] = nil
+AP.sources[#AP.sources] = nil
+check(#AP.sources == 1 and AP.sources[1].name == "Auctionator", "the test sources are removed again")
+
 NS.player.faction = "Horde"
 check(AP.RealmKey() == "PvE Horde" and AP.Index("PvE Horde") == nil, "a Horde character has no Alliance prices")
 NS.player.faction = "Alliance"

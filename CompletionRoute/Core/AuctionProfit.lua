@@ -60,12 +60,42 @@ function AP.Price(realm, id)
     return (type(rec.l) == "table" and rec.l[day]) or (type(rec.h) == "table" and rec.h[day]) or nil
 end
 
+-- Price sources.  Each auction addon's saved price data is one source: { name, price(id) -> copper or nil, scanDay() }.
+-- Auctionator is verified against its saved variables (AUCTIONATOR_PRICE_DATABASE).  A source is only added once its
+-- layout has been checked against a real saved file: a wrong layout would price everything wrongly.
+AP.sources = {}
+function AP.RegisterSource(src)
+    if type(src) == "table" and type(src.price) == "function" then AP.sources[#AP.sources + 1] = src end
+end
+AP.RegisterSource({
+    name = "Auctionator",
+    price = function(id) local realm = AP.RealmKey() return realm and AP.Price(realm, id) or nil end,
+    scanDay = function() local c = AP.Index(AP.RealmKey()) return c and c.latest or nil end,
+})
+
+-- The price of an item from the first source that has it on its latest scan, and that source's name
+function AP.Quote(id)
+    for _, src in ipairs(AP.sources) do
+        local p = src.price(id)
+        if p then return p, src.name end
+    end
+    return nil
+end
+
+-- The name of the first source that has a scan, for the guide's title
+function AP.SourceLabel()
+    for _, src in ipairs(AP.sources) do
+        if src.scanDay and src.scanDay() then return src.name end
+    end
+    return nil
+end
+
 -- One craft: product value, reagent cost and profit.  profit is nil when any price is missing.
 function AP.Profit(realm, recipe)
-    local product = AP.Price(realm, recipe.item)
+    local product = AP.Quote(recipe.item)
     local cost, missing = 0, {}
     for _, r in ipairs(recipe.reagents) do
-        local p = AP.Price(realm, r[1])
+        local p = AP.Quote(r[1])
         if p then cost = cost + p * r[2] else missing[#missing + 1] = r[3] end
     end
     if not product then missing[#missing + 1] = recipe.name end
@@ -144,12 +174,14 @@ function AP.RegisterGuides()
     local realm = AP.RealmKey()
     if not realm or not AP.Index(realm) then return 0 end
     local day = AP.ScanDate(realm)
+    local source = AP.SourceLabel()
     local made = 0
     for profession in pairs(NS.AuctionRecipes) do
         for _, b in ipairs(AP.BANDS) do
             local lo, hi = b[1], b[2]
             local id = ("auction:%s:%d-%d"):format(profession:lower(), lo, hi)
-            local title = ("Top %d by AH profit, %s %d-%d%s"):format(AP.TOP_N, profession, lo, hi, day and (" (scan " .. day .. ")") or "")
+            local title = ("Top %d by AH profit, %s %d-%d%s%s"):format(AP.TOP_N, profession, lo, hi,
+                source and (" (" .. source .. ")") or "", day and (", scan " .. day) or "")
             NS.Guide.Register({ id = id, name = ("%s %d-%d: top AH profit"):format(profession, lo, hi), type = "Professions",
                 prof = profession, skillMin = lo, skillMax = hi, minlevel = 1, forever = true,
                 text = ("N %s|N|%s"):format(title, AP.Lines(profession, lo, hi, AP.TOP_N)) })
