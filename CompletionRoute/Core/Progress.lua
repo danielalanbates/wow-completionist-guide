@@ -741,7 +741,7 @@ function P.CheckStep(step)
         if Sig.BuyHeld(step, U.ItemCount) then return true end
     elseif a == "h" then
         if step.bindDone then return true end
-        if step.homeInn and GetBindLocation and GetBindLocation() == step.homeInn then return true end
+        if step.homeInn and GetBindLocation and U.SameInn(GetBindLocation(), step.homeInn) then return true end
     elseif a == "f" then
         if step.taxiDone then return true end
     end

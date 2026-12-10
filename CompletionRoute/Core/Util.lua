@@ -122,6 +122,16 @@ function U.InstanceOfMap(mapID)
 end
 
 -- Player position: returns mapID, x, y (0..1), instanceID, worldX, worldY
+-- Inn names as the client and the wiki spell them: case, apostrophes (' and the curly one) and a leading "The" do not
+-- count (owner, 2026-12-10: a home step never completed when the bind location was "The X" and the step said "X").
+function U.SameInn(a, b)
+    if type(a) ~= "string" or type(b) ~= "string" or a == "" or b == "" then return false end
+    local function key(s)
+        s = s:lower():gsub("\226\128\153", ""):gsub("'", "")
+        return (s:gsub("^the ", ""))
+    end
+    return key(a) == key(b)
+end
 function U.PlayerPos()
     local wx, wy, inst = HBD:GetPlayerWorldPosition()
     local x, y, map = HBD:GetPlayerZonePosition()

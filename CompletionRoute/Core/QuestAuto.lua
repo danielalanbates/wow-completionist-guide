@@ -443,7 +443,7 @@ end
 local function homeHere(s, P)
     if not (s and s.action == "h") or s.bindDone then return false end
     if P.IsDone and P.IsDone(s) then return false end
-    if s.homeInn and GetBindLocation and GetBindLocation() == s.homeInn then return false end
+    if s.homeInn and GetBindLocation and U.SameInn(GetBindLocation(), s.homeInn) then return false end
     local map, _, _, pinst, pwx, pwy = U.PlayerPos()
     if pwx and NS.Router and NS.Router.StepWorld then
         local ok, tx, ty, ti = pcall(NS.Router.StepWorld, s)
@@ -451,7 +451,7 @@ local function homeHere(s, P)
             return ti == pinst and math.sqrt((tx - pwx) ^ 2 + (ty - pwy) ^ 2) <= 250
         end
     end
-    if s.homeInn and GetSubZoneText and GetSubZoneText() == s.homeInn then return true end
+    if s.homeInn and GetSubZoneText and U.SameInn(GetSubZoneText(), s.homeInn) then return true end
     if s == P.current and (not s.zone or map == s.zone) then return true end
     return false
 end
@@ -693,6 +693,8 @@ end
 
 local function tryBind(evt, guid, step)
     if not (step and QA.Enabled("bind")) then return false end
+    if step.homeInn and GetBindLocation and U.SameInn(GetBindLocation(), step.homeInn) then step.bindDone = true end
+    if step.bindDone then return false end
     local key = "bind:" .. guid
     if seen(key) then return false end
     local selectBind, label = QA.ReadBinder()
@@ -899,7 +901,11 @@ function QA.OnConfirmBinder(evt, area)
     local key = "confirmbind:" .. tostring(guid or area or "inn")
     if seen(key) then return note(evt, nil, nil, "already bound", area) end
     remember(key)
+    -- we set the home point here: that step is done, so the innkeeper is not offered the bind again
+    if pendingBind and pendingBind.step then pendingBind.step.bindDone = true end
+    if step then step.bindDone = true end
     pendingBind = nil
+    if NS.Progress and NS.Progress.Refresh then NS.Progress.Refresh() end
     safe(api("ConfirmBinder"))
     safe(api("StaticPopup_Hide"), "CONFIRM_BINDER")
     if NS.After then NS:After(0, function() safe(api("StaticPopup_Hide"), "CONFIRM_BINDER") end) end

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Set-home steps: a home step completes when the bind location is that inn, whatever the spelling ("The X" or "X", curly or straight apostrophe, any case). A bind confirmed by the addon completes the step, and the innkeeper's binder option is not picked again once it is done (it had closed every innkeeper dialog).
 - Flight paths on WoW Forever: a flight path counts as found only when the client's own state says so (Reachable or Current in Enum.FlightPathState), or isUndiscovered is false. Forever flight paths are per character (no account-wide set). The saved Forever sets are cleared once, and each character's flight map refills its own. Before, undiscovered flight masters were routed to as if known.
 - "Only goals that give exp" (was "Only quests that give XP") applies to every guide: a grey quest's steps are left out of the guide being followed, unless a later step needs that quest first. The auto routes already applied it.
 - Contribute point check: a quest accepted or turned in at the giver or ender is recorded as a conflict when the guide's point is more than 5 yards away (was 40).
