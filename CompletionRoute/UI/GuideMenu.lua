@@ -1054,12 +1054,13 @@ local function guideLabel(g, inNext)
 end
 
 local ITEMS_PATH = "\\AutoItems"
-local function appendItemKinds(rows, depth)
+-- Kind rows (Items, Professions, Gold): each kind starts its own automatic route (owner 2026-12-10).  The kinds come
+-- from the category (Core/AutoRoute.lua A.KindsOf); no row covers the whole category.
+local function appendKinds(rows, cat, depth)
     local Auto = NS.Auto
-    if not (Auto and Auto.ITEM_KINDS) then return end
-    for _, k in ipairs(Auto.ITEM_KINDS) do
-        rows[#rows + 1] = { kind = "cat", depth = depth, cat = "Items", itemKind = k.id, allItems = (k.id == nil),
-            label = k.name, desc = k.desc }
+    if not (Auto and Auto.KindsOf) then return end
+    for _, k in ipairs(Auto.KindsOf(cat)) do
+        rows[#rows + 1] = { kind = "cat", depth = depth, cat = cat, kindId = k.id, label = k.name, desc = k.desc }
     end
 end
 -- The routes under a tree folder, one row per folder and route (the same rows the full tree had).
@@ -1073,36 +1074,45 @@ local function walkTree(n, depth, rows)
     end
 end
 local function catPath(cat) return "\\Category\\" .. cat end
--- Flatten the category list into rows.  A category row expands (its routes are the tree folders named for it, or for
--- the types that feed it: Core/AutoRoute.lua A.SOURCES); "Auto: closest" is the first row under it and starts the
--- automatic route.  Items keep their own kinds, the first of which is the automatic one.
+-- Flatten the category list into rows.  A category with kinds (Items, Professions, Gold) expands to its kinds, and
+-- each kind starts its own route; Professions and Gold also list their routes under the kinds.  Other categories
+-- expand to "Auto: closest" first, which starts the automatic route, then their routes.
 local function categoryRows()
     local rows = {}
     local Auto = NS.Auto
     if not Auto then return rows end
     local tree
+    local function routesUnder(cat, depth)
+        tree = tree or buildTree()
+        local srcs = (Auto.SOURCES and Auto.SOURCES[cat]) or { [cat] = true }
+        for _, k in ipairs(tree.kids) do
+            if srcs[k.name] then
+                if k.name == cat then
+                    walkTree(k, depth, rows)
+                else
+                    rows[#rows + 1] = { kind = "node", depth = depth, node = k }
+                    if expanded[k.path] then walkTree(k, depth + 1, rows) end
+                end
+            end
+        end
+    end
     for _, cat in ipairs(Auto.Categories()) do
-        if cat == "Items" and Auto.ITEM_KINDS then
-            rows[#rows + 1] = { kind = "cat", depth = 0, cat = cat, togglePath = ITEMS_PATH }
-            if expanded[ITEMS_PATH] then appendItemKinds(rows, 1) end
+        if Auto.KIND_FIELD and Auto.KIND_FIELD[cat] then
+            local togglePath = (cat == "Items") and ITEMS_PATH or catPath(cat)
+            if #Auto.KindsOf(cat) > 0 then
+                rows[#rows + 1] = { kind = "cat", depth = 0, cat = cat, togglePath = togglePath }
+                if expanded[togglePath] then
+                    appendKinds(rows, cat, 1)
+                    if cat ~= "Items" then routesUnder(cat, 1) end
+                end
+            end
         else
             local togglePath = catPath(cat)
             rows[#rows + 1] = { kind = "cat", depth = 0, cat = cat, togglePath = togglePath }
             if expanded[togglePath] then
                 rows[#rows + 1] = { kind = "cat", depth = 1, cat = cat, autoRow = true, label = "Auto: closest",
                     desc = "routes to the closest one you have not done" }
-                tree = tree or buildTree()
-                local srcs = (Auto.SOURCES and Auto.SOURCES[cat]) or { [cat] = true }
-                for _, k in ipairs(tree.kids) do
-                    if srcs[k.name] then
-                        if k.name == cat then
-                            walkTree(k, 1, rows)
-                        else
-                            rows[#rows + 1] = { kind = "node", depth = 1, node = k }
-                            if expanded[k.path] then walkTree(k, 2, rows) end
-                        end
-                    end
-                end
+                routesUnder(cat, 1)
             end
         end
     end
@@ -1164,7 +1174,7 @@ function M.Refresh()
                 if self.togglePath then
                     expanded[self.togglePath] = not expanded[self.togglePath] or nil
                     M.Refresh()
-                elseif self.cat then NS.Auto.Start(self.cat, self.itemKind) f:Hide()
+                elseif self.cat then NS.Auto.Start(self.cat, self.kindId) f:Hide()
                 elseif self.nodePath then
                     expanded[self.nodePath] = not expanded[self.nodePath] or nil
                     M.Refresh()
@@ -1211,16 +1221,15 @@ function M.Refresh()
         b.text:ClearAllPoints()
         b.text:SetPoint("LEFT", indent, 0)
         b.text:SetPoint("RIGHT", b.right, "LEFT", -8, 0)
-        b.cat, b.itemKind, b.togglePath, b.autoRow = nil, nil, nil, nil
+        b.cat, b.kindId, b.togglePath, b.autoRow = nil, nil, nil, nil
         if b.opt then b.opt:Hide() end
         if row.kind == "cat" then
-            b.nodePath, b.gid, b.cat, b.itemKind, b.togglePath = nil, nil, row.cat, row.itemKind, row.togglePath
+            b.nodePath, b.gid, b.cat, b.kindId, b.togglePath = nil, nil, row.cat, row.kindId, row.togglePath
             b.autoRow = row.autoRow and true or nil
             local st = catStyle(row.cat)
             local on = NS.Auto.Active() == row.cat
             if row.label then
-                local curK = NS.Auto.ItemKind and NS.Auto.ItemKind()
-                local kMatch = on and (row.autoRow or (row.allItems and curK == nil) or (row.itemKind ~= nil and curK == row.itemKind))
+                local kMatch = on and (row.autoRow or (row.kindId ~= nil and NS.Auto.KindOf(row.cat) == row.kindId))
                 b.text:SetText(("%s |cff%s%s|r  |cff999999%s|r%s"):format(tex(st.icon, 14), st.color, row.label, row.desc or "",
                     kMatch and "  |cff00ff00(active)|r" or ""))
                 b.right:SetText("")

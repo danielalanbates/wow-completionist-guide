@@ -17,6 +17,9 @@ step luajit tools/validate_toc.lua
 step luajit tools/test_load_all.lua
 step luajit tools/test_offline.lua
 step luajit tools/test_auto_route.lua
+step luajit tools/test_kinds.lua
+step luajit tools/test_starter_race.lua
+step luajit tools/test_point_check.lua
 step luajit tools/test_community.lua
 step luajit tools/test_gear.lua
 step luajit tools/test_doors.lua

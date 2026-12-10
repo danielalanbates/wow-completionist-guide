@@ -900,17 +900,77 @@ end
 -- Whole guides (Gold): the closest one that fits the level and is not done.  One unit per guide (never per step), priced
 -- like the other categories' units; batching does not apply to whole guides.
 local GUIDE_POOL = 40
-local function nextGuide(cat)
+-- Kinds (owner 2026-12-10): Gold, Professions and Items each split into kinds, and each kind starts its own automatic
+-- route.  No route covers a whole category.  The kind is kept per character in NS.db.char.auto.
+local GOLD_ORDER = { "Herbalism", "Mining", "Skinning", "Fishing", "Mob Farming", "Methods", "Daily Gold", "Instances" }
+local GOLD_DESC = {
+    Herbalism = "closest herb circuit you have not done", Mining = "closest mining circuit you have not done",
+    Skinning = "closest skinning circuit you have not done", Fishing = "closest fishing route you have not done",
+    ["Mob Farming"] = "closest mob farm you have not done", Methods = "closest gold method guide you have not done",
+    ["Daily Gold"] = "closest daily gold route you have not done", Instances = "closest instance gold route you have not done",
+}
+-- Gathering is one goldKind for herbs, ore and leather: the guide's name says which profession it is for
+local function goldKindOf(g)
+    local k = g.goldKind
+    if k ~= "Gathering" then return k end
+    local n = " " .. (g.name or ""):lower() .. " "
+    if n:find("herbalism", 1, true) then return "Herbalism" end
+    if n:find("skinning", 1, true) then return "Skinning" end
+    if n:find("mining", 1, true) or n:find("[^%a]ore[^%a]") then return "Mining" end
+    return "Gathering"
+end
+A.GoldKindOf = goldKindOf
+local KIND_FIELD = { Items = "itemKind", Professions = "profKind", Gold = "goldKind" }
+A.KIND_FIELD = KIND_FIELD
+function A.KindOf(cat)
+    local st = NS.db and NS.db.char and NS.db.char.auto
+    local f = KIND_FIELD[cat]
+    return st and f and st[f] or nil
+end
+-- The kinds a category is split into in this flavor, in display order: { id, name, desc }.  Only kinds that have
+-- guides for this faction are listed.
+function A.KindsOf(cat)
+    local out = {}
+    if cat == "Items" then
+        for _, k in ipairs(A.ITEM_KINDS or {}) do
+            if k.id then out[#out + 1] = { id = k.id, name = k.name, desc = k.desc } end
+        end
+        return out
+    end
+    if not KIND_FIELD[cat] then return out end
+    local seen, found = {}, {}
+    for _, g in ipairs(G.Available(cat)) do
+        local k = (cat == "Gold") and goldKindOf(g) or g.prof
+        if k and k ~= "" and not seen[k] then seen[k] = true found[#found + 1] = k end
+    end
+    local rank = {}
+    for i, k in ipairs(GOLD_ORDER) do rank[k] = i end
+    table.sort(found, function(a, b)
+        local ra, rb = rank[a] or 99, rank[b] or 99
+        if ra ~= rb then return ra < rb end
+        return a < b
+    end)
+    for _, k in ipairs(found) do
+        local desc = (cat == "Gold") and (GOLD_DESC[k] or "closest route of this kind you have not done")
+            or ("closest " .. k .. " route that fits your skill, not done")
+        out[#out + 1] = { id = k, name = k, desc = desc }
+    end
+    return out
+end
+-- A kind's own route only: nil kind means no route (there is no master route over a category).
+local function nextGuide(cat, kind)
+    if not kind then return nil end
     local units = {}
-    for _, c in ipairs(guideCands(cat)) do
+    for _, c in ipairs(guideCands(cat, function(e) return goldKindOf(e.g) == kind end)) do
         if #units >= GUIDE_POOL then break end
         units[#units + 1] = guideUnit(cat, c.g)
     end
     local u, s = A.PickClosest(units)
     return u, s
 end
-local function nextProfession()
-    local cands = guideCands("Professions", function(e) return e.reqRank ~= 0 end)
+local function nextProfession(kind)
+    if not kind then return nil end
+    local cands = guideCands("Professions", function(e) return e.reqRank ~= 0 and e.g.prof == kind end)
     -- learned professions first (their next band), apprentice bands of unlearned ones after
     table.sort(cands, function(a, b) return a.score > b.score end)
     local best, bestSecs
@@ -934,7 +994,6 @@ end
 -- where it drops, who sells it, the quest that rewards it.  The step names the item it is going for.
 local CKIND_LABEL = { t = "toy", h = "heirloom", m = "mount", p = "pet", r = "recipe", s = "appearance" }
 A.ITEM_KINDS = {
-    { id = nil, name = "All collectible items", desc = "closest collectible you do not own" },
     { id = "m", name = "Mounts",                desc = "closest mount you do not own" },
     { id = "p", name = "Pets",                  desc = "closest pet you do not own" },
     { id = "t", name = "Toys",                  desc = "closest toy you do not own" },
@@ -1820,8 +1879,8 @@ function A.Advance()
     for _ = 1, 200 do
         local u, s, secs, counts
         if cat == "Dungeons" then u, s = nextDungeon()
-        elseif cat == "Professions" then u, s = nextProfession()
-        elseif cat == "Gold" then u, s = nextGuide(cat)
+        elseif cat == "Professions" then u, s = nextProfession(A.KindOf(cat))
+        elseif cat == "Gold" then u, s = nextGuide(cat, A.KindOf(cat))
         else
             local pool = A.Pool(cat)
             if cat == "Quests" then pool = A.AddLogQuests(pool) end
@@ -1943,11 +2002,22 @@ function A.Start(cat, opts)
     local known = false
     for _, c in ipairs(A.Categories()) do if c == cat then known = true end end
     if not known then NS:Error("No such category here: " .. tostring(cat)) return false end
+    local field = KIND_FIELD[cat]
+    local kind
+    if field then
+        kind = (type(opts) == "table" and opts[field]) or (type(opts) == "string" and opts) or nil
+        local kinds, valid = A.KindsOf(cat), false
+        for _, e in ipairs(kinds) do if e.id == kind then valid = true end end
+        if not valid then
+            local names = {}
+            for _, e in ipairs(kinds) do names[#names + 1] = e.name end
+            NS:Print(cat .. ": pick a kind" .. (#names > 0 and (" (" .. table.concat(names, ", ") .. ")") or "") .. " in the routes list.")
+            return false
+        end
+    end
     local st = A.Store()
     st.cat = cat
-    if cat == "Items" then
-        st.itemKind = (type(opts) == "table" and opts.itemKind) or (type(opts) == "string" and opts or nil)
-    end
+    if field then st[field] = kind end
     -- blocked marks are only for one sitting: a new start looks at everything again
     for k, v in pairs(doneSet(cat)) do if v == "blocked" then doneSet(cat)[k] = nil end end
     exhausted[cat] = nil
@@ -1965,11 +2035,16 @@ function A.Describe(cat)
         if k then for _, e in ipairs(A.ITEM_KINDS) do if e.id == k then kName = e.name break end end end
         if u and u.item then return (kName and (kName .. ": ") or "now: ") .. A.ItemTitle(u.item, u.ckind):gsub("^Collect ", "") end
         if k then for _, e in ipairs(A.ITEM_KINDS) do if e.id == k then return e.desc end end end
-        return "closest collectible you do not own"
+        return "pick a kind below"
     end
     if cat == "Dungeons" then local d = A.Store().dungeon return d and G.registry[d] and ("now: " .. G.DisplayName(G.registry[d])) or "closest level-fitting dungeon" end
-    if cat == "Professions" then return "next band of your professions" end
-    if cat == "Gold" then return "closest gold route you have not done" end
+    if cat == "Professions" or cat == "Gold" then
+        local k = A.KindOf(cat)
+        for _, e in ipairs(A.KindsOf(cat)) do
+            if e.id == k then return e.name .. ": " .. e.desc end
+        end
+        return "pick a kind below"
+    end
     return A.BatchOn() and "batch: nearby together" or "closest undone first"
 end
 function A.Active() local g = NS.Progress and NS.Progress.guide return g and g.auto or nil end

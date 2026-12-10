@@ -385,8 +385,11 @@ end)
 -- 4. point check: a quest accepted or turned in while the quest dialog is open stands the player at the giver or the
 -- ender.  If the guide's point for that step is more than C.POINT_YD yards from there, the point is wrong: it is kept
 -- as a CONFLICT line (exported with the samples) and reported once per session.  Only the dialog counts, so quests
--- started from an item or by an auto-accept (the player is elsewhere) are never flagged.
-C.POINT_YD = 40
+-- started from an item or by an auto-accept (the player is elsewhere) are never flagged.  5 yards (owner 2026-12-10):
+-- a click on a giver or ender further than 5 yards from the listed point is recorded too.  The player stands within
+-- interaction range of the NPC when the dialog opens, so a reading a few yards off is expected and the export shows
+-- the distance for each line.
+C.POINT_YD = 5
 local pointSeen = {}
 local function stepWithPoint(key)
     local cur = NS.Progress and NS.Progress.current

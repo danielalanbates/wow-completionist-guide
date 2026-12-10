@@ -158,14 +158,14 @@ t("per character: first character keeps its progress", A.Store().done.Dungeons["
 -- Items
 NS.db.char = {}
 A.Invalidate()
-t("start Items", A.Start("items"))
+t("start Items (appearances)", A.Start("items", "s"))
 local function curItem() return A.current and A.current.item end
 t("items: closest unowned AllTheThings item first (appearance)", curItem() == 9102, curItem())
 t("items: the step names the item", (G.StepTitle(A.current.steps[1]) or ""):find("^Collect ") ~= nil, A.current and A.current.steps[1].title)
 OWNED_SOURCES = { [555] = true }
 C_TransmogCollection = { PlayerHasTransmogItemModifiedAppearance = function(id) return OWNED_SOURCES[id] or false end }
 P.Refresh()
-t("items: collected appearance -> next item (far chest)", curItem() == 9101, curItem())
+t("items: collected appearance -> no other appearance is left (the chest is not an appearance)", curItem() == nil, curItem())
 local ids = {} for _, u in ipairs(A.ItemUnits()) do ids[#ids + 1] = u.item end
 table.sort(ids)
 t("items: only AllTheThings items, faction-filtered", #ids == 2 and ids[1] == 9101 and ids[2] == 9102, table.concat(ids, ","))
@@ -1521,13 +1521,15 @@ do
         "9803,m,503,0,1429,42.0,62.0,c,101",   -- outdoor mount
     }, "\n")
     A.Invalidate()
-    A.Start("Items")
+    -- owner 2026-12-10: no master route over Items; each kind starts its own
+    t("Items: a start with no kind is refused", A.Start("Items") == false)
+    A.Start("Items", "s")
     local iuAll = A.current
-    t("PickClosestItems: skips instance-map item and picks outdoor item", iuAll and iuAll.item == 9802, iuAll and iuAll.item)
+    t("PickClosestItems: skips instance-map item and picks outdoor appearance", iuAll and iuAll.item == 9802, iuAll and iuAll.item)
     A.Start("Items", "m")
     local iuMount = A.current
     t("Items filter: Start('Items', 'm') picks only Mounts", iuMount and iuMount.item == 9803, iuMount and iuMount.item)
-    A.Start("Items")
+    A.Start("Items", "s")
     NS.ATTItemsData, MAPS[221] = realATT, realMap221
     A.Invalidate()
 

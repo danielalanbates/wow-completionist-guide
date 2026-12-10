@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Contribute point check: a quest accepted or turned in at the giver or ender is recorded as a conflict when the guide's point is more than 5 yards away (was 40).
+- Kinds instead of master routes: Gold, Professions and Items each expand to their kinds, and each kind starts its own automatic route. Gold kinds are Herbalism, Mining, Skinning (Gathering split by profession from the guide's name), Fishing, Mob Farming, Methods, and Daily Gold or Instances where the flavor has them. Professions are the profession guides' skills. The Items master row ('All collectible items') and the Gold and Professions 'Auto: closest' rows are gone; a start with no kind is refused and lists the kinds.
 - Race starts: a race's starting zone at levels 1-10 (Elwynn Forest, Teldrassil, Dun Morogh, Durotar, Mulgore, Tirisfal Glades) is no longer offered to another race. The login fallbacks, the Recommended section and the authored chain skip it; a saved route of that kind is cleared at login and the routes list opens. Batch mode works on the Quests category, not on whole guides.
 - Auto accept batching: when a quest list still has quests after one is accepted or turned in, the open list is read once more (capped per NPC visit). The client may not send the list event again while the window stays open.
 - Gold is a category again on every client: the closest gold route that fits your level and is not done. Its data file is loaded by each TOC.
