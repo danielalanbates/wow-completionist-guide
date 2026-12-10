@@ -133,6 +133,9 @@ end
 -- Whether a step should be shown at all for this character
 -- `atLevel` asks the question for another level (Core/Progress.lua: would this step open at its level gate?)
 function C.StepApplies(step, atLevel)
+    -- "Only goals that give exp": a grey quest's steps are left out of the guide being followed (Core/AutoRoute.lua XPSkipped)
+    local cand = NS.Progress and NS.Progress.xpCandidates
+    if cand and step.qid and cand[step.qid[1]] and NS.Auto and NS.Auto.XPSkipped and NS.Auto.XPSkipped(step.qid[1]) then return false end
     if step.class and not C.ClassMatch(step.class) then return false end
     if step.race and not C.RaceMatch(step.race) then return false end
     if step.faction and not C.FactionMatch(step.faction) then return false end

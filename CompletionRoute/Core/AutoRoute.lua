@@ -478,6 +478,23 @@ local function levelCap()
     local ok, v = pcall(function() return NS.Recommend.LevelCap() end)
     return ok and v or math.huge
 end
+-- "Only goals that give exp" (owner, 2026-12-10) also applies to the step guides: a quest step is left out while the
+-- quest is grey for this character, not in the log and not done (Core/Conditions.lua StepApplies, Core/Progress.lua
+-- P.XPCandidates).  The grey test is the one A.Offer uses for the auto routes.
+function A.QuestGrey(q)
+    if not q then return false end
+    local level = U.PlayerLevel()
+    local quest = 0
+    local data = NS.QuestLevel and NS.QuestLevel[q]
+    if data then quest = data % 1000 end
+    local liveLvl = liveQuestMeta(q)
+    if liveLvl > quest then quest = liveLvl end
+    return quest > 0 and level < levelCap() and level - quest > A.GreenRange(level)
+end
+function A.XPSkipped(q)
+    if not (q and A.XPOnly() and A.QuestGrey(q)) then return false end
+    return not (U.IsOnQuest(q) or U.IsQuestComplete(q))
+end
 function A.Offer(u)
     if not u then return true end
     if A.IsIgnored(u) then return false end
@@ -545,6 +562,7 @@ end
 
 function A.SetXPOnly(on)
     NS.db.profile.xpOnly = on and true or false
+    if NS.Progress and NS.Progress.Refresh then NS.Progress.Refresh() end
     NS:Print("XP quests only: " .. (on and "on." or "off: low level quests are offered too."))
     A.Reconsider()
 end

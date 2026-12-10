@@ -247,6 +247,7 @@ function P.Load(id, opts)
     -- P.baseSteps keeps the guide's own list; progress stays keyed by step key either way.
     if NS.Replan then NS.Replan.Cancel() end
     P.baseSteps = P.steps
+    P.xpCandidates = P.XPCandidates(P.steps)
     -- once per session: quest locks saved under other prerequisite data are worked out again (Core/Skip.lua)
     if NS.Skip and NS.Skip.CheckData then NS.Skip.CheckData() end
     local cut, key
@@ -425,6 +426,19 @@ function P.Undo()
 end
 -- Forward one step by hand (same as the arrow): tick the current step done.
 function P.Forward() if P.current then P.MarkDone(P.current, true) end end
+-- Quests a guide may leave out under "Only goals that give exp" (Core/AutoRoute.lua A.XPSkipped).  A quest that another
+-- step of this guide needs first (a PRE) is kept, or the chain behind it would stop.
+function P.XPCandidates(steps)
+    local need, out = {}, {}
+    for _, s in ipairs(steps or {}) do
+        for _, q in ipairs(s.pre or {}) do need[q] = true end
+    end
+    for _, s in ipairs(steps or {}) do
+        local q = s.qid and s.qid[1]
+        if q and not need[q] then out[q] = true end
+    end
+    return out
+end
 -- Forget one guide's marks, the old index-keyed tables included (a reset must not come back after a downgrade)
 local function clearMarks(id)
     if NS.Account and NS.Account.me then NS.Account.ClearMarks(id, true)
