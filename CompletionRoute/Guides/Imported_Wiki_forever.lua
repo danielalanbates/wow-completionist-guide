@@ -6252,7 +6252,7 @@ T The Weaver|QID|480|M|44.0,40.9|Z|1421; Silverpine Forest|FACTION|Horde|LVL|14|
 A Resting in Pieces|QID|460|U|3317|M|66.8,26.4|Z|1421; Silverpine Forest|FACTION|Horde|LVL|12|N|Starts from the item A Talking Head. (zone only: the wiki's A Talking Head page names where it drops, with no point) (location: community quest database spawn of npc 1940, drops item 3317)|
 T Resting in Pieces|QID|460|M|67.9,24.8|Z|1421; Silverpine Forest|FACTION|Horde|LVL|12|N|To Shallow Grave.|
 A The Hidden Niche|QID|461|PRE|460|M|67.9,24.8|Z|1421; Silverpine Forest|FACTION|Horde|LVL|14|N|From Shallow Grave.|
-T The Hidden Niche|QID|461|M|65.3,24.8|Z|1421; Silverpine Forest|FACTION|Horde|LVL|14|N|To Dusty Shelf.|
+T The Hidden Niche|QID|461|M|65.3,24.8|Z|1421; Silverpine Forest|FACTION|Horde|LVL|14|N|To Dusty Shelf. The shelf is inside the keep's southwest tower, on your left as you come through the doorway. Clear the mobs at the entrance first.|
 A Wand to Bethor|QID|491|PRE|461|M|65.3,24.8|Z|1421; Silverpine Forest|FACTION|Horde|LVL|14|N|From Dusty Shelf.|
 T Wand to Bethor|QID|491|M|84.1,17.4|Z|1458; Undercity|FACTION|Horde|LVL|14|N|To Bethor Iceshard.|
 A Stop the Spread|QID|98299|PRE|98298|M|44.0,40.0|Z|1421; Silverpine Forest|FACTION|Horde|LVL|9|N|From Dalar Dawnweaver.|

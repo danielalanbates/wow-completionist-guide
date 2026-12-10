@@ -1580,7 +1580,7 @@ class Gen:
             if not re.search(r"bonus objective", r["qtype"] or "", re.I):
                 c, suf, src = loc_tag("end", ends, "T")
                 who = next((clean(e.get("label") or e.get("title"), 60) for e in ends if e.get("title")), "")
-                note = f"To {who}." if who else "Turn in."
+                note = NOTE_FIX.get(int(qid), {}).get("T") or (f"To {who}." if who else "Turn in.")
                 if c:
                     lines.append(f"T {name}|QID|{qid}|{mz(c)}{gate}N|{note}{suf}|")
                     st[f"steps_{src}"] += 1
@@ -1829,6 +1829,12 @@ def parse_args(argv):
         raise SystemExit("gen_wiki_guides: --contributions and --no-contributions exclude each other")
     return flavors, flags, opts
 
+
+# Turn-in notes corrected by hand, keyed by quest id (the wiki note alone sent players to the wrong place).
+# 461 The Hidden Niche: the shelf is inside the keep, not on the ground at its coordinates (2026-12-10).
+NOTE_FIX = {
+    461: {"T": "To Dusty Shelf. The shelf is inside the keep's southwest tower, on your left as you come through the doorway. Clear the mobs at the entrance first."},
+}
 
 def main(argv=None):
     args, flags, opts = parse_args(sys.argv[1:] if argv is None else argv)

@@ -5727,7 +5727,7 @@ T Pyrewood Ambush|QID|452|M|44.9,73.7|Z|1421; Silverpine Forest|FACTION|Horde|LV
 A Resting in Pieces|QID|460|U|3317|M|66.8,26.4|Z|1421; Silverpine Forest|FACTION|Horde|LVL|12|N|Starts from the item A Talking Head. (zone only: the wiki's A Talking Head page names where it drops, with no point) (location: community quest database spawn of npc 1940, drops item 3317)|
 T Resting in Pieces|QID|460|M|67.9,24.8|Z|1421; Silverpine Forest|FACTION|Horde|LVL|12|N|To Shallow Grave.|
 A The Hidden Niche|QID|461|PRE|460|M|67.9,24.8|Z|1421; Silverpine Forest|FACTION|Horde|LVL|14|N|From Shallow Grave.|
-T The Hidden Niche|QID|461|M|65.3,24.8|Z|1421; Silverpine Forest|FACTION|Horde|LVL|14|N|To Dusty Shelf.|
+T The Hidden Niche|QID|461|M|65.3,24.8|Z|1421; Silverpine Forest|FACTION|Horde|LVL|14|N|To Dusty Shelf. The shelf is inside the keep's southwest tower, on your left as you come through the doorway. Clear the mobs at the entrance first.|
 A Assault on Fenris Isle|QID|442|PRE|448|M|43.0,41.0|Z|1421; Silverpine Forest|FACTION|Horde|LVL|13|N|From High Executor Hadrec.|
 A Journey to Hillsbrad Foothills|QID|493|M|43.0,41.0|Z|1421; Silverpine Forest|FACTION|Horde|LVL|19|N|From Apothecary Renferrel.|
 C Assault on Fenris Isle|QID|442|QO|1|M|65.7,23.7|Z|1421; Silverpine Forest|FACTION|Horde|LVL|13|N|Thule's Head. No exact spot on the wiki. One way of avoiding the large number of mobs between you and Thule Ravenclaw is by dying just inside the entrance, and resurrecting on top of the roof. (location: community quest database spawn of npc 1947, drops item 3623)|

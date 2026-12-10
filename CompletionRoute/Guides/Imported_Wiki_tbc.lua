@@ -10234,7 +10234,7 @@ T Pyrewood Ambush|QID|452|M|44.9,73.7|Z|1421; Silverpine Forest|FACTION|Horde|LV
 A Resting in Pieces|QID|460|U|3317|M|66.8,26.4|Z|1421; Silverpine Forest|FACTION|Horde|LVL|12|N|Starts from the item A Talking Head. (zone only: the wiki's A Talking Head page names where it drops, with no point) (location: community quest database spawn of npc 1940, drops item 3317)|
 T Resting in Pieces|QID|460|M|67.9,24.8|Z|1421; Silverpine Forest|FACTION|Horde|LVL|12|N|To Shallow Grave.|
 A The Hidden Niche|QID|461|PRE|460|M|67.9,24.8|Z|1421; Silverpine Forest|FACTION|Horde|LVL|14|N|From Shallow Grave.|
-T The Hidden Niche|QID|461|M|65.3,24.8|Z|1421; Silverpine Forest|FACTION|Horde|LVL|14|N|To Dusty Shelf.|
+T The Hidden Niche|QID|461|M|65.3,24.8|Z|1421; Silverpine Forest|FACTION|Horde|LVL|14|N|To Dusty Shelf. The shelf is inside the keep's southwest tower, on your left as you come through the doorway. Clear the mobs at the entrance first.|
 A A Husband's Revenge|QID|530|PRE|441|M|62.0,42.8|Z|1458; Undercity|FACTION|Horde|LVL|12|N|From Raleigh Andrean. No exact spot on the wiki. Raleigh Andrean is a Forsaken located in the Trade Quarter in the Undercity. (location: cmangos/tbc-db spawn of npc 2050)|
 C A Husband's Revenge|QID|530|QO|1|M|44.6,84.7|Z|1421; Silverpine Forest|FACTION|Horde|LVL|12|N|Valdred's Hands No coordinates on the wiki; the quest is in Silverpine Forest. (location: community quest database spawn of npc 2332, drops item 3613)|
 T A Husband's Revenge|QID|530|M|62.0,42.8|Z|1458; Undercity|FACTION|Horde|LVL|12|N|To Raleigh Andrean. No exact spot on the wiki. Raleigh Andrean is a Forsaken located in the Trade Quarter in the Undercity. (location: cmangos/tbc-db spawn of npc 2050)|
