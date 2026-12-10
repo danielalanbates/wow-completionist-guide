@@ -63,6 +63,12 @@ AP.sources[#AP.sources] = nil
 AP.sources[#AP.sources] = nil
 check(#AP.sources == 1 and AP.sources[1].name == "Auctionator", "the test sources are removed again")
 
+check(AP.RegisterDisenchantGuide() == 1 and NS.Guide.registry["disenchant:forever:top"] ~= nil, "the disenchant guide is registered")
+check(NS.Guide.registry["disenchant:forever:top"].goldKind == "Disenchanting", "the disenchant guide is a gold guide of the Disenchanting kind")
+local dis = AP.DisenchantLines(10)
+check(dis:find("Lesser Magic Essence: 50c each", 1, true) ~= nil, "the disenchant line shows a priced material's price")
+check(dis:find("Strange Dust", 1, true) == nil, "a material with no price on the latest scan is not listed")
+check(not dis:find("[|;]"), "the disenchant line has no '|' or ';'")
 NS.player.faction = "Horde"
 check(AP.RealmKey() == "PvE Horde" and AP.Index("PvE Horde") == nil, "a Horde character has no Alliance prices")
 NS.player.faction = "Alliance"

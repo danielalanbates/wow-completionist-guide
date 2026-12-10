@@ -1,4 +1,4 @@
--- Completionist's Guide :: QuestIndex_forever.lua - GENERATED 2026-12-09 by tools/gen_quest_index.lua
+-- Completionist's Guide :: QuestIndex_forever.lua - GENERATED 2026-12-10 by tools/gen_quest_index.lua
 -- The quest ids each quest route turns in, for the quest counts in the routes list (Core/QuestCounts.lua).  Made from
 -- the route files this client loads: Imported_Wiki_forever.lua and what is built on it (Warcraft Wiki,
 -- https://warcraft.wiki.gg, CC BY-SA 4.0, see Guides/WIKI_DATA_LICENSE.md; quest membership: Blizzard client data).
@@ -7,7 +7,7 @@
 -- Generated, gitignored.  Re-run after the route files change.
 local _, NS = ...
 if (NS.dataFlavor or NS.flavor) ~= "forever" then return end
-NS.QuestIndex = { flavor = "forever", v = 2, routes = 202, quests = 3644, noquest = 213,
+NS.QuestIndex = { flavor = "forever", v = 2, routes = 202, quests = 3644, noquest = 193,
 conds = {
 "Alliance\9\9",
 "Horde\9\9",
@@ -419,26 +419,6 @@ r = {
 ["gold:forever:fish:1452:36"]="525",
 ["gold:forever:fish:2482:37"]="445",
 ["gold:forever:fish:2482:38"]="343",
-["gold:forever:methods:Alliance:1-9:earlyhabits"]="1725",
-["gold:forever:methods:Alliance:10-19:rewardchoicesandthevendo"]="2019",
-["gold:forever:methods:Alliance:20-29:clothleatherandsmallprof"]="861",
-["gold:forever:methods:Alliance:30-39:enchantingmaterialsandth"]="1080",
-["gold:forever:methods:Alliance:40-49:resellingandcooldowns"]="986",
-["gold:forever:methods:Alliance:50-59:bankaltandsteadyfarming"]="1062",
-["gold:forever:methods:Alliance:60-60:atthecap"]="1062",
-["gold:forever:methods:Alliance:1-60:auctionhousebasics"]="722",
-["gold:forever:methods:Alliance:1-60:flippingandpatience"]="677",
-["gold:forever:methods:Alliance:1-60:setupabankalt"]="761",
-["gold:forever:methods:Horde:1-9:earlyhabits"]="1740",
-["gold:forever:methods:Horde:10-19:rewardchoicesandthevendo"]="1990",
-["gold:forever:methods:Horde:20-29:clothleatherandsmallprof"]="817",
-["gold:forever:methods:Horde:30-39:enchantingmaterialsandth"]="1005",
-["gold:forever:methods:Horde:40-49:resellingandcooldowns"]="911",
-["gold:forever:methods:Horde:50-59:bankaltandsteadyfarming"]="987",
-["gold:forever:methods:Horde:60-60:atthecap"]="987",
-["gold:forever:methods:Horde:1-60:auctionhousebasics"]="678",
-["gold:forever:methods:Horde:1-60:flippingandpatience"]="633",
-["gold:forever:methods:Horde:1-60:setupabankalt"]="686",
 ["dungeon:forever:ragefire-chasm:Horde"]="5866||2:5726,5727,5723,5722,5725,5728,5761,5724,5729",
 ["dungeon:forever:hall-of-thanes:Alliance"]="3715|96395|1:96408,96392,96390,96391,96394,96403,96393",
 ["dungeon:forever:hall-of-thanes:Horde"]="851|96395",

@@ -1,4 +1,4 @@
--- Completionist's Guide :: QuestIndex_mop.lua - GENERATED 2026-12-09 by tools/gen_quest_index.lua
+-- Completionist's Guide :: QuestIndex_mop.lua - GENERATED 2026-12-10 by tools/gen_quest_index.lua
 -- The quest ids each quest route turns in, for the quest counts in the routes list (Core/QuestCounts.lua).  Made from
 -- the route files this client loads: Imported_Wiki_mop.lua and what is built on it (Warcraft Wiki,
 -- https://warcraft.wiki.gg, CC BY-SA 4.0, see Guides/WIKI_DATA_LICENSE.md; quest membership: Blizzard client data).
@@ -7,7 +7,7 @@
 -- Generated, gitignored.  Re-run after the route files change.
 local _, NS = ...
 if (NS.dataFlavor or NS.flavor) ~= "mop" then return end
-NS.QuestIndex = { flavor = "mop", v = 2, routes = 474, quests = 10561, noquest = 449,
+NS.QuestIndex = { flavor = "mop", v = 2, routes = 474, quests = 10561, noquest = 423,
 conds = {
 "\9Hunter\9",
 "\9Mage\9",
@@ -793,32 +793,6 @@ r = {
 ["gold:mop:fish:241:69"]="471",
 ["gold:mop:fish:241:70"]="362",
 ["gold:mop:fish:244:71"]="435",
-["gold:mop:methods:Alliance:1-9:earlyhabits"]="1691",
-["gold:mop:methods:Alliance:10-19:rewardchoicesandthevendo"]="2099",
-["gold:mop:methods:Alliance:20-29:clothleatherandsmallprof"]="975",
-["gold:mop:methods:Alliance:30-39:enchantingmaterialsandth"]="1287",
-["gold:mop:methods:Alliance:40-49:resellingandcooldowns"]="1193",
-["gold:mop:methods:Alliance:50-59:bankaltandsteadyfarming"]="1269",
-["gold:mop:methods:Alliance:60-69:lategamemoney"]="1233",
-["gold:mop:methods:Alliance:70-79:lategamemoney"]="1233",
-["gold:mop:methods:Alliance:80-89:lategamemoney"]="1233",
-["gold:mop:methods:Alliance:90-90:lategamemoney"]="1233",
-["gold:mop:methods:Alliance:1-90:auctionhousebasics"]="836",
-["gold:mop:methods:Alliance:1-90:flippingandpatience"]="791",
-["gold:mop:methods:Alliance:1-90:setupabankalt"]="968",
-["gold:mop:methods:Horde:1-9:earlyhabits"]="1715",
-["gold:mop:methods:Horde:10-19:rewardchoicesandthevendo"]="2274",
-["gold:mop:methods:Horde:20-29:clothleatherandsmallprof"]="1126",
-["gold:mop:methods:Horde:30-39:enchantingmaterialsandth"]="1457",
-["gold:mop:methods:Horde:40-49:resellingandcooldowns"]="1363",
-["gold:mop:methods:Horde:50-59:bankaltandsteadyfarming"]="1439",
-["gold:mop:methods:Horde:60-69:lategamemoney"]="1403",
-["gold:mop:methods:Horde:70-79:lategamemoney"]="1403",
-["gold:mop:methods:Horde:80-89:lategamemoney"]="1403",
-["gold:mop:methods:Horde:90-90:lategamemoney"]="1403",
-["gold:mop:methods:Horde:1-90:auctionhousebasics"]="987",
-["gold:mop:methods:Horde:1-90:flippingandpatience"]="942",
-["gold:mop:methods:Horde:1-90:setupabankalt"]="1138",
 ["gold:mop:inst:13"]="2113",
 ["ach:mop:dungeons_raids"]="83701",
 ["ach:mop:dungeons_raids_cataclysm_dungeon"]="25598",

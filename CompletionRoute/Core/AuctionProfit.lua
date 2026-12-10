@@ -192,4 +192,51 @@ function AP.RegisterGuides()
     return made
 end
 
-if NS.On then NS:On("PLAYER_READY", function() if NS.After then NS:After(3, AP.RegisterGuides) end end) end
+-- Disenchanting (owner, 2026-12-10): the materials a disenchant can return, ranked by their price on the latest scan.
+-- The disenchant yields are not in the client data, so no yield is claimed: only the prices.  Item ids are the
+-- Classic-era materials (names from the client's item table).
+AP.DISENCHANT_MATERIALS = {
+    { 10940, "Strange Dust" }, { 11083, "Soul Dust" }, { 11137, "Vision Dust" }, { 11176, "Dream Dust" },
+    { 16204, "Illusion Dust" }, { 17019, "Arcane Dust" }, { 20028, "Glittering Dust" },
+    { 10938, "Lesser Magic Essence" }, { 10939, "Greater Magic Essence" }, { 11134, "Lesser Mystic Essence" },
+    { 11135, "Greater Mystic Essence" }, { 10998, "Lesser Astral Essence" }, { 11082, "Greater Astral Essence" },
+    { 11174, "Lesser Nether Essence" }, { 11175, "Greater Nether Essence" }, { 16202, "Lesser Eternal Essence" },
+    { 16203, "Greater Eternal Essence" },
+    { 10978, "Small Glimmering Shard" }, { 11084, "Large Glimmering Shard" }, { 11138, "Small Glowing Shard" },
+    { 11139, "Large Glowing Shard" }, { 11177, "Small Radiant Shard" }, { 11178, "Large Radiant Shard" },
+    { 14343, "Small Brilliant Shard" }, { 14344, "Large Brilliant Shard" },
+    { 20725, "Nexus Crystal" }, { 22202, "Small Obsidian Shard" }, { 22203, "Large Obsidian Shard" },
+}
+
+-- The disenchant materials with a price on the latest scan, dearest first: "1. Name: price each / ..."
+function AP.DisenchantLines(n)
+    local rows = {}
+    for _, m in ipairs(AP.DISENCHANT_MATERIALS) do
+        local price = AP.Quote(m[1])
+        if price then rows[#rows + 1] = { name = m[2], price = price } end
+    end
+    if #rows == 0 then return "no disenchant material has a price on the latest scan." end
+    table.sort(rows, function(a, b) if a.price ~= b.price then return a.price > b.price end return a.name < b.name end)
+    local parts = {}
+    for i = 1, math.min(n or AP.TOP_N, #rows) do
+        parts[#parts + 1] = ("%d. %s: %s each"):format(i, rows[i].name, AP.Money(rows[i].price))
+    end
+    return table.concat(parts, " / ")
+end
+
+-- The one disenchant guide: a single note step, a gold guide of the Disenchanting kind
+function AP.RegisterDisenchantGuide()
+    if not (NS.Guide and NS.Guide.Register) then return 0 end
+    local day, source = AP.ScanDate(), AP.SourceLabel()
+    NS.Guide.Register({ id = "disenchant:forever:top", name = "Disenchanting: top materials by AH price", type = "Gold",
+        goldKind = "Disenchanting", minlevel = 1, maxlevel = 60, forever = true,
+        text = ("N Top %d disenchant materials by AH price%s%s|N|%s"):format(AP.TOP_N,
+            source and (" (" .. source .. ")") or "", day and (", scan " .. day) or "", AP.DisenchantLines(AP.TOP_N)) })
+    return 1
+end
+
+if NS.On then
+    NS:On("PLAYER_READY", function()
+        if NS.After then NS:After(3, function() AP.RegisterGuides() AP.RegisterDisenchantGuide() end) end
+    end)
+end

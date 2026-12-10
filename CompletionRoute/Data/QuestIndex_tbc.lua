@@ -1,4 +1,4 @@
--- Completionist's Guide :: QuestIndex_tbc.lua - GENERATED 2026-12-09 by tools/gen_quest_index.lua
+-- Completionist's Guide :: QuestIndex_tbc.lua - GENERATED 2026-12-10 by tools/gen_quest_index.lua
 -- The quest ids each quest route turns in, for the quest counts in the routes list (Core/QuestCounts.lua).  Made from
 -- the route files this client loads: Imported_Wiki_tbc.lua and what is built on it (Warcraft Wiki,
 -- https://warcraft.wiki.gg, CC BY-SA 4.0, see Guides/WIKI_DATA_LICENSE.md; quest membership: Blizzard client data).
@@ -7,7 +7,7 @@
 -- Generated, gitignored.  Re-run after the route files change.
 local _, NS = ...
 if (NS.dataFlavor or NS.flavor) ~= "tbc" then return end
-NS.QuestIndex = { flavor = "tbc", v = 2, routes = 270, quests = 5024, noquest = 245,
+NS.QuestIndex = { flavor = "tbc", v = 2, routes = 270, quests = 5024, noquest = 223,
 conds = {
 "Alliance\9\9",
 "Horde\9\9",
@@ -508,28 +508,6 @@ r = {
 ["gold:tbc:fish:1952:48"]="495",
 ["gold:tbc:fish:1952:49"]="507",
 ["gold:tbc:fish:1946:50"]="504",
-["gold:tbc:methods:Alliance:1-9:earlyhabits"]="1725",
-["gold:tbc:methods:Alliance:10-19:rewardchoicesandthevendo"]="2019",
-["gold:tbc:methods:Alliance:20-29:clothleatherandsmallprof"]="861",
-["gold:tbc:methods:Alliance:30-39:enchantingmaterialsandth"]="1115",
-["gold:tbc:methods:Alliance:40-49:resellingandcooldowns"]="1021",
-["gold:tbc:methods:Alliance:50-59:bankaltandsteadyfarming"]="1097",
-["gold:tbc:methods:Alliance:60-69:lategamemoney"]="1061",
-["gold:tbc:methods:Alliance:70-70:lategamemoney"]="1061",
-["gold:tbc:methods:Alliance:1-70:auctionhousebasics"]="722",
-["gold:tbc:methods:Alliance:1-70:flippingandpatience"]="677",
-["gold:tbc:methods:Alliance:1-70:setupabankalt"]="796",
-["gold:tbc:methods:Horde:1-9:earlyhabits"]="1735",
-["gold:tbc:methods:Horde:10-19:rewardchoicesandthevendo"]="2075",
-["gold:tbc:methods:Horde:20-29:clothleatherandsmallprof"]="907",
-["gold:tbc:methods:Horde:30-39:enchantingmaterialsandth"]="1131",
-["gold:tbc:methods:Horde:40-49:resellingandcooldowns"]="1037",
-["gold:tbc:methods:Horde:50-59:bankaltandsteadyfarming"]="1113",
-["gold:tbc:methods:Horde:60-69:lategamemoney"]="1077",
-["gold:tbc:methods:Horde:70-70:lategamemoney"]="1077",
-["gold:tbc:methods:Horde:1-70:auctionhousebasics"]="768",
-["gold:tbc:methods:Horde:1-70:flippingandpatience"]="723",
-["gold:tbc:methods:Horde:1-70:setupabankalt"]="812",
 ["dungeon:tbc:ragefire-chasm:Horde"]="5411||2:5726,5727,5723,5722,5725,5761,5724,5728,5729",
 ["dungeon:tbc:deadmines:Alliance"]="9466||1:2041,65,132,135,141,142,155,214,168,167,2040,166|10:1649,1650,1651,1653,1654,1806",
 ["dungeon:tbc:wailing-caverns:Alliance"]="3686|865,1486,959,1491,1487,6981|1:3370",

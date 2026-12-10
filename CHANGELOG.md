@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Gold Methods guides removed (they were built on the wiki's guide outline). Gold > Disenchanting is a single note step that ranks the disenchant materials by their price on the latest scan. Yields are not claimed.
 - Hunter pet guides: for each pet family (Bear, Boar, Cat, Crab, Crocolisk, Hyena, Spider, Wolf, Tallstrider, Bat) three automatic routes, PvP, Solo and Party, in the Pets category. Each route is one note step with the pick and its source. A family and mode with no sourced pick says so.
 - Profession guides by auction profit, starting with Enchanting: one single-step guide per skill band (1-75, 75-150, 150-225, 225-300) lists the most profitable Classic-era recipes, priced from Auctionator's latest scan (product minus reagents, lowest buyout seen on the latest scan day). Only crafts that make a profit are named. Enchants applied to gear have no auction price and are not listed.
 - Flight paths are guidance only: no flight is picked or taken for you (the gossip pick and the take-off are switched off, and the Auto flight path checkbox and option are removed). The flight master's arrow holds still on a flight leg, and the flight map shows a circle on the destination.

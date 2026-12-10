@@ -1,4 +1,4 @@
--- Completionist's Guide :: QuestIndex_retail.lua - GENERATED 2026-12-09 by tools/gen_quest_index.lua
+-- Completionist's Guide :: QuestIndex_retail.lua - GENERATED 2026-12-10 by tools/gen_quest_index.lua
 -- The quest ids each quest route turns in, for the quest counts in the routes list (Core/QuestCounts.lua).  Made from
 -- the route files this client loads: Imported_Wiki_retail.lua and what is built on it (Warcraft Wiki,
 -- https://warcraft.wiki.gg, CC BY-SA 4.0, see Guides/WIKI_DATA_LICENSE.md; quest membership: Blizzard client data).
@@ -7,7 +7,7 @@
 -- Generated, gitignored.  Re-run after the route files change.
 local _, NS = ...
 if (NS.dataFlavor or NS.flavor) ~= "retail" then return end
-NS.QuestIndex = { flavor = "retail", v = 2, routes = 2762, quests = 28394, noquest = 644,
+NS.QuestIndex = { flavor = "retail", v = 2, routes = 2762, quests = 28394, noquest = 618,
 conds = {
 "\9Death knight\9",
 "\9Demon hunter\9",
@@ -1357,32 +1357,6 @@ r = {
 ["gold:retail:fish:241:69"]="410",
 ["gold:retail:fish:241:70"]="362",
 ["gold:retail:fish:244:71"]="374",
-["gold:retail:methods:Alliance:1-9:earlyhabits"]="1677",
-["gold:retail:methods:Alliance:10-19:rewardchoicesandthevendo"]="2081",
-["gold:retail:methods:Alliance:20-29:clothleatherandsmallprof"]="971",
-["gold:retail:methods:Alliance:30-39:enchantingmaterialsandth"]="1283",
-["gold:retail:methods:Alliance:40-49:resellingandcooldowns"]="1189",
-["gold:retail:methods:Alliance:50-59:bankaltandsteadyfarming"]="1265",
-["gold:retail:methods:Alliance:60-69:lategamemoney"]="1229",
-["gold:retail:methods:Alliance:70-79:lategamemoney"]="1229",
-["gold:retail:methods:Alliance:80-89:lategamemoney"]="1229",
-["gold:retail:methods:Alliance:90-90:lategamemoney"]="1229",
-["gold:retail:methods:Alliance:1-90:auctionhousebasics"]="859",
-["gold:retail:methods:Alliance:1-90:flippingandpatience"]="787",
-["gold:retail:methods:Alliance:1-90:setupabankalt"]="964",
-["gold:retail:methods:Horde:1-9:earlyhabits"]="1703",
-["gold:retail:methods:Horde:10-19:rewardchoicesandthevendo"]="2219",
-["gold:retail:methods:Horde:20-29:clothleatherandsmallprof"]="1083",
-["gold:retail:methods:Horde:30-39:enchantingmaterialsandth"]="1442",
-["gold:retail:methods:Horde:40-49:resellingandcooldowns"]="1348",
-["gold:retail:methods:Horde:50-59:bankaltandsteadyfarming"]="1424",
-["gold:retail:methods:Horde:60-69:lategamemoney"]="1388",
-["gold:retail:methods:Horde:70-79:lategamemoney"]="1388",
-["gold:retail:methods:Horde:80-89:lategamemoney"]="1388",
-["gold:retail:methods:Horde:90-90:lategamemoney"]="1388",
-["gold:retail:methods:Horde:1-90:auctionhousebasics"]="971",
-["gold:retail:methods:Horde:1-90:flippingandpatience"]="899",
-["gold:retail:methods:Horde:1-90:setupabankalt"]="1123",
 ["gold:retail:inst:9"]="797",
 ["gold:retail:inst:13"]="2113",
 ["gold:retail:inst:14"]="1716",

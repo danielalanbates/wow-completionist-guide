@@ -1151,129 +1151,7 @@ def step_vendor(altstr, note):
     return f"R Sell your junk|ALT|{altstr}|N|{note}|"
 
 
-def methods(world, fl, faction, ah, bank, vendor, stats):
-    out = []
-    neutrals = ah.get("Neutral", [])
-    fah = ah.get(faction, [])
-    ahs = fah + [p for p in neutrals]
-    ah_alt = alt_str(ahs) if ahs else ""
-    bank_alt = alt_str(bank.get(faction, [])) if bank.get(faction) else ""
-    v_alt = alt_str(vendor) if vendor else ""
-
-    def add(lo, hi, title, steps, band_label=None):
-        name = f"Gold Methods {lo}-{hi}: {title} ({faction})"
-        gid = f"gold:{fl}:methods:{faction}:{lo}-{hi}:{re.sub(r'[^a-z]', '', title.lower())[:24]}"
-        out.append(Guide(gid, name, "Methods", None, faction, lo, hi, None, [s for s in steps if s], False, None, "original text; wiki:Guide to making money"))
-        stats["methods_guides"] += 1
-
-    def n(title, note):
-        return f"N {title}|N|{note}|"
-
-    bands = method_bands(world.cap)
-    AH = step_ah(ah_alt, fl) if ah_alt else None
-    VENDOR = step_vendor(v_alt, "Grey items have no other use; dump them on any vendor before your bags overflow.") if v_alt else None
-    BANK = step_bank(bank_alt, "Stow profession materials you are saving and anything you want to sell later. Keep your bags empty for loot.") if bank_alt else None
-
-    for lo, hi in bands:
-        if hi <= 9:
-            add(lo, hi, "Early habits", [
-                n("Loot everything", "Open every corpse and chest on your path. Early on, grey junk and small coin drops are your whole income."),
-                n("Do not buy upgrades yet", "Almost everything you could buy now gets replaced within a level or two. Save your coin for training."),
-                VENDOR,
-                n("Sell, do not destroy", "Before you throw anything away, right-click it on a vendor. Even cheap items pay for your next training."),
-                n("Plan a gathering pair", "When a trainer offers them, take two gathering professions (see the Gathering guides). They pay as you go and cost little to start."),
-            ])
-        elif hi <= 19:
-            add(lo, hi, "Reward choices and the vendor", [
-                n("Pick quest rewards by value", "If no reward is an upgrade, take the one with the highest vendor price in its tooltip. Plate and big weapons often sell for the most."),
-                VENDOR,
-                n("Keep cloth and leather", "Do not vendor linen, wool or light leather: crafters buy them at the Auction House when they level their skills."),
-                AH,
-                n("Post in small stacks", "Materials move faster in modest stacks. Set a buyout on every auction; listings without one get ignored."),
-                n("Stay in your gathering lane", "Take the lowest-level Gathering guide you qualify for and let your skill climb as you level."),
-            ])
-        elif hi <= 29:
-            add(lo, hi, "Cloth, leather, and small profits", [
-                n("Watch what the market buys", "Before you vendor anything green or a reagent, search it at the Auction House. Prices differ per realm, so look, do not assume."),
-                AH,
-                n("Skinning on the side", "If you skin, skin every beast you kill. It costs no extra travel, and leather is steady demand at this level."),
-                n("Sort your bags by destination", "Keep three piles in your head: vendor, Auction House, keep for crafting. Decide once per loot pass and stop re-reading tooltips."),
-                n("Save for riding", "A mount is your largest early cost. Skip optional gear so the money is there when you reach the level."),
-            ])
-        elif hi <= 39:
-            add(lo, hi, "Enchanting materials and the Auction House", [
-                n("Uncommon gear: sell or shard", "Green weapons and armor either go on the Auction House or, if you have Enchanting, get disenchanted. Compare the listings first."),
-                AH,
-                n("Learn undercutting", "A price just under the lowest listing sells faster than a price you hoped for, but do not undercut so far you lose money."),
-                n("Use your cooldowns", "Profession cooldowns (a daily or weekly craft) cost little to run and are easy income if the product sells on your realm. Check what yours makes."),
-                n("Travel light", "Bank what you are not selling this trip. A full bag ends a farming run early."),
-                BANK,
-            ])
-        elif hi <= 49:
-            add(lo, hi, "Reselling and cooldowns", [
-                n("Convert materials when it pays", "Sometimes bars sell better than ore, or dust better than the item. Compare both prices at the Auction House before you convert or sell."),
-                AH,
-                n("Buy low, resell in patience", "If you spot an item listed far under its usual price, it may be worth buying and reposting. Only do this with items you already understand."),
-                n("Cooldown crafts", "If you have a cooldown craft, run it every time it is ready and sell or use the result; it adds up over many days."),
-                BANK,
-            ])
-        elif hi <= 59 or (fl in ("era", "forever") and hi == 60 and lo == 60):
-            add(lo, hi, "Bank alt and steady farming" if not (fl in ("era", "forever") and lo == 60) else "At the cap", [
-                n("Set up a bank alt", "Roll a character in a city and mail it what you sell. It keeps your main's bags clear and lets you run the Auction House from one place."),
-                BANK,
-                n("Sell in bulk runs", "Farm until your bags are full, then one trip to the Auction House. Short trips with half bags waste travel."),
-                AH,
-                n("Stop vendoring reagents", "At this level many drops are reagents that crafters pay well for. Search before you click sell."),
-                n("Look at your gathering guides", "A high-level Gathering circuit for your skill is usually the steadiest income once you can hold the zone."),
-            ])
-        else:
-            add(lo, hi, "Late game money", [
-                n("Use your whole bank", "Materials you hoard do not pay. Sell what you are not crafting with this week."),
-                BANK,
-                n("Check prices on a schedule", "Prices drop and rise with patches and holidays. Check the same items at the same time of day so you can tell a real dip."),
-                AH,
-                n("Daily and weekly habits", "If this client has daily quests, the Daily Gold guides are a steady baseline that needs no market knowledge."),
-                n("Mind what you buy", "Epic gear and consumables cost a lot. Buy only what changes what you can do, then get back to farming."),
-            ])
-    # any-level guides
-    if ah_alt:
-        add(1, world.cap, "Auction House Basics", [
-            step_ah(ah_alt, fl, "Find an auctioneer", ah_listing_note(fl, short=True)),
-            n("Search before you post", "Look up what you are selling and note the lowest buyouts. Price just under the cheapest listing, or match it if it is already fair."),
-            n("Always set a buyout", "Many buyers only look at buyout prices. An auction without one is easy to skip."),
-            n("Mind the deposit", "A listing costs a small deposit, lost if the auction fails. Do not spam items that will not sell."),
-            n("Never gamble your rent", "Do not spend your training or repair money on speculation. Keep a reserve."),
-        ])
-        add(1, world.cap, "Flipping and patience", [
-            step_ah(ah_alt, fl, "Check the market"),
-            n("Learn a small niche", "Pick one kind of item (a herb, a cloth type, a recipe) and watch it for a few days before you buy anything to resell."),
-            n("Buy under the usual price", "Only buy when you are confident it will resell higher after the fee. Your realm's normal price is the only one that matters."),
-            n("Cut your losses", "If something does not sell after a few tries, vendor or use it. Do not relist forever."),
-        ])
-    if bank_alt:
-        add(1, world.cap, "Set up a bank alt", [
-            n("Create the alt", "Make a low-level character in a capital city. It only needs to stand next to a mailbox and the Auction House."),
-            step_bank(bank_alt, "Stash the items the alt will sell. Mail moves goods between your characters for a small postage fee."),
-            AH,
-            n("Keep the main's bags clear", "Mail your main's sellable loot to the alt after each session, and list everything from one character."),
-        ])
-    return out
-
-
-# ---------------------------------------------------------------------------------------------------------------
-# Instance runs at or near the cap, retail and mists only (the wiki states the general fact; see docs/GOLD_ROUTES.md)
-# ---------------------------------------------------------------------------------------------------------------
-INSTANCE_SECTIONS = {"WORLD OF WARCRAFT": 1, "CLASSIC": 1, "THE BURNING CRUSADE": 2, "BURNING CRUSADE": 2, "WRATH OF THE LICH KING": 3, "CATACLYSM": 4,
-                     "MISTS OF PANDARIA": 5, "WARLORDS OF DRAENOR": 6, "LEGION": 7, "BATTLE FOR AZEROTH": 8, "SHADOWLANDS": 9,
-                     "DRAGONFLIGHT": 10, "WAR WITHIN": 11, "THE WAR WITHIN": 11, "MIDNIGHT": 12,
-                     # Template:Level merges the oldest expansions into these two, and its levels are retail-scaled, so nothing in it splits them further
-                     "PRE-CATACLYSM": 13, "CATACLYSM & PANDARIA": 14}
-INSTANCE_LABEL = {1: "Classic", 2: "Burning Crusade", 3: "Wrath of the Lich King", 4: "Cataclysm", 5: "Mists of Pandaria", 6: "Warlords of Draenor",
-                  7: "Legion", 8: "Battle for Azeroth", 9: "Shadowlands", 13: "Pre-Cataclysm", 14: "Cataclysm and Pandaria"}
-# which expansions' instances count as "old content" on a client whose cap is well above them.  13 is not old on tbc: it holds that client's own dungeons too.
-OLD_SECTIONS = {"tbc": (1,), "mop": (1, 2, 3, 13), "retail": (1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14)}
-RE_INST_CO = re.compile(r"\{\{\s*co(?:ords)?\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|\s*([^}|]+?)\s*(?:\|[^}]*)?\}\}", re.I)
-
+# Methods guides were removed (owner, 2026-12-10): they were built on the wiki's guide outline.
 
 def instance_table():
     """{instance key: expansion} from Template:Level's DUNGEONS block (section headers name the expansion)"""
@@ -1431,10 +1309,6 @@ def main(argv=None):
         ahs = auction_houses(world, fl, ah_locs, stats)
         bks = banks(world, fl, stats)
         log(f"  AH alts: { {k: [p[3] for p in v] for k, v in ahs.items()} } banks: { {k: len(v) for k, v in bks.items()} }")
-        for fac in FACTIONS:
-            vendor = vendor_points(world, fl, fac, stats)
-            stats[f"vendor_alts_{fac}"] = len(vendor)
-            guides += methods(world, fl, fac, ahs, bks, vendor, stats)
         guides += instance_guides(world, fl, inst_tab, stats)
         seen = set()
         uniq = []

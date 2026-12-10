@@ -920,13 +920,14 @@ end
 local GUIDE_POOL = 40
 -- Kinds (owner 2026-12-10): Gold, Professions and Items each split into kinds, and each kind starts its own automatic
 -- route.  No route covers a whole category.  The kind is kept per character in NS.db.char.auto.
-local GOLD_ORDER = { "Herbalism", "Mining", "Skinning", "Fishing", "Mob Farming", "Methods", "Enchanting", "Daily Gold", "Instances" }
+local GOLD_ORDER = { "Herbalism", "Mining", "Skinning", "Fishing", "Mob Farming", "Enchanting", "Disenchanting", "Daily Gold", "Instances" }
 local GOLD_DESC = {
     Herbalism = "closest herb circuit you have not done", Mining = "closest mining circuit you have not done",
     Skinning = "closest skinning circuit you have not done", Fishing = "closest fishing route you have not done",
-    ["Mob Farming"] = "closest mob farm you have not done", Methods = "closest gold method guide you have not done",
+    ["Mob Farming"] = "closest mob farm you have not done",
     ["Daily Gold"] = "closest daily gold route you have not done", Instances = "closest instance gold route you have not done",
     Enchanting = "enchanting bands ranked by auction profit on the latest scan (pick your skill band)",
+    Disenchanting = "disenchant materials ranked by their auction price on the latest scan",
 }
 -- Gathering is one goldKind for herbs, ore and leather: the guide's name says which profession it is for
 local function goldKindOf(g)

@@ -1,4 +1,4 @@
--- Completionist's Guide :: QuestIndex_era.lua - GENERATED 2026-12-09 by tools/gen_quest_index.lua
+-- Completionist's Guide :: QuestIndex_era.lua - GENERATED 2026-12-10 by tools/gen_quest_index.lua
 -- The quest ids each quest route turns in, for the quest counts in the routes list (Core/QuestCounts.lua).  Made from
 -- the route files this client loads: Imported_Wiki_era.lua and what is built on it (Warcraft Wiki,
 -- https://warcraft.wiki.gg, CC BY-SA 4.0, see Guides/WIKI_DATA_LICENSE.md; quest membership: Blizzard client data).
@@ -7,7 +7,7 @@
 -- Generated, gitignored.  Re-run after the route files change.
 local _, NS = ...
 if (NS.dataFlavor or NS.flavor) ~= "era" then return end
-NS.QuestIndex = { flavor = "era", v = 2, routes = 185, quests = 3302, noquest = 198,
+NS.QuestIndex = { flavor = "era", v = 2, routes = 185, quests = 3302, noquest = 178,
 conds = {
 "Alliance\9\9",
 "Horde\9\9",
@@ -393,26 +393,6 @@ r = {
 ["gold:era:fish:1441:34"]="474",
 ["gold:era:fish:1449:35"]="485",
 ["gold:era:fish:1452:36"]="525",
-["gold:era:methods:Alliance:1-9:earlyhabits"]="1725",
-["gold:era:methods:Alliance:10-19:rewardchoicesandthevendo"]="2019",
-["gold:era:methods:Alliance:20-29:clothleatherandsmallprof"]="861",
-["gold:era:methods:Alliance:30-39:enchantingmaterialsandth"]="1115",
-["gold:era:methods:Alliance:40-49:resellingandcooldowns"]="1021",
-["gold:era:methods:Alliance:50-59:bankaltandsteadyfarming"]="1097",
-["gold:era:methods:Alliance:60-60:atthecap"]="1097",
-["gold:era:methods:Alliance:1-60:auctionhousebasics"]="722",
-["gold:era:methods:Alliance:1-60:flippingandpatience"]="677",
-["gold:era:methods:Alliance:1-60:setupabankalt"]="796",
-["gold:era:methods:Horde:1-9:earlyhabits"]="1644",
-["gold:era:methods:Horde:10-19:rewardchoicesandthevendo"]="1894",
-["gold:era:methods:Horde:20-29:clothleatherandsmallprof"]="817",
-["gold:era:methods:Horde:30-39:enchantingmaterialsandth"]="1005",
-["gold:era:methods:Horde:40-49:resellingandcooldowns"]="911",
-["gold:era:methods:Horde:50-59:bankaltandsteadyfarming"]="987",
-["gold:era:methods:Horde:60-60:atthecap"]="987",
-["gold:era:methods:Horde:1-60:auctionhousebasics"]="678",
-["gold:era:methods:Horde:1-60:flippingandpatience"]="633",
-["gold:era:methods:Horde:1-60:setupabankalt"]="686",
 ["dungeon:era:ragefire-chasm:Horde"]="5866||2:5726,5727,5723,5722,5725,5728,5761,5724,5729",
 ["dungeon:era:deadmines:Alliance"]="6956||1:2041,65,132,135,141,142,155,214,168,167,2040,166",
 ["dungeon:era:wailing-caverns:Alliance"]="4431|865,1486,959,1491,1487,6981|1:3370",
