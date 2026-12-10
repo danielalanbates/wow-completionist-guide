@@ -1,0 +1,162 @@
+-- CompletionRoute :: Core/AuctionProfit.lua
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
+--
+-- Profession guides by auction profit (owner, 2026-12-10).  Prices come from Auctionator's price database
+-- (AUCTIONATOR_PRICE_DATABASE, the faction's PvE realm), and only the latest scan day is used: a price on an older day
+-- is not a price now.  Each skill band gets one guide with a single step that lists the top 10 recipes by profit.
+-- Profit per craft = product price - reagent prices.  Money is copper in Auctionator's database.
+local ADDON, NS = ...
+local AP = {}
+NS.AuctionProfit = AP
+
+-- The skill bands a profession's guides are split into (Enchanting: the Classic bands of 75 skill points)
+AP.BANDS = { { 1, 75 }, { 75, 150 }, { 150, 225 }, { 225, 300 } }
+AP.TOP_N = 10
+
+-- Auctionator's realm key for the character's faction on a PvE realm: "PvE Alliance" or "PvE Horde"
+function AP.RealmKey()
+    local f = NS.player and NS.player.faction
+    if f ~= "Alliance" and f ~= "Horde" then return nil end
+    return "PvE " .. f
+end
+
+-- An index of one realm's price records by item id, and the latest scan day (days are string keys in the database)
+local cache = {}
+function AP.Index(realm)
+    local db = _G.AUCTIONATOR_PRICE_DATABASE
+    local t = db and realm and db[realm]
+    if type(t) ~= "table" then return nil end
+    local c = cache[realm]
+    if c and c.src == t then return c end
+    local idx, latest = {}, nil
+    for _, part in ipairs(t) do
+        if type(part) == "table" then
+            for key, rec in pairs(part) do
+                if type(rec) == "table" then
+                    idx[tostring(key)] = rec
+                    if type(rec.h) == "table" then
+                        for d in pairs(rec.h) do
+                            local n = tonumber(d)
+                            if n and (not latest or n > latest) then latest = n end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    c = { src = t, idx = idx, latest = latest }
+    cache[realm] = c
+    return c
+end
+
+-- The price of an item on the latest scan day (copper): the lowest buyout seen that day, or the only one.  nil when
+-- the item was not seen on the latest scan.
+function AP.Price(realm, id)
+    local c = AP.Index(realm)
+    local rec = c and c.idx[tostring(id)]
+    if type(rec) ~= "table" or not c.latest then return nil end
+    local day = tostring(c.latest)
+    return (type(rec.l) == "table" and rec.l[day]) or (type(rec.h) == "table" and rec.h[day]) or nil
+end
+
+-- One craft: product value, reagent cost and profit.  profit is nil when any price is missing.
+function AP.Profit(realm, recipe)
+    local product = AP.Price(realm, recipe.item)
+    local cost, missing = 0, {}
+    for _, r in ipairs(recipe.reagents) do
+        local p = AP.Price(realm, r[1])
+        if p then cost = cost + p * r[2] else missing[#missing + 1] = r[3] end
+    end
+    if not product then missing[#missing + 1] = recipe.name end
+    local complete = #missing == 0
+    return { recipe = recipe, product = product, cost = cost, profit = complete and (product * (recipe.qty or 1) - cost) or nil,
+             missing = missing }
+end
+
+-- The recipes of a profession whose skill band overlaps [lo, hi], priced and ranked by profit.  Returns the top n,
+-- how many were priced, and how many had no complete price.
+function AP.Top(profession, lo, hi, n, realm)
+    realm = realm or AP.RealmKey()
+    local priced, unpriced = {}, 0
+    for _, rc in ipairs((NS.AuctionRecipes or {})[profession] or {}) do
+        if rc.band[1] <= hi and rc.band[2] >= lo then
+            local r = AP.Profit(realm, rc)
+            if r.profit then priced[#priced + 1] = r else unpriced = unpriced + 1 end
+        end
+    end
+    table.sort(priced, function(a, b)
+        if a.profit ~= b.profit then return a.profit > b.profit end
+        return a.recipe.spell < b.recipe.spell
+    end)
+    local top = {}
+    for i = 1, math.min(n or AP.TOP_N, #priced) do top[i] = priced[i] end
+    return top, unpriced, #priced
+end
+
+-- Copper as gold, silver, copper
+function AP.Money(c)
+    if type(c) ~= "number" then return "?" end
+    local neg = c < 0
+    c = math.floor(math.abs(c) + 0.5)
+    local g, s, k = math.floor(c / 10000), math.floor((c % 10000) / 100), c % 100
+    local parts = {}
+    if g > 0 then parts[#parts + 1] = g .. "g" end
+    if s > 0 then parts[#parts + 1] = s .. "s" end
+    if k > 0 or #parts == 0 then parts[#parts + 1] = k .. "c" end
+    return (neg and "-" or "") .. table.concat(parts, " ")
+end
+
+-- The latest scan day as a date, when the client can tell dates
+function AP.ScanDate(realm)
+    local c = AP.Index(realm or AP.RealmKey())
+    if not (c and c.latest) then return nil end
+    local ok, txt = pcall(function()
+        return date("%Y-%m-%d", time({ year = 2020, month = 1, day = 1, hour = 0 }) + c.latest * 86400)
+    end)
+    return ok and txt or nil
+end
+
+-- The step text for a band: the most profitable recipes, one line each.  Only crafts that make money are named (a loss
+-- is not a recommendation); the count of the rest is given.  No "|" or ";" (the guide format uses them).
+function AP.Lines(profession, lo, hi, n)
+    local priced, unpriced = AP.Top(profession, lo, hi, 1000)
+    local winners = {}
+    for _, r in ipairs(priced) do if r.profit > 0 then winners[#winners + 1] = r end end
+    if #winners == 0 then
+        return ("no %s recipe in %d-%d makes a profit on the latest scan (%d priced, %d unpriced)."):format(
+            profession, lo, hi, #priced, unpriced)
+    end
+    local parts = {}
+    for i = 1, math.min(n or AP.TOP_N, #winners) do
+        local r = winners[i]
+        parts[#parts + 1] = ("%d. %s: profit %s (sells %s, mats %s)"):format(i, r.recipe.name, AP.Money(r.profit),
+            AP.Money(r.product), AP.Money(r.cost))
+    end
+    local more = #winners - (n or AP.TOP_N)
+    if more > 0 then parts[#parts + 1] = ("%d more profitable"):format(more) end
+    return table.concat(parts, " / ")
+end
+
+-- One single-step guide per profession band, registered for the routes list and the professions auto route.
+function AP.RegisterGuides()
+    if not (NS.Guide and NS.Guide.Register and NS.AuctionRecipes) then return 0 end
+    local realm = AP.RealmKey()
+    if not realm or not AP.Index(realm) then return 0 end
+    local day = AP.ScanDate(realm)
+    local made = 0
+    for profession in pairs(NS.AuctionRecipes) do
+        for _, b in ipairs(AP.BANDS) do
+            local lo, hi = b[1], b[2]
+            local id = ("auction:%s:%d-%d"):format(profession:lower(), lo, hi)
+            local title = ("Top %d by AH profit, %s %d-%d%s"):format(AP.TOP_N, profession, lo, hi, day and (" (scan " .. day .. ")") or "")
+            NS.Guide.Register({ id = id, name = ("%s %d-%d: top AH profit"):format(profession, lo, hi), type = "Professions",
+                prof = profession, skillMin = lo, skillMax = hi, minlevel = 1, forever = true,
+                text = ("N %s|N|%s"):format(title, AP.Lines(profession, lo, hi, AP.TOP_N)) })
+            made = made + 1
+        end
+    end
+    return made
+end
+
+if NS.On then NS:On("PLAYER_READY", function() if NS.After then NS:After(3, AP.RegisterGuides) end end) end

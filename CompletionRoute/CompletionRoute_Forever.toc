@@ -32,6 +32,8 @@ Core\Community.lua
 Core\Farm.lua
 Core\Instances.lua
 Core\Recommend.lua
+Data\Enchanting_forever.lua
+Core\AuctionProfit.lua
 Core\AutoRoute.lua
 Data\Taxi_era.lua
 Data\Taxi_forever.lua

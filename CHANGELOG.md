@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Profession guides by auction profit, starting with Enchanting: one single-step guide per skill band (1-75, 75-150, 150-225, 225-300) lists the most profitable Classic-era recipes, priced from Auctionator's latest scan (product minus reagents, lowest buyout seen on the latest scan day). Only crafts that make a profit are named. Enchants applied to gear have no auction price and are not listed.
 - Flight paths are guidance only: no flight is picked or taken for you (the gossip pick and the take-off are switched off, and the Auto flight path checkbox and option are removed). The flight master's arrow holds still on a flight leg, and the flight map shows a circle on the destination.
 - Set-home steps: a home step completes when the bind location is that inn, whatever the spelling ("The X" or "X", curly or straight apostrophe, any case). A bind confirmed by the addon completes the step, and the innkeeper's binder option is not picked again once it is done (it had closed every innkeeper dialog).
 - Flight paths on WoW Forever: a flight path counts as found only when the client's own state says so (Reachable or Current in Enum.FlightPathState), or isUndiscovered is false. Forever flight paths are per character (no account-wide set). The saved Forever sets are cleared once, and each character's flight map refills its own. Before, undiscovered flight masters were routed to as if known.

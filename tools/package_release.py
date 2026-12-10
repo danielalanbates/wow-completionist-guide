@@ -218,6 +218,7 @@ RULES = (
     R("Data/Access.lua", "own-data", OWN, "hand-authored access chains (quest ids, NPCs, coordinates)", "hand-authored", "tracked"),
     R("Data/Transit.lua", "own-data", OWN, "hand-authored boats, zeppelins, trams and portals", "hand-authored", "tracked"),
     R("Data/Inns.lua", "own-data", OWN, "hand-authored innkeeper seed list", "hand-authored", "tracked"),
+    R("Data/Enchanting_forever.lua", "own-data", OWN, "Classic-era Enchanting recipes that create an item: skill band, product, reagents (wago.tools DB2 exports)", "tools/auction/gen_enchanting.py", "generated"),
     R("Data/Farm_routes.lua", "own-data", OWN, "hand-authored coarse farm rings", "hand-authored", "tracked"),
     R("Data/Roads_*.lua", "own-data", OWN, "roads authored from the zone maps or traced in game",
       "hand-authored; tools/roads_from_trace.py, tools/trace_roads.py", "tracked"),
