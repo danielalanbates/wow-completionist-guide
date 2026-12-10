@@ -1119,9 +1119,6 @@ function QA.KeepReason(row)
     if row.group and row.group ~= 0 and row.group ~= 1 and row.group ~= "" then return "group quest" end
     local objs = C_QuestLog and C_QuestLog.GetQuestObjectives and safe(C_QuestLog.GetQuestObjectives, q)
     if type(objs) ~= "table" then return "objectives not loaded" end
-    for _, o in ipairs(objs) do
-        if o.finished or (o.numFulfilled or 0) > 0 then return "you have started it" end
-    end
     if NS.QuestRare and NS.QuestRare[q] then return "started by an item" end
     for _, u in ipairs(NS.Auto.Pool("Quests")) do
         if u.q == q then
@@ -1188,7 +1185,7 @@ local function dropSoon() if NS.Throttle then NS:Throttle("abandongrey", 3, func
 local function turnOn()
     prof().autoAbandonGrey = true
     dropRefused = nil
-    NS:Print("Abandon no-XP quests is on: grey quests you have not started are abandoned. Class, profession, group, item and chain quests are kept.")
+    NS:Print("Abandon no-XP quests is on: grey quests you have not finished are abandoned. Class, profession, group, item and chain quests are kept.")
     dropSoon()
 end
 -- ticking the box with quests it would abandon at once asks first

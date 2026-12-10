@@ -937,7 +937,7 @@ for _, fl in ipairs(FLAVORS) do
         cpu[#cpu + 1] = fl .. ": no " .. path .. " (generated, gitignored) - CPU not measured"
     end
 end
--- abandon quests that give no XP: only grey, unstarted, plain ones; off unless both boxes are ticked
+-- abandon quests that give no XP: only grey, unfinished, plain ones; off unless both boxes are ticked
 do
     local NS = harness("forever", "gossip")
     local QA = NS.QuestAuto
@@ -971,14 +971,15 @@ do
     t("abandon: nothing while XP quests only is unticked", QA.DropGrey() == nil and #dropped == 0)
     NS.db.profile.xpOnly = true
     local list = QA.GreyQuests()
-    t("abandon: only the grey, unstarted, plain quest", #list == 1 and list[1].q == 1, #list)
+    t("abandon: the grey, unfinished, plain quests, started or not", #list == 2 and list[1].q == 1 and list[2].q == 3, #list)
     local why = {}
-    for _, i in ipairs({ 3, 4, 5, 6, 8 }) do
+    for _, i in ipairs({ 3, 5, 6, 8 }) do
         local r = log[i]
         why[#why + 1] = QA.KeepReason({ q = r.questID, level = r.level, header = i == 8 and "Hunter" or "Mulgore" })
     end
-    t("abandon: says why the others stay", table.concat(why, "; ") == "still gives XP; you have started it; ready to hand in; group, dungeon or special quest; class quest",
+    t("abandon: says why the others stay", table.concat(why, "; ") == "still gives XP; ready to hand in; group, dungeon or special quest; class quest",
         table.concat(why, "; "))
+    t("abandon: a grey quest with progress but not finished is not kept", QA.KeepReason({ q = 3, level = 3, header = "Mulgore" }) == nil)
     QA.DropGrey()
     t("abandon: abandons it", #dropped == 1 and dropped[1] == 1, table.concat(dropped, ","))
     for k in pairs(C_QuestLog) do C_QuestLog[k] = nil end

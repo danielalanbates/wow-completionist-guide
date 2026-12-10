@@ -332,7 +332,7 @@ drop:SetScript("OnEnter", function(self)
     if not GameTooltip then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("Abandon no-XP quests")
-    GameTooltip:AddLine("With \"Only goals that give exp\" ticked, abandons grey quests you have not started. Keeps class, profession, group and item quests and ones leading to quests that still give XP. Cannot be undone.", 1, 1, 1, true)
+    GameTooltip:AddLine("With \"Only goals that give exp\" ticked, abandons grey quests you have not finished. Keeps class, profession, group and item quests and ones leading to quests that still give XP. Cannot be undone.", 1, 1, 1, true)
     GameTooltip:Show()
 end)
 drop:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
