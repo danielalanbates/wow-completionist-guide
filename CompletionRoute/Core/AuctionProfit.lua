@@ -11,6 +11,8 @@ local AP = {}
 NS.AuctionProfit = AP
 
 AP.TOP_N = 10
+-- The skill bands a profession's guides are split into (Enchanting: the Classic bands of 75 skill points)
+AP.BANDS = { { 1, 75 }, { 75, 150 }, { 150, 225 }, { 225, 300 } }
 
 -- Auctionator's realm key for the character's faction on a PvE realm: "PvE Alliance" or "PvE Horde"
 function AP.RealmKey()
@@ -88,6 +90,40 @@ function AP.SourceLabel()
     return nil
 end
 
+-- One craft: product value, reagent cost and profit.  profit is nil when any price is missing.
+function AP.Profit(realm, recipe)
+    local product = AP.Quote(recipe.item)
+    local cost, missing = 0, {}
+    for _, r in ipairs(recipe.reagents) do
+        local p = AP.Quote(r[1])
+        if p then cost = cost + p * r[2] else missing[#missing + 1] = r[3] end
+    end
+    if not product then missing[#missing + 1] = recipe.name end
+    local complete = #missing == 0
+    return { recipe = recipe, product = product, cost = cost, profit = complete and (product * (recipe.qty or 1) - cost) or nil,
+             missing = missing }
+end
+
+-- The recipes of a profession whose skill band overlaps [lo, hi], priced and ranked by profit.  Returns the top n,
+-- how many were priced, and how many had no complete price.
+function AP.Top(profession, lo, hi, n, realm)
+    realm = realm or AP.RealmKey()
+    local priced, unpriced = {}, 0
+    for _, rc in ipairs((NS.AuctionRecipes or {})[profession] or {}) do
+        if rc.band[1] <= hi and rc.band[2] >= lo then
+            local r = AP.Profit(realm, rc)
+            if r.profit then priced[#priced + 1] = r else unpriced = unpriced + 1 end
+        end
+    end
+    table.sort(priced, function(a, b)
+        if a.profit ~= b.profit then return a.profit > b.profit end
+        return a.recipe.spell < b.recipe.spell
+    end)
+    local top = {}
+    for i = 1, math.min(n or AP.TOP_N, #priced) do top[i] = priced[i] end
+    return top, unpriced, #priced
+end
+
 -- Copper as gold, silver, copper
 function AP.Money(c)
     if type(c) ~= "number" then return "?" end
@@ -110,3 +146,50 @@ function AP.ScanDate(realm)
     end)
     return ok and txt or nil
 end
+
+-- The step text for a band: the most profitable recipes, one line each.  Only crafts that make money are named (a loss
+-- is not a recommendation); the count of the rest is given.  No "|" or ";" (the guide format uses them).
+function AP.Lines(profession, lo, hi, n)
+    local priced, unpriced = AP.Top(profession, lo, hi, 1000)
+    local winners = {}
+    for _, r in ipairs(priced) do if r.profit > 0 then winners[#winners + 1] = r end end
+    if #winners == 0 then
+        return ("no %s recipe in %d-%d makes a profit on the latest scan (%d priced, %d unpriced)."):format(
+            profession, lo, hi, #priced, unpriced)
+    end
+    local parts = {}
+    for i = 1, math.min(n or AP.TOP_N, #winners) do
+        local r = winners[i]
+        parts[#parts + 1] = ("%d. %s: profit %s (sells %s, mats %s)"):format(i, r.recipe.name, AP.Money(r.profit),
+            AP.Money(r.product), AP.Money(r.cost))
+    end
+    local more = #winners - (n or AP.TOP_N)
+    if more > 0 then parts[#parts + 1] = ("%d more profitable"):format(more) end
+    return table.concat(parts, " / ")
+end
+
+-- One single-step guide per profession band, registered for the routes list and the professions auto route.
+function AP.RegisterGuides()
+    if not (NS.Guide and NS.Guide.Register and NS.AuctionRecipes) then return 0 end
+    local realm = AP.RealmKey()
+    if not realm or not AP.Index(realm) then return 0 end
+    local day = AP.ScanDate(realm)
+    local source = AP.SourceLabel()
+    local made = 0
+    for profession in pairs(NS.AuctionRecipes) do
+        for _, b in ipairs(AP.BANDS) do
+            local lo, hi = b[1], b[2]
+            local id = ("auction:%s:%d-%d"):format(profession:lower(), lo, hi)
+            local title = ("Top %d by AH profit, %s %d-%d%s%s"):format(AP.TOP_N, profession, lo, hi,
+                source and (" (" .. source .. ")") or "", day and (", scan " .. day) or "")
+            -- a gold guide: the Gold category's kinds are gold-making methods, and this one is the Enchanting kind
+            NS.Guide.Register({ id = id, name = ("%s %d-%d: top AH profit"):format(profession, lo, hi), type = "Gold",
+                goldKind = profession, skillMin = lo, skillMax = hi, minlevel = 1, maxlevel = 60, forever = true,
+                text = ("N %s|N|%s"):format(title, AP.Lines(profession, lo, hi, AP.TOP_N)) })
+            made = made + 1
+        end
+    end
+    return made
+end
+
+if NS.On then NS:On("PLAYER_READY", function() if NS.After then NS:After(3, AP.RegisterGuides) end end) end

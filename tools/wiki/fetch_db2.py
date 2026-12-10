@@ -32,7 +32,7 @@ BUILDS = {
 TABLES = {"era": ["QuestV2"], "tbc": ["QuestV2"], "mop": ["QuestV2"], "retail": ["QuestV2", "QuestObjective",
           # storyline splits + campaign order for tools/wiki/gen_spine.py
           "QuestLine", "QuestLineXQuest", "Campaign", "CampaignXQuestLine"],
-          # recipe tables for the Enchanting profit guides, now removed (Gold > Disenchanting uses the auction prices only)
+          # enchanting recipes for tools/auction/gen_enchanting.py (the other tables are fetched for the modules that use them)
           "forever": ["QuestV2", "SpellEffect", "SpellReagents", "SkillLineAbility", "SkillLine", "SpellName", "ItemSparse", "ManifestInterfaceData", "Holidays", "HolidayNames", "QuestSort", "UiMap"]}
 
 

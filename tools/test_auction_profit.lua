@@ -8,7 +8,7 @@
 arg = { [0] = "driver", "--no-route", "--level", "10", "--race", "NightElf", "--class", "WARRIOR", "--faction", "Alliance", "--at", "1438,50,50" }
 local R = dofile("tools/replay_char.lua")
 local NS = R.NS
-local AP = NS.AuctionProfit
+local AP, P = NS.AuctionProfit, NS.Progress
 local fails, n = 0, 0
 local function check(ok, what)
     n = n + 1
@@ -28,8 +28,29 @@ check(AP.Price("PvE Alliance", 11287) == 160, "the price is the lowest buyout on
 check(AP.Price("PvE Alliance", 11288) == nil, "a price only on an older scan is not used")
 check(AP.Price("PvE Alliance", 999999) == nil, "an item not in the database has no price")
 
+local lesser
+for _, r in ipairs(AP.Top("Enchanting", 75, 150, 10)) do if r.recipe.name == "Lesser Magic Wand" then lesser = r end end
+check(lesser ~= nil and lesser.profit == 100, "Lesser Magic Wand: profit 160 - (10 + 50) = 100 copper")
+check(lesser and lesser.cost == 60 and lesser.product == 160, "its product and reagent costs are right")
+local top, unpriced, priced = AP.Top("Enchanting", 75, 150, 10)
+check(#top >= 1 and top[1].recipe.name == "Lesser Magic Wand", "the top recipe in 75-150 is the one priced")
+check(unpriced > 0 and priced == #top, "recipes with a missing price are counted, not listed")
+local outside = AP.Top("Enchanting", 225, 300, 10)
+check(#outside == 0, "a band with no priced recipe lists none")
+
 check(AP.Money(10000) == "1g" and AP.Money(100) == "1s" and AP.Money(0) == "0c", "money reads as gold, silver, copper")
 check(AP.Money(-132) == "-1s 32c", "a loss is shown with a minus")
+check(AP.Lines("Enchanting", 75, 150, 10):find("Lesser Magic Wand: profit 1s", 1, true) ~= nil, "the step text names the recipe and its profit")
+check(not AP.Lines("Enchanting", 75, 150, 10):find("[|;]"), "the step text has no '|' or ';' (the guide format uses them)")
+check(AP.Lines("Enchanting", 225, 300, 10):find("makes a profit", 1, true) ~= nil, "a band with no profitable craft says so, rather than listing a loss")
+
+local made = AP.RegisterGuides()
+check(made == 4, "one guide per band (4)")
+check(NS.Guide.registry["auction:enchanting:75-150"] ~= nil and NS.Guide.registry["auction:enchanting:75-150"].type == "Gold", "the 75-150 band guide is registered as a gold guide")
+P.Load("auction:enchanting:75-150", { quiet = true })
+local first = P.Upcoming(1)[1]
+check(first and first.action == "N" and first.title:find("Top 10 by AH profit", 1, true) ~= nil, "the band guide is one note step listing the top 10")
+
 -- a second source fills an item Auctionator does not have, and Auctionator still wins where it has the item
 AP.RegisterSource({ name = "Other", price = function(id) if id == 4470 then return 999 end if id == 11287 then return 1 end return nil end })
 check(AP.Quote(11287) == 160, "Auctionator is asked first: 11287 is 160 there, not the other source's 1")

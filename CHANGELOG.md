@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Gold > Enchanting profit guides are back: one guide per skill band, the most profitable recipes by auction price. The disenchant route only skills to 60, so the enchanting guides cover the rest.
 - Quests with no position go last in the route: a quest whose accept step has no coordinates (e.g. Crest of Lordaeron, which starts from an item with no position on the wiki) is no longer the next step; its steps and the steps that need it wait behind the located ones.
 - Events category: Quest auto and Item auto route the holiday running now (the game calendar, or the client's holiday windows before it loads). The event's quests come from the client's quest sorts and a holiday classing of the Seasonal sort; the item route lists the items those quests ask for. Forever only.
 - Hunter pet guides sit in a Hunter class folder. The Pets routes are PvP, Solo and Party, each covering every pet family: a route takes the closest family that has a sourced pick for its mode.
