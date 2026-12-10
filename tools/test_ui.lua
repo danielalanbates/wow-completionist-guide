@@ -509,6 +509,7 @@ check(gms:find('headText:SetText("Options")', 1, true) and gms:find("local SCROL
     and gms:find('"CompletionRouteGuideMenuXPOnly", content', 1, true) and not gms:find('"CompletionRouteGuideMenuAdvanced"', 1, true),
     "guides list: the option boxes scroll in the list's content under an Options heading, and there is no Advanced toggle")
 check(gms:find('"CompletionRouteGuideMenuAutoFlight"', 1, true) == nil and gms:find('"Auto flight path"', 1, true) == nil, "guides list: no Auto flight path checkbox (flight paths are guidance only)")
+check(gms:find("if g.eventKey then return { cat } end", 1, true) ~= nil and gms:find("cat ~= \"Items\" and cat ~= \"Events\"", 1, true) ~= nil, "browse tree: event guides sit under Events, and the Events auto row lists no guides")
 check(gms:find("if g.classFolder then return { g.classFolder, cat } end", 1, true) ~= nil, "browse tree: a class guide (Hunter pets) sits in its class folder above the type folder")
 check(ops:find("Auto flight path when talking to a flight master", 1, true) == nil, "options: no Auto flight path option (flight paths are guidance only)")
 

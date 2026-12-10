@@ -1,0 +1,61 @@
+# CompletionRoute :: tools/events/seasonal.tsv
+# Copyright (c) 2026 Daniel Bates / Bates LLC.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
+#
+# Quest id -> event key, for the Seasonal quest sort (QuestSort 22), which mixes several holidays.  The sort's own
+# quests are not labelled by holiday in the data, so each one is classed by its title (read by hand when this was
+# written, 2026-12-10; no title is stored).  Quests not listed here are not routed.  The basis column says what the
+# title showed.  Confidence is "sure" or "likely".
+# quest	event	confidence	basis
+8311	hallows-end	sure	Hallow's End treats
+8312	hallows-end	sure	Hallow's End treats
+8353	hallows-end	likely	candy title
+8354	hallows-end	likely	candy title
+8355	hallows-end	likely	candy title
+8356	hallows-end	likely	candy title
+8357	hallows-end	likely	candy title
+8358	hallows-end	likely	candy title
+8359	hallows-end	likely	candy title
+8360	hallows-end	likely	candy title
+6961	feast-of-winter-veil	sure	Great-father Winter
+6962	feast-of-winter-veil	sure	Great-father Winter
+6963	feast-of-winter-veil	sure	Winter Veil treats
+6964	feast-of-winter-veil	sure	The Reason for the Season
+6983	feast-of-winter-veil	sure	Mean One (Winter Veil)
+7021	feast-of-winter-veil	sure	Great-father Winter
+7022	feast-of-winter-veil	sure	Great-father Winter
+7023	feast-of-winter-veil	sure	Great-father Winter
+7024	feast-of-winter-veil	sure	Great-father Winter
+7025	feast-of-winter-veil	sure	Winter Veil treats
+7042	feast-of-winter-veil	sure	Winter Veil treats
+7043	feast-of-winter-veil	sure	Mean One (Winter Veil)
+7061	feast-of-winter-veil	sure	The Feast of Winter Veil
+7062	feast-of-winter-veil	sure	The Reason for the Season
+7063	feast-of-winter-veil	sure	The Feast of Winter Veil
+8373	feast-of-winter-veil	likely	The Power of Pine
+8744	feast-of-winter-veil	likely	gift title
+8746	feast-of-winter-veil	likely	Metzen the Reindeer
+8762	feast-of-winter-veil	likely	Metzen the Reindeer
+8763	feast-of-winter-veil	likely	Hero of the Day (Winter Veil)
+8767	feast-of-winter-veil	likely	gift title
+8768	feast-of-winter-veil	likely	gift title
+8769	feast-of-winter-veil	likely	gift title
+8788	feast-of-winter-veil	likely	gift title
+8799	feast-of-winter-veil	likely	Hero of the Day (Winter Veil)
+8803	feast-of-winter-veil	likely	gift title
+8827	feast-of-winter-veil	likely	Winter's Presents
+8828	feast-of-winter-veil	likely	Winter's Presents
+8860	feast-of-winter-veil	likely	New Year celebrations
+8861	feast-of-winter-veil	likely	New Year celebrations
+8981	feast-of-winter-veil	likely	Gift Giving
+8993	feast-of-winter-veil	likely	Gift Giving
+8897	love-is-in-the-air	sure	letters to Colara and Elenia
+8898	love-is-in-the-air	sure	letters to Colara and Elenia
+8899	love-is-in-the-air	sure	letters to Colara and Elenia
+8900	love-is-in-the-air	sure	letters to Colara and Elenia
+8901	love-is-in-the-air	sure	letters to Colara and Elenia
+8902	love-is-in-the-air	sure	letters to Colara and Elenia
+8903	love-is-in-the-air	sure	Dangerous Love
+8904	love-is-in-the-air	sure	Dangerous Love
+8322	noblegarden	likely	Rotten Eggs
+1658	midsummer-fire-festival	sure	Wickerman festival

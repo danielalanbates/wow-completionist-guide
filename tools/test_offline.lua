@@ -184,9 +184,9 @@ do
     NS.db.global.chars["Sameserver-Test"], NS.db.global.chars["Otherserver-Elsewhere"] = nil, nil
 
     -- the background scan fills in per-guide answers and the node roll-up counts them
-    NS.Guide.Register({ id = "t:menu:done", name = "Menu Done", type = "Events", faction = "Alliance", source = "test",
+    NS.Guide.Register({ id = "t:menu:done", name = "Menu Done", type = "Menu Test", faction = "Alliance", source = "test",
         text = "T Finished Thing|QID|4242|M|48,42|Z|1429; Elwynn Forest|" })
-    NS.Guide.Register({ id = "t:menu:open", name = "Menu Open", type = "Events", faction = "Alliance", source = "test",
+    NS.Guide.Register({ id = "t:menu:open", name = "Menu Open", type = "Menu Test", faction = "Alliance", source = "test",
         text = "T Unfinished Thing|QID|4243|M|48,42|Z|1429; Elwynn Forest|" })
     NS.Account.me.quests[4242] = true
     NS.Account.ClearCompletionCaches()
@@ -196,15 +196,15 @@ do
     local sc = T.scanned()
     assert(sc["t:menu:done"] == true, "a guide whose quest is done did not scan as complete")
     assert(sc["t:menu:open"] == false, "an unfinished guide scanned as complete")
-    local events = T.buildTree().kidByName["Events"]
-    assert(events, "no Events category")
+    local events = T.buildTree().kidByName["Menu Test"]
+    assert(events, "no Menu Test folder")
     -- the folder row counts quests, each id once (tools/test_quest_counts.lua has the full checks): the tally is a
     -- background job, asked for by the row and finished by the scan's next frames
     assert(T.nodeRight(events, "") == "|cff666666...|r", "a folder row shows '...' until its tally is ready")
     guard = 0
     repeat guard = guard + 1 until T.scanStep() or guard > 500
     local right = T.nodeRight(events, "")
-    assert(right:find("1 / 2 quests", 1, true), "Events roll-up wrong: " .. right)
+    assert(right:find("1 / 2 quests", 1, true), "Menu Test roll-up wrong: " .. right)
     assert(not right:find("completed"), "a folder row must not say 'N completed': " .. right)
 end
 print("guide menu OK: four-way scope selector, per-guide scan, folder quest counts")

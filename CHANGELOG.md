@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Events category: Quest auto and Item auto route the holiday running now (the game calendar, or the client's holiday windows before it loads). The event's quests come from the client's quest sorts and a holiday classing of the Seasonal sort; the item route lists the items those quests ask for. Forever only.
 - Hunter pet guides sit in a Hunter class folder. The Pets routes are PvP, Solo and Party, each covering every pet family: a route takes the closest family that has a sourced pick for its mode.
 - Every guide in the routes list has its own icon, from the client's interface icon list (4000 icons, Data/GuideIcons.lua, generated from the DB2 manifest). Each icon is used once per session.
 - Gold Methods guides removed (they were built on the wiki's guide outline). Gold > Disenchanting lists the items to buy, ranked by profit: the disenchant yields are learned in game (each disenchant you do is recorded by item group: quality, armor or weapon, item level band) minus the auction price. Groups with no learned yield are not ranked.

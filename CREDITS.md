@@ -23,6 +23,10 @@ Data sources used by the generators (facts only where noted). Full licence notes
   Corrections applied. Facts only (ids and coordinates); no text, code or artwork. The Questie name and logo are not
   used in the add-on: a placed step's note says "(location: community quest database spawn of npc N)". Source and
   commit of every value: `docs/verification.sqlite`, table `questie_points`. See `docs/EMU_DATA.md`.
+* **Events** (Data/Events_forever.lua, from tools/events/gen_events.py): holiday dates and names from the client's
+  Holidays, HolidayNames, QuestSort, UiMap and ItemSparse tables (wago.tools DB2 exports, Forever build). Quest ids for
+  each event, quest giver and turn-in positions, and item sources come from Questie's Forever database (the same facts as
+  above: ids, positions, sources; no text). Event quests of the Seasonal sort are classed by hand in tools/events/seasonal.tsv.
 * **AllTheThings** (<https://github.com/ATTWoWAddon/AllTheThings>, MIT licence), commit
   `789b0feb395396c181999063b691f854167595c6`, folders `db/Vanilla`, `db/Camelot`, `db/TBC`, `db/Mists`,
   `db/Standard` (owner decision 2026-11-27), for steps the rungs above still leave without a point: quest giver npc /

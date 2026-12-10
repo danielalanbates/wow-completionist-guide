@@ -36,7 +36,7 @@ local U, G, Cond = NS.Util, NS.Guide, NS.Cond
 local A = {}
 NS.Auto = A
 
-A.ORDER = { "Quests", "Dungeons", "Items", "Professions", "Gold", "Pets", "Achievements", "Legacy Points" }
+A.ORDER = { "Quests", "Dungeons", "Items", "Professions", "Gold", "Events", "Pets", "Achievements", "Legacy Points" }
 A.BATCH_MAX = 15
 -- a batch is what lies together (owner, 2026-12-02: it pulled quests thousands of yards off): a quest joins when it
 -- starts this close to the picked one (or to the player) and none of its points reaches farther than this from it
@@ -939,7 +939,7 @@ local function goldKindOf(g)
     return "Gathering"
 end
 A.GoldKindOf = goldKindOf
-local KIND_FIELD = { Items = "itemKind", Professions = "profKind", Gold = "goldKind", Pets = "petKind" }
+local KIND_FIELD = { Items = "itemKind", Professions = "profKind", Gold = "goldKind", Pets = "petKind", Events = "eventKind" }
 -- Pets (owner, 2026-12-10): three automatic routes, one per mode, each covering every pet family
 local PET_MODES = {
     { id = "pvp", name = "PvP", desc = "closest PvP pet pick you have not done (any family)" },
@@ -969,6 +969,12 @@ function A.KindsOf(cat)
         for _, m in ipairs(PET_MODES) do if have[m.id] then out[#out + 1] = { id = m.id, name = m.name, desc = m.desc } end end
         return out
     end
+    if cat == "Events" then
+        -- two automatic routes for the event running now (Core/Events.lua): its quests, and the items they ask for
+        out[#out + 1] = { id = "quest", name = "Quest auto", desc = "the quests of the event running now, closest first" }
+        out[#out + 1] = { id = "item", name = "Item auto", desc = "the items the event's quests ask for, closest first" }
+        return out
+    end
     if not KIND_FIELD[cat] then return out end
     local seen, found = {}, {}
     for _, g in ipairs(G.Available(cat)) do
@@ -993,13 +999,19 @@ end
 -- the kind a guide belongs to within its category: a gold kind, or a pet family and mode
 local function kindOfGuide(cat, g)
     if cat == "Gold" then return goldKindOf(g) end
+    if cat == "Events" then return g.eventKind end
     return g.petKind
 end
 local function nextGuide(cat, kind)
     if not kind then return nil end
     local units = {}
     -- a pet route covers every family, and only the families with a sourced pick for its mode
-    for _, c in ipairs(guideCands(cat, function(e) return kindOfGuide(cat, e.g) == kind and (cat ~= "Pets" or e.g.petPick) end)) do
+    -- a pet route covers every family, and only the families with a sourced pick for its mode; an event route is only the
+    -- event running now
+    for _, c in ipairs(guideCands(cat, function(e)
+        return kindOfGuide(cat, e.g) == kind and (cat ~= "Pets" or e.g.petPick)
+            and (cat ~= "Events" or (NS.Events and NS.Events.IsActive(e.g.eventKey)) or false)
+    end)) do
         if #units >= GUIDE_POOL then break end
         units[#units + 1] = guideUnit(cat, c.g)
     end
@@ -1918,7 +1930,7 @@ function A.Advance()
         local u, s, secs, counts
         if cat == "Dungeons" then u, s = nextDungeon()
         elseif cat == "Professions" then u, s = nextProfession(A.KindOf(cat))
-        elseif cat == "Gold" or cat == "Pets" then u, s = nextGuide(cat, A.KindOf(cat))
+        elseif cat == "Gold" or cat == "Pets" or cat == "Events" then u, s = nextGuide(cat, A.KindOf(cat))
         else
             local pool = A.Pool(cat)
             if cat == "Quests" then pool = A.AddLogQuests(pool) end
@@ -2066,6 +2078,11 @@ end
 
 -- What the UI shows under the category name
 function A.Describe(cat)
+    if cat == "Events" then
+        local k, name = A.KindOf(cat), nil
+        for _, e in ipairs(A.KindsOf(cat)) do if e.id == k then name = e.name end end
+        return (name and (name .. ": ") or "") .. (NS.Events and NS.Events.Describe() or "")
+    end
     if cat == "Items" then
         local u = A.current
         local k = A.ItemKind and A.ItemKind()

@@ -34,8 +34,10 @@ Core\Farm.lua
 Core\Instances.lua
 Core\Recommend.lua
 Data\HunterPets_forever.lua
+Data\Events_forever.lua
 Core\AuctionProfit.lua
 Core\Disenchant.lua
+Core\Events.lua
 Core\AutoRoute.lua
 Data\Taxi_era.lua
 Data\Taxi_forever.lua

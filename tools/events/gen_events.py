@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+# CompletionRoute :: tools/events/gen_events.py
+# Copyright (c) 2026 Daniel Bates / Bates LLC.
+# SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
+"""Writes CompletionRoute/Data/Events_forever.lua: the holiday calendar and, for each event, a quest guide and an item guide.
+
+Inputs (WoW Forever 1.60.1):
+  tools/db2/forever/Holidays.csv, HolidayNames.csv, QuestSort.csv, UiMap.csv, ItemSparse.csv   (tools/wiki/fetch_db2.py)
+  tools/db2/questie/quests.tsv, items.tsv   (tools/events/fetch_questie.sh, then tools/events/dump_questie.lua)
+  tools/db2/questie/forever.sqlite          (spawn positions, Questie's Forever database)
+  tools/events/seasonal.tsv                 (the Seasonal quest sort, classed by holiday)
+
+Facts only are read: ids, positions, dates, names from the client.  No quest or item text is copied.
+Run from the repo root:  python3 tools/events/gen_events.py
+"""
+import csv
+import sqlite3
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+csv.field_size_limit(10 ** 7)
+ROOT = Path(__file__).resolve().parents[2]
+DB2 = ROOT / "tools" / "db2" / "forever"
+QUESTIE = ROOT / "tools" / "db2" / "questie"
+OUT = ROOT / "CompletionRoute" / "Data" / "Events_forever.lua"
+DEFAULT_HOURS = 24          # a holiday window with no duration in the client data
+
+# event key -> client holiday name, and the QuestSort ids whose quests are the event's
+EVENTS = [
+    ("darkmoon-faire", "Darkmoon Faire", [364]),
+    ("lunar-festival", "Lunar Festival", [366]),
+    ("midsummer-fire-festival", "Midsummer Fire Festival", [369]),
+    ("hallows-end", "Hallow's End", []),
+    ("feast-of-winter-veil", "Feast of Winter Veil", []),
+    ("love-is-in-the-air", "Love is in the Air", []),
+    ("noblegarden", "Noblegarden", []),
+]
+
+
+def lua_str(s):
+    return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ") + '"'
+
+
+def clean(s):
+    # the guide format splits steps on "|" and ";"
+    return str(s).replace("|", ",").replace(";", ",").replace("\n", " ").strip()
+
+
+def ints(s):
+    return [int(x) for x in s.split(",") if x.strip().isdigit()] if s else []
+
+
+def read_rows(name):
+    with open(DB2 / name, encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def decode_date(v):
+    """A packed client date: minute 0-5, hour 6-10, weekday 11-13, day 14-19, month 20-23 (0 = January), year 24-31."""
+    v = int(v)
+    if v == 0:
+        return None
+    return {"day": (v >> 14) & 0x3F, "month": ((v >> 20) & 0xF) + 1, "year": (v >> 24) & 0xFF}
+
+
+def windows_for(holiday_name_ids):
+    """(month, day, year or None for every year, hours) for each date of the holiday's rows."""
+    out = []
+    for row in read_rows("Holidays.csv"):
+        if row["HolidayNameID"] not in holiday_name_ids:
+            continue
+        durations = [int(row[f"Duration_{i}"]) for i in range(10) if row.get(f"Duration_{i}") and int(row[f"Duration_{i}"]) > 0]
+        hours = durations[0] if durations else DEFAULT_HOURS
+        for i in range(26):
+            d = decode_date(row.get(f"Date_{i}", 0))
+            if not d:
+                continue
+            # the year field counts from 2000; 31 marks a date that recurs every year
+            year = None if d["year"] == 31 else 2000 + d["year"]
+            out.append((d["month"], d["day"], year, hours))
+    return sorted(set(out), key=lambda w: (w[2] or 0, w[0], w[1]))
+
+
+def main():
+    names = {r["ID"]: r["Name_lang"] for r in read_rows("HolidayNames.csv")}
+    holiday_ids = defaultdict(set)
+    for hid, nm in names.items():
+        holiday_ids[nm].add(hid)
+    map_name = {r["ID"]: r["Name_lang"] for r in read_rows("UiMap.csv")}
+    item_name = {r["ID"]: r.get("Display_lang") for r in read_rows("ItemSparse.csv")}
+
+    con = sqlite3.connect(QUESTIE / "forever.sqlite")
+    spawns = defaultdict(list)
+    for kind, entry, m, x, y in con.execute("select kind, entry, map, x, y from spawn"):
+        spawns[(kind, entry)].append((m, x, y))
+
+    def place(kind_entries):
+        """The main spot of a group of NPCs or objects: the map with the most spawns, then the first spot in it."""
+        spots = [s for kind, e in kind_entries for s in spawns.get((kind, e), [])]
+        if not spots:
+            return None
+        main = Counter(m for m, _, _ in spots).most_common(1)[0][0]
+        m, x, y = sorted(s for s in spots if s[0] == main)[0]
+        return m, x, y
+
+    quests = {}
+    with open(QUESTIE / "quests.tsv", encoding="utf-8") as f:
+        for r in csv.DictReader(f, delimiter="\t"):
+            quests[int(r["id"])] = r
+    items = {}
+    with open(QUESTIE / "items.tsv", encoding="utf-8") as f:
+        for r in csv.DictReader(f, delimiter="\t"):
+            items[int(r["id"])] = r
+
+    sort_of = {}
+    for q, r in quests.items():
+        z = int(r["zoneOrSort"] or 0)
+        if z < 0:
+            sort_of.setdefault(-z, []).append(q)
+    seasonal = {}
+    with open(ROOT / "tools" / "events" / "seasonal.tsv", encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("#") or not line.strip():
+                continue
+            qid, key = line.split("\t")[:2]
+            seasonal[int(qid)] = key
+
+    out = ["-- CompletionRoute :: Data/Events_forever.lua",
+           "-- GENERATED by tools/events/gen_events.py (WoW Forever 1.60.1). Do not edit by hand.",
+           "-- The holiday calendar (client Holidays table) and, per event, a quest guide and an item guide.  Quest ids and",
+           "-- positions come from Questie's Forever database (facts only; CREDITS.md); names and dates from the client.",
+           "local _, NS = ...",
+           "NS.EventCalendar = {"]
+    keys = []
+    report = []
+    for key, holiday, sorts in EVENTS:
+        keys.append(key)
+        wins = windows_for(holiday_ids[holiday])
+        win_txt = ", ".join("{%d, %d, %s, %d}" % (m, d, ("nil" if y is None else y), h) for m, d, y, h in wins)
+        out.append('  ["%s"] = { name = %s, windows = { %s } },' % (key, lua_str(holiday), win_txt))
+        report.append((key, "calendar windows %d" % len(wins)))
+    out.append("}")
+    out.append("NS.EventOrder = { " + ", ".join(lua_str(k) for k in keys) + " }")
+
+    for key, holiday, sorts in EVENTS:
+        qs = set()
+        for s in sorts:
+            qs.update(sort_of.get(s, []))
+        qs.update(q for q, k in seasonal.items() if k == key and q in quests)
+        qs = sorted(qs, key=lambda q: (int(quests[q]["requiredLevel"] or 0), int(quests[q]["questLevel"] or 0), q))
+
+        steps, nostart, noend = [], 0, 0
+        npcs = set()
+        objs = set()
+        for q in qs:
+            r = quests[q]
+            sc, so = ints(r["startCreatures"]), ints(r["startObjects"])
+            ec, eo = ints(r["endCreatures"]), ints(r["endObjects"])
+            npcs.update(sc + ec)
+            objs.update(ints(r["objectiveItems"]) + ints(r["requiredSourceItems"]))
+            lvl = int(r["requiredLevel"] or 0) or int(r["questLevel"] or 0) or 1
+            start = place([("c", e) for e in sc]) or place([("g", e) for e in so])
+            end = place([("c", e) for e in ec]) or place([("g", e) for e in eo])
+            title = clean(f"{holiday} quest {q}")
+            if start:
+                m, x, y = start
+                steps.append(f"A {title}|QID|{q}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|LVL|{lvl}|N|Accept it from the marked spot.|")
+            else:
+                nostart += 1
+                steps.append(f"N {title}|QID|{q}|LVL|{lvl}|N|No position for its giver in the data; find the quest's NPC.|")
+            if end:
+                m, x, y = end
+                steps.append(f"T {title}|QID|{q}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|N|Turn it in at the marked spot.|")
+            else:
+                noend += 1
+        qtext = "\n".join(steps)
+        out.append(f'NS.Guide.Register({{ id = "event:forever:{key}:quests", name = {lua_str(holiday + ": quests")}, type = "Events",')
+        out.append(f'    eventKey = "{key}", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,')
+        out.append('    text = [==[\n' + qtext + '\n]==] })')
+
+        # items: the items the event's quests ask for.  Not the wares of its NPCs: an innkeeper or quartermaster who gives an
+        # event quest also sells ordinary goods, which would look like event items.
+        item_ids = set(objs)
+        isteps, nosrc = [], 0
+        for iid in sorted(item_ids, key=lambda i: (item_name.get(str(i)) or "", i)):
+            r = items.get(iid)
+            name = clean(item_name.get(str(iid)) or f"Item {iid}")
+            vspot = place([("c", v) for v in ints(r["vendors"])]) if r else None
+            dspot = place([("g", o) for o in ints(r["objectDrops"])]) if r else None
+            cspot = place([("c", c) for c in ints(r["npcDrops"])]) if r else None
+            if vspot:
+                m, x, y = vspot
+                isteps.append(f"B {name}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|N|Sold by an NPC here.|")
+            elif dspot:
+                m, x, y = dspot
+                isteps.append(f"G {name}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|N|Gathered from an object here.|")
+            elif cspot:
+                m, x, y = cspot
+                isteps.append(f"G {name}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|N|Dropped by a creature here.|")
+            elif r and ints(r["questRewards"]):
+                isteps.append(f"N {name}|N|A reward of quest {ints(r['questRewards'])[0]}.|")
+            else:
+                nosrc += 1
+                isteps.append(f"N {name}|N|No source in the data.|")
+        itext = "\n".join(isteps)
+        out.append(f'NS.Guide.Register({{ id = "event:forever:{key}:items", name = {lua_str(holiday + ": items")}, type = "Events",')
+        out.append(f'    eventKey = "{key}", eventKind = "item", minlevel = 1, maxlevel = 60, forever = true,')
+        out.append('    text = [==[\n' + itext + '\n]==] })')
+        report.append((key, f"quests {len(qs)} (no giver spot {nostart}, no turn-in spot {noend}); items {len(item_ids)} (no source {nosrc})"))
+
+    OUT.write_text("\n".join(out) + "\n", encoding="utf-8")
+    for key, line in report:
+        print(f"{key:26s} {line}")
+    print(f"wrote {OUT.relative_to(ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,97 @@
+-- CompletionRoute :: Core/Events.lua
+-- Copyright (c) 2026 Daniel Bates / Bates LLC.
+-- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
+--
+-- Events (owner, 2026-12-10): which holiday is running now, so the Events category routes its quests or its items.  The
+-- game calendar decides once it has loaded (C_Calendar: the holidays on today's day).  Before that, the client's holiday
+-- windows in Data/Events_forever.lua decide: they list only the dates the client has, so a year-specific window ends
+-- with that year.  Times are the client's local time.
+local _, NS = ...
+local EV = {}
+NS.Events = EV
+
+local CAL = NS.EventCalendar or {}
+local ORDER = NS.EventOrder or {}
+local byName = {}
+for key, e in pairs(CAL) do byName[e.name] = key end
+local rank = {}
+for i, key in ipairs(ORDER) do rank[key] = i end
+
+-- set when the game has sent the calendar's event list (CALENDAR_UPDATE_EVENT_LIST)
+EV.calendarLoaded = false
+
+local function nowEpoch()
+    if type(time) == "function" then return time() end
+    return os.time()
+end
+
+-- the windows of one event that cover epoch t: a window starts at 00:00 on its day and lasts its hours
+local function windowOn(w, t, year)
+    local y = w[3] or year
+    local start = os.time({ year = y, month = w[1], day = w[2], hour = 0 })
+    return t >= start and t < start + w[4] * 3600
+end
+local function dataActive(t)
+    local year = date("*t", t).year
+    local keys = {}
+    for _, key in ipairs(ORDER) do
+        local e = CAL[key]
+        local on = false
+        if e then
+            for _, w in ipairs(e.windows) do
+                -- a window that began last year can still run into this one
+                if windowOn(w, t, year) or (w[3] == nil and windowOn({ w[1], w[2], year - 1, w[4] }, t, year - 1)) then on = true break end
+            end
+        end
+        if on then keys[#keys + 1] = key end
+    end
+    return keys
+end
+
+-- the holidays on the game calendar's day t, or nil when the calendar is not available or not loaded
+local function calendarActive(t)
+    if not EV.calendarLoaded or not (C_Calendar and C_Calendar.GetNumDayEvents and C_Calendar.GetDayEvent) then return nil end
+    local today = date("*t", t)
+    -- the calendar's own month can be any month the player has browsed to: count from it to today's month
+    local shown = C_Calendar.GetMonthInfo and C_Calendar.GetMonthInfo(0)
+    local offset = shown and ((today.year - shown.year) * 12 + (today.month - shown.month)) or 0
+    local keys, seen = {}, {}
+    local n = C_Calendar.GetNumDayEvents(offset, today.day) or 0
+    for i = 1, n do
+        local ev = C_Calendar.GetDayEvent(offset, today.day, i)
+        local key = ev and byName[ev.title]
+        if key and not seen[key] then seen[key] = true keys[#keys + 1] = key end
+    end
+    table.sort(keys, function(a, b) return (rank[a] or 99) < (rank[b] or 99) end)
+    return keys
+end
+
+-- The events running at epoch t (default now), in the data's order.  The game calendar decides when it can.
+function EV.Active(t)
+    t = t or nowEpoch()
+    return calendarActive(t) or dataActive(t)
+end
+
+function EV.IsActive(key)
+    for _, k in ipairs(EV.Active()) do if k == key then return true end end
+    return false
+end
+
+-- The guide id of the running event's route of a kind ("quest" or "item"), or nil when no event is running
+function EV.GuideId(kind)
+    local key = EV.Active()[1]
+    if not key then return nil end
+    return ("event:forever:%s:%s"):format(key, kind == "item" and "items" or "quests")
+end
+
+-- What the routes list shows for the category
+function EV.Describe()
+    local key = EV.Active()[1]
+    if not key then return "no event is running now" end
+    return (CAL[key] and CAL[key].name or key) .. " is running"
+end
+
+NS:RegisterEvent("CALENDAR_UPDATE_EVENT_LIST", function() EV.calendarLoaded = true end)
+NS:RegisterEvent("PLAYER_ENTERING_WORLD", function()
+    if C_Calendar and C_Calendar.OpenCalendar then C_Calendar.OpenCalendar() end
+end)

@@ -484,8 +484,9 @@ local function tex(path, size) return ("|T%s:%d:%d:0:-1|t"):format(path, size or
 -- Path of a guide inside the tree: { "Leveling", "Starter Guides (1-12)" } (leaf shown separately)
 local function guidePath(g)
     local cat = normCat(g.type)
-    -- a class guide (Hunter pets) sits in its class folder, above the type folder
+    -- a class guide (Hunter pets) sits in its class folder, above the type folder; an event guide sits under Events
     if g.classFolder then return { g.classFolder, cat } end
+    if g.eventKey then return { cat } end
     -- g.folder overrides the zone folder (the generated leveling spine lists its guides under "Leveling (generated)")
     local area = g.folder or g.goldKind or g.prof or g.zone
     if type(area) == "number" then local mi = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(area) area = mi and mi.name end
@@ -1098,7 +1099,7 @@ local function categoryRows()
                 rows[#rows + 1] = { kind = "cat", depth = 0, cat = cat, togglePath = togglePath }
                 if expanded[togglePath] then
                     appendKinds(rows, cat, 1)
-                    if cat ~= "Items" then routesUnder(cat, 1) end
+                    if cat ~= "Items" and cat ~= "Events" then routesUnder(cat, 1) end
                 end
             end
         else

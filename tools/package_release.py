@@ -219,6 +219,7 @@ RULES = (
     R("Data/Transit.lua", "own-data", OWN, "hand-authored boats, zeppelins, trams and portals", "hand-authored", "tracked"),
     R("Data/Inns.lua", "own-data", OWN, "hand-authored innkeeper seed list", "hand-authored", "tracked"),
     R("Data/HunterPets_forever.lua", "own-data", OWN, "hunter pet picks per family and mode, each with its source (WoW Forever tier lists)", "hand-authored", "tracked"),
+    R("Data/Events_forever.lua", "own-data", OWN, "holiday calendar and the per-event quest and item guides (client Holidays and QuestSort tables; Questie quest and spawn ids)", "tools/events/gen_events.py", "generated"),
     R("Data/GuideIcons.lua", "own-data", OWN, "icon texture paths for the guides, from the client interface manifest (wago.tools ManifestInterfaceData)", "tools/icons/gen_guide_icons.py", "generated"),
     R("Data/Farm_routes.lua", "own-data", OWN, "hand-authored coarse farm rings", "hand-authored", "tracked"),
     R("Data/Roads_*.lua", "own-data", OWN, "roads authored from the zone maps or traced in game",

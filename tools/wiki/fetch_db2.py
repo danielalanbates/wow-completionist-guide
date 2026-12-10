@@ -33,7 +33,7 @@ TABLES = {"era": ["QuestV2"], "tbc": ["QuestV2"], "mop": ["QuestV2"], "retail": 
           # storyline splits + campaign order for tools/wiki/gen_spine.py
           "QuestLine", "QuestLineXQuest", "Campaign", "CampaignXQuestLine"],
           # recipe tables for the Enchanting profit guides, now removed (Gold > Disenchanting uses the auction prices only)
-          "forever": ["QuestV2", "SpellEffect", "SpellReagents", "SkillLineAbility", "SkillLine", "SpellName", "ItemSparse", "ManifestInterfaceData"]}
+          "forever": ["QuestV2", "SpellEffect", "SpellReagents", "SkillLineAbility", "SkillLine", "SpellName", "ItemSparse", "ManifestInterfaceData", "Holidays", "HolidayNames", "QuestSort", "UiMap"]}
 
 
 def main():
