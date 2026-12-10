@@ -1011,6 +1011,7 @@ local function nextGuide(cat, kind)
     if cat == "Events" and kind == "quest" and NS.Events and NS.Events.Prepare then NS.Events.Prepare() end
     -- the PvP pet route points at the spider for the hunter's level (Core/PetPick.lua)
     if cat == "Pets" and kind == "pvp" and NS.PetPick and NS.PetPick.Prepare then NS.PetPick.Prepare() end
+    if cat == "Pets" and kind == "solo" and NS.PetPick and NS.PetPick.PrepareSolo then NS.PetPick.PrepareSolo() end
     local units = {}
     -- a pet route covers every family, and only the families with a sourced pick for its mode
     -- a pet route covers every family, and only the families with a sourced pick for its mode; an event route is only the
@@ -2085,6 +2086,10 @@ function A.Start(cat, opts)
     for k, v in pairs(doneSet(cat)) do if v == "blocked" then doneSet(cat)[k] = nil end end
     exhausted[cat] = nil
     said[cat], said[cat .. " xp"] = nil, nil
+    -- a new pet route settles its named or nearest pick again (Core/PetPick.lua)
+    if cat == "Pets" and NS.PetPick and NS.PetPick.Reset then
+        NS.PetPick.Reset("pets:pvp") NS.PetPick.Reset("pets:solo")
+    end
     local g = ensureGuide(cat)
     setUnit(g, nil)
     return P.Load(g.id, { picked = true })

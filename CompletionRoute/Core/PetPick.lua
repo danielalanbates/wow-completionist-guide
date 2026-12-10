@@ -65,12 +65,18 @@ function PP.Pick(level, map, px, py)
     return owner[s] or top, s
 end
 
+-- The guide's step is settled when its route starts (PP.Reset from Core/AutoRoute.lua), not on every re-pick: a step whose
+-- text moves with the hunter's position changes its key and leaves the guide with nothing pending.
+local ready = {}
+function PP.Reset(id) ready[id] = nil end
+
 -- Puts the spider for the hunter's level and position first in the PvP guide.  Returns the creature and spot, or nil.
-function PP.Prepare()
+function PP.Prepare(force)
     local id = "pets:pvp"
     local g = NS.Guide and NS.Guide.registry and NS.Guide.registry[id]
     if not g then return nil end
     if not BASE[id] then BASE[id] = g.text end
+    if ready[id] and not force then return ready[id].c, ready[id].s end
     local level = (NS.Util and NS.Util.PlayerLevel and NS.Util.PlayerLevel()) or UnitLevel("player") or 1
     local map, px, py = nil, 0, 0
     if NS.Util and NS.Util.PlayerPos then map, px, py = NS.Util.PlayerPos() end
@@ -82,5 +88,29 @@ function PP.Prepare()
         text = line .. "\n" .. BASE[id]
     end
     if g.text ~= text then g.text = text g.steps = nil end
+    ready[id] = { c = c, s = s }
     return c, s
+end
+
+-- The Solo guide points at its named pick (NS.PetNamed.solo, Data/PetNamed_forever.lua): its nearest spot.  Settled when
+-- the route starts, as the PvP guide is.
+function PP.PrepareSolo()
+    local id = "pets:solo"
+    local g = NS.Guide and NS.Guide.registry and NS.Guide.registry[id]
+    local pick = NS.PetNamed and NS.PetNamed.solo
+    if not (g and pick) then return nil end
+    if not BASE[id] then BASE[id] = g.text end
+    if ready[id] then return ready[id].c, ready[id].s end
+    local map, px, py = nil, 0, 0
+    if NS.Util and NS.Util.PlayerPos then map, px, py = NS.Util.PlayerPos() end
+    local spots = pick.spots
+    local s = spotFor(spots, map, px or 0, py or 0)
+    -- the guide format splits steps on ";", so the source list uses commas
+    local src = pick.sources:gsub(";", ",")
+    local line = ("N Tame %s (level %d), the rare cat the solo guide points at|M|%.1f,%.1f|Z|%d; %s|N|%s.|"):format(
+        pick.name, pick.minLevel, s.x, s.y, s.map, s.zone, src)
+    local text = line .. "\n" .. BASE[id]
+    if g.text ~= text then g.text = text g.steps = nil end
+    ready[id] = { c = pick, s = s }
+    return pick, s
 end

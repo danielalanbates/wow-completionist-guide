@@ -40,7 +40,7 @@ for _, mode in ipairs(MODES) do
     -- the guide format splits steps on ";", so the source list uses commas
     local why = pick[2]:gsub(";", ",")
     local src = pick[3]:gsub(";", ",")
-    local text = ("N %s for %s: %s|N|%s Source: %s."):format(family, mode, pick[1], why, src)
+    local text = ("N %s family (%s pick)|N|%s Source: %s."):format(family, mode, why, src)
     NS.Guide.Register({ id = "pets:" .. mode:lower(), name = mode .. " pet: " .. family, type = "Pets",
         classFolder = "Hunter", minlevel = 1, maxlevel = 60, forever = true,
         petKind = mode:lower(), petFamily = family, petPick = true, petOrder = order, text = text })

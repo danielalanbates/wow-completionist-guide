@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pets: the Solo guide points at Broken Tooth (a rare cat, level 37, Badlands; Icy Veins and DoTesports name it). The PvP spider and the Solo pick are settled when their route starts, not on every re-pick, so the step no longer changes under the player (likely cause of the "no steps left" message; not confirmed in game). No spider with the Web ability is named: no source found lists one on this server.
 - The "nothing left you can do right now" chat line prints once per route start, not on every re-pick (it was spamming chat).
 - Legacy Points: the Reins of the Spectral Bear step no longer names Innkeeper Wiley or points at Ratchet. No vendor is confirmed for the mount in the sources; the step says to check the Legacy window at 55 points, and that riding needs level 60 and Journeyman Riding.
 - PvP pet guide points at the closest spider to your level without going over: the highest top level at or below yours, and of its spots the one nearest you (on your map, else by travel time). The data has no creature family, so the spiders are the creatures named Spider; tameability is not checked. Solo (Cat) and Party (Wolf) still name their family.

@@ -24,6 +24,7 @@ Data sources used by the generators (facts only where noted). Full licence notes
   used in the add-on: a placed step's note says "(location: community quest database spawn of npc N)". Source and
   commit of every value: `docs/verification.sqlite`, table `questie_points`. See `docs/EMU_DATA.md`.
 * **Pet spiders** (Data/PetSpiders_forever.lua, from tools/pets/gen_spiders.py): creature names, levels and positions from the same Questie Forever data (facts only).
+* **Named pets** (Data/PetNamed_forever.lua, from tools/pets/gen_named.py): Broken Tooth's level and positions from the same Questie data; the choice of Broken Tooth comes from Icy Veins and DoTesports.
 * **Events** (Data/Events_forever.lua, from tools/events/gen_events.py): holiday dates and names from the client's
   Holidays, HolidayNames, QuestSort, UiMap and ItemSparse tables (wago.tools DB2 exports, Forever build). Quest ids for
   each event, quest giver and turn-in positions, and item sources come from Questie's Forever database (the same facts as
