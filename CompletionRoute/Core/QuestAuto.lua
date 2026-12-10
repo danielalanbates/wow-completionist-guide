@@ -89,18 +89,21 @@ end
 -- ---------------------------------------------------------------------------
 -- Options
 -- ---------------------------------------------------------------------------
+-- Flight paths are guidance only (owner, 2026-12-10): the router shows the flight master with a circle and a still arrow,
+-- and nothing is picked or flown for you.  The old automation stays in the code behind this switch (its tests turn it on).
+QA.FLIGHT_AUTOMATION = false
 function QA.Enabled(kind)
     local p = prof()
     if not p then return false end
     if kind == "accept" then return p.autoAccept and true or false end
     if kind == "turnin" then return p.autoTurnin and true or false end
     if kind == "bind" then return p.autoBind and true or false end
-    if kind == "flight" then return p.autoFlight and true or false end
+    if kind == "flight" then return QA.FLIGHT_AUTOMATION and p.autoFlight and true or false end
     return (p.autoAccept or p.autoTurnin or p.autoBind or p.autoFlight) and true or false
 end
 function QA.FlightOn()
     local p = prof()
-    return (p and p.autoFlight) and true or false
+    return (QA.FLIGHT_AUTOMATION and p and p.autoFlight) and true or false
 end
 function QA.SetFlight(on)
     local p = prof()
@@ -1262,7 +1265,9 @@ function QA.Command(rest)
     elseif w1 == "turnin" or w1 == "turn-in" then p.autoTurnin = not p.autoTurnin
     elseif w1 == "reward" then p.autoChooseReward = not p.autoChooseReward
     elseif w1 == "home" or w1 == "bind" then p.autoBind = not p.autoBind
-    elseif w1 == "flight" or w1 == "taxi" then p.autoFlight = not p.autoFlight
+    elseif w1 == "flight" or w1 == "taxi" then
+        if QA.FLIGHT_AUTOMATION then p.autoFlight = not p.autoFlight end
+        NS:Print("Flight paths are guidance only: a circle on the flight master and a still arrow. Nothing is picked for you.")
     elseif w1 == "on" then p.autoAccept, p.autoTurnin, p.autoBind, p.autoFlight = true, true, true, true
     elseif w1 == "off" then p.autoAccept, p.autoTurnin, p.autoBind, p.autoFlight = false, false, false, false
     elseif w1 == "key" then

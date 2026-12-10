@@ -1195,7 +1195,11 @@ end
 do
     local NS = harness("forever", "gossip")
     local QA, TG = NS.QuestAuto, NS.TravelGraph
-    t("flight: autoFlight defaults to true", QA.FlightOn() == true and QA.Enabled("flight") == true)
+    -- owner, 2026-12-10: flight paths are guidance only, so the automation is off by default
+    t("flight: guidance only by default (automation off)", QA.FLIGHT_AUTOMATION == false and QA.FlightOn() == false and QA.Enabled("flight") == false)
+    -- the checks below exercise the automation itself: switch it on for them, and off again after
+    QA.FLIGHT_AUTOMATION = true
+    t("flight: autoFlight defaults to true when automation is on", QA.FlightOn() == true and QA.Enabled("flight") == true)
 
     -- Toggle via /cr auto flight
     QA.Command("flight")
@@ -1352,6 +1356,7 @@ do
         fixedSh and math.abs(fixedSh.wx - (origWx + 120)) < 0.01 and math.abs(fixedSh.wy - (origWy - 60)) < 0.01)
 
     NumTaxiNodes, TaxiNodeGetType, TaxiNodeName, TaxiNodeCost, GetMoney, TakeTaxiNode = nil, nil, nil, nil, nil, nil
+    QA.FLIGHT_AUTOMATION = false   -- back to guidance only
 end
 
 -- Lone quest giver turn-in: automatically accept uncompleted quests when doing a quest guide

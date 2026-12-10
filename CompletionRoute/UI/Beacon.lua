@@ -163,6 +163,13 @@ function B.IconFor(name, unit)
     return B.MarkerTexture(kind and { action = kind } or NS.Progress.current)
 end
 
+-- A flight leg is guidance only (owner, 2026-12-10): the marker over the flight master stays still.
+function B.FlightLeg()
+    local step = NS.Progress and NS.Progress.current
+    if step and step.action == "f" then return true end
+    local ok, rec = pcall(function() return NS.Router and NS.Router.Recommendation and NS.Router.Recommendation() end)
+    return (ok and rec and rec.mode == "taxi") and true or false
+end
 function B.MarkerTexture(step)
     local style = (NS.db and NS.db.profile.beacon and NS.db.profile.beacon.icon) or "action"
     if style == "arrow" then return TEX .. "arrow", true end
@@ -312,6 +319,7 @@ function B.Park(m, parent)
     if not m:IsShown() then m:Show() end
     local bob = NS.db and NS.db.profile.beacon and NS.db.profile.beacon.bounce
     if bob == nil then bob = true end
+    if B.FlightLeg() then bob = false end
     if bob then
         if not m.anim:IsPlaying() then m.anim:Play() end
     elseif m.anim:IsPlaying() then
