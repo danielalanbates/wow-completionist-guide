@@ -46,7 +46,7 @@ check(AP.Lines("Enchanting", 225, 300, 10):find("makes a profit", 1, true) ~= ni
 
 local made = AP.RegisterGuides()
 check(made == 4, "one guide per band (4)")
-check(NS.Guide.registry["auction:enchanting:75-150"] ~= nil, "the 75-150 band guide is registered")
+check(NS.Guide.registry["auction:enchanting:75-150"] ~= nil and NS.Guide.registry["auction:enchanting:75-150"].type == "Gold", "the 75-150 band guide is registered as a gold guide")
 P.Load("auction:enchanting:75-150", { quiet = true })
 local first = P.Upcoming(1)[1]
 check(first and first.action == "N" and first.title:find("Top 10 by AH profit", 1, true) ~= nil, "the band guide is one note step listing the top 10")

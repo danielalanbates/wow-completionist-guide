@@ -182,8 +182,9 @@ function AP.RegisterGuides()
             local id = ("auction:%s:%d-%d"):format(profession:lower(), lo, hi)
             local title = ("Top %d by AH profit, %s %d-%d%s%s"):format(AP.TOP_N, profession, lo, hi,
                 source and (" (" .. source .. ")") or "", day and (", scan " .. day) or "")
-            NS.Guide.Register({ id = id, name = ("%s %d-%d: top AH profit"):format(profession, lo, hi), type = "Professions",
-                prof = profession, skillMin = lo, skillMax = hi, minlevel = 1, forever = true,
+            -- a gold guide: the Gold category's kinds are gold-making methods, and this one is the Enchanting kind
+            NS.Guide.Register({ id = id, name = ("%s %d-%d: top AH profit"):format(profession, lo, hi), type = "Gold",
+                goldKind = profession, skillMin = lo, skillMax = hi, minlevel = 1, maxlevel = 60, forever = true,
                 text = ("N %s|N|%s"):format(title, AP.Lines(profession, lo, hi, AP.TOP_N)) })
             made = made + 1
         end
