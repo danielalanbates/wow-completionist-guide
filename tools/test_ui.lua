@@ -505,8 +505,9 @@ check(gms:find('"Only guides for this level"', 1, true) and not gms:find('"Only 
 check(not gms:find("game blocks", 1, true), "guides list: removed disabled 'game blocks' note")
 local ops = assert(io.open("CompletionRoute/UI/Options.lua")):read("*a")
 check(not ops:find("game blocks", 1, true), "options: removed 'game blocks' parenthetical")
-check(gms:find("-248 - TOTAL_H", 1, true) and gms:find("-276 - TOTAL_H", 1, true) and not gms:find('"CompletionRouteGuideMenuAdvanced"', 1, true),
-    "guides list: level filter row sits below the checkboxes, and there is no Advanced toggle")
+check(gms:find('headText:SetText("Options")', 1, true) and gms:find("local SCROLL_Y = 133 + TOTAL_H", 1, true)
+    and gms:find('"CompletionRouteGuideMenuXPOnly", content', 1, true) and not gms:find('"CompletionRouteGuideMenuAdvanced"', 1, true),
+    "guides list: the option boxes scroll in the list's content under an Options heading, and there is no Advanced toggle")
 check(gms:find('"CompletionRouteGuideMenuAutoFlight"', 1, true) == nil and gms:find('"Auto flight path"', 1, true) == nil, "guides list: no Auto flight path checkbox (flight paths are guidance only)")
 check(ops:find("Auto flight path when talking to a flight master", 1, true) == nil, "options: no Auto flight path option (flight paths are guidance only)")
 

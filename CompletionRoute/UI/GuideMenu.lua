@@ -192,9 +192,27 @@ local current = smallButton("Current", 70, 162, function() M.SetViewLevel(nil) e
 local levelHint = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
 levelHint:SetPoint("LEFT", current, "RIGHT", 8, 0); levelHint:SetTextColor(0.75, 0.75, 0.75)
 
+-- The option boxes scroll with the list (owner, 2026-12-10): they sit in the scroll content, under a heading bar.
+-- Offsets inside that content run from the heading's top; the list starts under the level filter row.
+local HEAD_H = 26                   -- the heading bar, in content coordinates
+local SCROLL_Y = 133 + TOTAL_H      -- window y where the scrollable area starts: the first option box's row
+local LIST_TOP = (248 - 133) + HEAD_H + 24 + 10   -- below the level filter row (its row is 248 in window terms)
+local scroll = CreateFrame("ScrollFrame", "CompletionRouteGuideMenuScroll", f, "UIPanelScrollFrameTemplate")
+scroll:SetPoint("TOPLEFT", 12, -SCROLL_Y); scroll:SetPoint("BOTTOMRIGHT", -30, 12)
+M.scroll = scroll
+local content = CreateFrame("Frame", nil, scroll)
+content:SetSize(420, 10)
+scroll:SetScrollChild(content)
+local heading = CreateFrame("Frame", nil, content)
+heading:SetPoint("TOPLEFT", 0, 0); heading:SetPoint("TOPRIGHT", 0, 0); heading:SetHeight(HEAD_H)
+local headBg = heading:CreateTexture(nil, "BACKGROUND")
+headBg:SetAllPoints(); headBg:SetColorTexture(0.42, 0.32, 0.08, 0.95)
+local headText = heading:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+headText:SetPoint("LEFT", 8, 0); headText:SetText("Options"); headText:SetTextColor(1, 0.82, 0.3)
+
 local function viewCheck(name, x, label, tip, getKey)
-    local cb = CreateFrame("CheckButton", name, f, "UICheckButtonTemplate")
-    cb:SetSize(24, 24); cb:SetPoint("TOPLEFT", x, -248 - TOTAL_H)
+    local cb = CreateFrame("CheckButton", name, content, "UICheckButtonTemplate")
+    cb:SetSize(24, 24); cb:SetPoint("TOPLEFT", x, -(248 - 133 + HEAD_H))
     local fs = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
     fs:SetPoint("LEFT", cb, "RIGHT", 2, 0); fs:SetText(label)
     cb.label = fs
@@ -233,9 +251,9 @@ end)
 batch:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
 -- Owner, 2026-12-02: only goals that still give experience (Core/AutoRoute.lua A.Offer, A.XPSkipped)
-local xpOnly = CreateFrame("CheckButton", "CompletionRouteGuideMenuXPOnly", f, "UICheckButtonTemplate")
-xpOnly:SetSize(24, 24); xpOnly:SetPoint("TOPLEFT", 14, -133 - TOTAL_H)
-local xpLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+local xpOnly = CreateFrame("CheckButton", "CompletionRouteGuideMenuXPOnly", content, "UICheckButtonTemplate")
+xpOnly:SetSize(24, 24); xpOnly:SetPoint("TOPLEFT", 14, -(133 - 133 + HEAD_H))
+local xpLabel = content:CreateFontString(nil, "OVERLAY", U.Font("Small"))
 xpLabel:SetPoint("LEFT", xpOnly, "RIGHT", 2, 0); xpLabel:SetText("Only goals that give exp")
 xpOnly:SetScript("OnClick", function(self) if NS.Auto then NS.Auto.SetXPOnly(self:GetChecked() and true or false) end M.Refresh() end)
 xpOnly:SetScript("OnEnter", function(self)
@@ -248,9 +266,9 @@ end)
 xpOnly:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
 -- Owner, 2026-12-02: raid symbols on the step's NPCs (UI/Beacon.lua), beside the XP box
-local mark = CreateFrame("CheckButton", "CompletionRouteGuideMenuMark", f, "UICheckButtonTemplate")
-mark:SetSize(24, 24); mark:SetPoint("TOPLEFT", GROUP_X, -133 - TOTAL_H)
-local markLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+local mark = CreateFrame("CheckButton", "CompletionRouteGuideMenuMark", content, "UICheckButtonTemplate")
+mark:SetSize(24, 24); mark:SetPoint("TOPLEFT", GROUP_X, -(133 - 133 + HEAD_H))
+local markLabel = content:CreateFontString(nil, "OVERLAY", U.Font("Small"))
 markLabel:SetPoint("LEFT", mark, "RIGHT", 2, 0); markLabel:SetText("Mark target NPCs")
 mark:SetScript("OnClick", function(self) if NS.Beacon then NS.Beacon.SetMarking(self:GetChecked() and true or false) end end)
 mark:SetScript("OnEnter", function(self)
@@ -263,9 +281,9 @@ end)
 mark:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
 -- Owner, 2026-12-02: list everything doable in the same spot (Core/Progress.lua P.FindTogether); its own row
-local steps = CreateFrame("CheckButton", "CompletionRouteGuideMenuBatchSteps", f, "UICheckButtonTemplate")
-steps:SetSize(24, 24); steps:SetPoint("TOPLEFT", 14, -156 - TOTAL_H)
-local stepsLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+local steps = CreateFrame("CheckButton", "CompletionRouteGuideMenuBatchSteps", content, "UICheckButtonTemplate")
+steps:SetSize(24, 24); steps:SetPoint("TOPLEFT", 14, -(156 - 133 + HEAD_H))
+local stepsLabel = content:CreateFontString(nil, "OVERLAY", U.Font("Small"))
 stepsLabel:SetPoint("LEFT", steps, "RIGHT", 2, 0); stepsLabel:SetText("Batch steps")
 steps:SetScript("OnClick", function(self) NS.Progress.SetBatchSteps(self:GetChecked() and true or false) end)
 steps:SetScript("OnEnter", function(self)
@@ -278,9 +296,9 @@ end)
 steps:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
 -- Owner, 2026-12-02: click through quest dialogue (Core/QuestAuto.lua), beside Batch steps
-local talk = CreateFrame("CheckButton", "CompletionRouteGuideMenuDialogue", f, "UICheckButtonTemplate")
-talk:SetSize(24, 24); talk:SetPoint("TOPLEFT", GROUP_X, -156 - TOTAL_H)
-local talkLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+local talk = CreateFrame("CheckButton", "CompletionRouteGuideMenuDialogue", content, "UICheckButtonTemplate")
+talk:SetSize(24, 24); talk:SetPoint("TOPLEFT", GROUP_X, -(156 - 133 + HEAD_H))
+local talkLabel = content:CreateFontString(nil, "OVERLAY", U.Font("Small"))
 talkLabel:SetPoint("LEFT", talk, "RIGHT", 2, 0); talkLabel:SetText("Auto quest dialogue")
 talk:SetScript("OnClick", function(self) NS.QuestAuto.SetDialogue(self:GetChecked() and true or false) end)
 talk:SetScript("OnEnter", function(self)
@@ -293,9 +311,9 @@ end)
 talk:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
 -- Owner, 2026-12-03: wear better pieces automatically (UI/ItemScore.lua); its own row
-local equip = CreateFrame("CheckButton", "CompletionRouteGuideMenuAutoEquip", f, "UICheckButtonTemplate")
-equip:SetSize(24, 24); equip:SetPoint("TOPLEFT", 14, -179 - TOTAL_H)
-local equipLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+local equip = CreateFrame("CheckButton", "CompletionRouteGuideMenuAutoEquip", content, "UICheckButtonTemplate")
+equip:SetSize(24, 24); equip:SetPoint("TOPLEFT", 14, -(179 - 133 + HEAD_H))
+local equipLabel = content:CreateFontString(nil, "OVERLAY", U.Font("Small"))
 equipLabel:SetPoint("LEFT", equip, "RIGHT", 2, 0); equipLabel:SetText("Auto equip upgrades")
 equip:SetScript("OnClick", function(self) if NS.AutoEquip then NS.AutoEquip.Set(self:GetChecked() and true or false) end end)
 equip:SetScript("OnEnter", function(self)
@@ -308,9 +326,9 @@ end)
 equip:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
 -- Owner, 2026-12-03: bind-on-equip pieces are an option under Auto equip
-local boe = CreateFrame("CheckButton", "CompletionRouteGuideMenuAutoEquipBoE", f, "UICheckButtonTemplate")
-boe:SetSize(24, 24); boe:SetPoint("TOPLEFT", 34, -202 - TOTAL_H)
-local boeLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+local boe = CreateFrame("CheckButton", "CompletionRouteGuideMenuAutoEquipBoE", content, "UICheckButtonTemplate")
+boe:SetSize(24, 24); boe:SetPoint("TOPLEFT", 34, -(202 - 133 + HEAD_H))
+local boeLabel = content:CreateFontString(nil, "OVERLAY", U.Font("Small"))
 boeLabel:SetPoint("LEFT", boe, "RIGHT", 2, 0); boeLabel:SetText("Include bind on equip")
 boe:SetScript("OnClick", function(self) if NS.AutoEquip then NS.AutoEquip.SetBoE(self:GetChecked() and true or false) end end)
 boe:SetScript("OnEnter", function(self)
@@ -323,9 +341,9 @@ end)
 boe:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
 -- Owner, 2026-12-03: abandon quests that give no XP, while "Only goals that give exp" is ticked
-local drop = CreateFrame("CheckButton", "CompletionRouteGuideMenuAbandon", f, "UICheckButtonTemplate")
-drop:SetSize(24, 24); drop:SetPoint("TOPLEFT", GROUP_X, -202 - TOTAL_H)
-local dropLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+local drop = CreateFrame("CheckButton", "CompletionRouteGuideMenuAbandon", content, "UICheckButtonTemplate")
+drop:SetSize(24, 24); drop:SetPoint("TOPLEFT", GROUP_X, -(202 - 133 + HEAD_H))
+local dropLabel = content:CreateFontString(nil, "OVERLAY", U.Font("Small"))
 dropLabel:SetPoint("LEFT", drop, "RIGHT", 2, 0); dropLabel:SetText("Abandon no-XP quests")
 drop:SetScript("OnClick", function(self) if NS.QuestAuto then NS.QuestAuto.SetAbandonGrey(self:GetChecked() and true or false) end end)
 drop:SetScript("OnEnter", function(self)
@@ -338,9 +356,9 @@ end)
 drop:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
 -- Owner, 2026-12-03: pick the quest reward (UI/ItemScore.lua PickReward), beside Auto equip
-local reward = CreateFrame("CheckButton", "CompletionRouteGuideMenuReward", f, "UICheckButtonTemplate")
-reward:SetSize(24, 24); reward:SetPoint("TOPLEFT", GROUP_X, -179 - TOTAL_H)
-local rewardLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+local reward = CreateFrame("CheckButton", "CompletionRouteGuideMenuReward", content, "UICheckButtonTemplate")
+reward:SetSize(24, 24); reward:SetPoint("TOPLEFT", GROUP_X, -(179 - 133 + HEAD_H))
+local rewardLabel = content:CreateFontString(nil, "OVERLAY", U.Font("Small"))
 rewardLabel:SetPoint("LEFT", reward, "RIGHT", 2, 0); rewardLabel:SetText("Auto pick rewards")
 reward:SetScript("OnClick", function(self) if NS.db then NS.db.profile.autoChooseReward = self:GetChecked() and true or false end end)
 reward:SetScript("OnEnter", function(self)
@@ -353,9 +371,9 @@ end)
 reward:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
 -- Group quests / elite mobs: off by default for solo leveling
-local groupContent = CreateFrame("CheckButton", "CompletionRouteGuideMenuGroupContent", f, "UICheckButtonTemplate")
-groupContent:SetSize(24, 24); groupContent:SetPoint("TOPLEFT", 14, -225 - TOTAL_H)
-local groupContentLabel = f:CreateFontString(nil, "OVERLAY", U.Font("Small"))
+local groupContent = CreateFrame("CheckButton", "CompletionRouteGuideMenuGroupContent", content, "UICheckButtonTemplate")
+groupContent:SetSize(24, 24); groupContent:SetPoint("TOPLEFT", 14, -(225 - 133 + HEAD_H))
+local groupContentLabel = content:CreateFontString(nil, "OVERLAY", U.Font("Small"))
 groupContentLabel:SetPoint("LEFT", groupContent, "RIGHT", 2, 0); groupContentLabel:SetText("Group content")
 groupContent:SetScript("OnClick", function(self) if NS.Auto and NS.Auto.SetGroupContent then NS.Auto.SetGroupContent(self:GetChecked() and true or false) end M.Refresh() end)
 groupContent:SetScript("OnEnter", function(self)
@@ -390,10 +408,6 @@ function M.UpdateLevelControls()
     drop:SetChecked(NS.db.profile.autoAbandonGrey and true or false)
     groupContent:SetChecked((NS.Auto and NS.Auto.GroupContentOn and NS.Auto.GroupContentOn()) and true or false)
     if f.SetHeight then f:SetHeight(590) end
-    if M.scroll then      -- the level filter row sits below the checkboxes; the list starts under it
-        M.scroll:ClearAllPoints()
-        M.scroll:SetPoint("TOPLEFT", 12, -276 - TOTAL_H); M.scroll:SetPoint("BOTTOMRIGHT", -30, 12)
-    end
     -- Keep every checkbox row visible and never overlap it with the level-filter row
     for _, w in ipairs({ steps, stepsLabel, talk, talkLabel, xpOnly, xpLabel, equip, equipLabel, reward, rewardLabel, boe, boeLabel, drop, dropLabel, groupContent, groupContentLabel }) do
         setShown(w, true)
@@ -409,16 +423,10 @@ function M.UpdateLevelControls()
     local lw = onlyLevel.label.GetStringWidth and onlyLevel.label:GetStringWidth()
     if type(lw) == "number" then
         groupLevel:ClearAllPoints()
-        groupLevel:SetPoint("TOPLEFT", math.max(GROUP_X, math.ceil(14 + 24 + 2 + lw + 16)), -248 - TOTAL_H)
+        groupLevel:SetPoint("TOPLEFT", math.max(GROUP_X, math.ceil(14 + 24 + 2 + lw + 16)), -(248 - 133 + HEAD_H))
     end
 end
 
-local scroll = CreateFrame("ScrollFrame", "CompletionRouteGuideMenuScroll", f, "UIPanelScrollFrameTemplate")
-scroll:SetPoint("TOPLEFT", 12, -162 - TOTAL_H); scroll:SetPoint("BOTTOMRIGHT", -30, 12)
-M.scroll = scroll
-local content = CreateFrame("Frame", nil, scroll)
-content:SetSize(420, 10)
-scroll:SetScrollChild(content)
 
 local buttons = {}
 local ROW_H = 22      -- 20 px until the list text grew from 10 pt to 12 pt
@@ -1128,7 +1136,7 @@ function M.Refresh()
     if scanGen ~= QC.Gen() and f:IsShown() then M.RescanCompletion() end
     local filter = (search:GetText() or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     local rows = filter ~= "" and searchRows(filter) or visibleRows()
-    local y, n = 0, 0
+    local y, n = LIST_TOP, 0
     local sk = scopeKey()
     -- part of a folder tally's name: the level, when the level filter or the level bands shape the tree
     local prefs = listPrefs()
