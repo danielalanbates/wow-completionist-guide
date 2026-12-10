@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The "nothing left you can do right now" chat line prints once per route start, not on every re-pick (it was spamming chat).
+- Legacy Points: the Reins of the Spectral Bear step no longer names Innkeeper Wiley or points at Ratchet. No vendor is confirmed for the mount in the sources; the step says to check the Legacy window at 55 points, and that riding needs level 60 and Journeyman Riding.
 - PvP pet guide points at the closest spider to your level without going over: the highest top level at or below yours, and of its spots the one nearest you (on your map, else by travel time). The data has no creature family, so the spiders are the creatures named Spider; tameability is not checked. Solo (Cat) and Party (Wolf) still name their family.
 - Routes list: opening a section closes the others (and what is under them), so the list stays compact.
 - Events: the quest route lists only non-repeatable quests, and adds the one repeatable quest worth the most on the latest auction scan (its reward items' prices; the data has no gold reward). Darkmoon Faire's repeatable quests are no longer on its fixed steps.

@@ -440,6 +440,12 @@ def generate(write=True):
                          f"{', '.join(c['title'] for c in left_out)}. " if left_out else "")
                       + f"({wsrc or 'no point'})"))
     for pts, item, kind in rew:
+        if kind == "Mount":
+            # no vendor is confirmed for the mount (the sources disagree): no NPC and no position is named
+            lines.append(step(f"{item} ({pts} Legacy Points)", "",
+                              note=f"Season reward at {pts} Legacy Points (Mount, account-wide). No vendor is confirmed for it, "
+                                   "so no NPC is named: check the Legacy window once you reach 55 earned points. Riding needs level 60 and Journeyman Riding."))
+            continue
         lines.append(step(f"{item} ({pts} Legacy Points)", wtag,
                           note=f"Season reward at {pts} Legacy Points ({kind}, account-wide; wiki: Legacy System). "
                                f"Collect it from Innkeeper Wiley in Ratchet. ({wsrc or 'no point'})"))

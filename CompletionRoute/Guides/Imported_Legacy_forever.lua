@@ -19,7 +19,7 @@ C Legacy Points overview|M|61.9,39.0|Z|1413; The Barrens|N|65 challenges, 65 Leg
 C Holstered Replica Ironforge Air Rifle (15 Legacy Points)|M|61.9,39.0|Z|1413; The Barrens|N|Season reward at 15 Legacy Points (Toy, account-wide; wiki: Legacy System). Collect it from Innkeeper Wiley in Ratchet. (wiki: Innkeeper Wiley)|
 C Spectral Bear Cub (25 Legacy Points)|M|61.9,39.0|Z|1413; The Barrens|N|Season reward at 25 Legacy Points (Companion, account-wide; wiki: Legacy System). Collect it from Innkeeper Wiley in Ratchet. (wiki: Innkeeper Wiley)|
 C Spectral Bear Tabard (40 Legacy Points)|M|61.9,39.0|Z|1413; The Barrens|N|Season reward at 40 Legacy Points (Tabard, account-wide; wiki: Legacy System). Collect it from Innkeeper Wiley in Ratchet. (wiki: Innkeeper Wiley)|
-C Reins of the Spectral Bear (55 Legacy Points)|M|61.9,39.0|Z|1413; The Barrens|N|Season reward at 55 Legacy Points (Mount, account-wide; wiki: Legacy System). Collect it from Innkeeper Wiley in Ratchet. (wiki: Innkeeper Wiley)|
+C Reins of the Spectral Bear (55 Legacy Points)|N|Season reward at 55 Legacy Points (Mount, account-wide). No vendor is confirmed for it, so no NPC is named: check the Legacy window once you reach 55 earned points. Riding needs level 60 and Journeyman Riding.|
 ]==] })
 
 R({ id="legacy:forever:classes", name="Classes", type="Legacy Points", folder="Legacy Points", folderOrder=1, forever=true, author="Blizzard achievement data + Warcraft Wiki contributors (CC BY-SA 4.0)", source="CompletionRoute", text=[==[

@@ -1887,6 +1887,8 @@ local function setUnit(g, u)
 end
 
 local exhausted = {}
+-- the "nothing left" message is said once per route start, not on every re-pick (it was spamming chat)
+local said = {}
 local function finishUnit(u, other)
     if not u then return end
     if u.batch then
@@ -1955,15 +1957,19 @@ function A.Advance()
             setUnit(g, nil)
             exhausted[cat] = memoKey()
             local wait = counts and counts.blocked or 0
-            if cat == "Quests" then
-                local danger = counts and counts.danger or 0
-                NS:Print("No quests available: none at your level that you can reach without going through a zone too high for you"
-                    .. (danger > 0 and (" (%d are in or past one)."):format(danger) or "."))
-            else
-                NS:Print(("%s: nothing left you can do right now%s."):format(cat,
-                    wait > 0 and (" (%d more open up with level or prerequisites)"):format(wait) or ""))
+            if not said[cat] then
+                said[cat] = true
+                if cat == "Quests" then
+                    local danger = counts and counts.danger or 0
+                    NS:Print("No quests available: none at your level that you can reach without going through a zone too high for you"
+                        .. (danger > 0 and (" (%d are in or past one)."):format(danger) or "."))
+                else
+                    NS:Print(("%s: nothing left you can do right now%s."):format(cat,
+                        wait > 0 and (" (%d more open up with level or prerequisites)"):format(wait) or ""))
+                end
             end
-            if cat == "Quests" and A.XPOnly() and wait > 0 then
+            if cat == "Quests" and A.XPOnly() and wait > 0 and not said[cat .. " xp"] then
+                said[cat .. " xp"] = true
                 NS:Print("Untick \"XP quests only\" in the guides window to include low level quests.")
             end
             return false
@@ -2078,6 +2084,7 @@ function A.Start(cat, opts)
     -- blocked marks are only for one sitting: a new start looks at everything again
     for k, v in pairs(doneSet(cat)) do if v == "blocked" then doneSet(cat)[k] = nil end end
     exhausted[cat] = nil
+    said[cat], said[cat .. " xp"] = nil, nil
     local g = ensureGuide(cat)
     setUnit(g, nil)
     return P.Load(g.id, { picked = true })
