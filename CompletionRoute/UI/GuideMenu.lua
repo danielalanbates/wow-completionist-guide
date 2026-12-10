@@ -1070,6 +1070,29 @@ local function walkTree(n, depth, rows)
     end
 end
 local function catPath(cat) return "\\Category\\" .. cat end
+
+-- One section open at a time (owner, 2026-12-10): opening a folder closes the folders beside it, and what is under them.
+-- Siblings are the folders with the same parent; the category rows (and Items) are one group.  A folder on the path to the
+-- one opened stays open.
+local CAT_PREFIX = "\\Category\\"
+local function groupOf(p)
+    if p == ITEMS_PATH or p:sub(1, #CAT_PREFIX) == CAT_PREFIX then return "\\Category" end
+    return p:match("^(.*)\\[^\\]*$") or ""
+end
+local function underPath(p, q) return p:sub(1, #q + 1) == q .. "\\" end
+local function openOne(p)
+    local g, close = groupOf(p), {}
+    for q in pairs(expanded) do
+        if q ~= p and not underPath(p, q) and groupOf(q) == g then close[#close + 1] = q end
+    end
+    for _, q in ipairs(close) do
+        for r in pairs(expanded) do if r == q or underPath(r, q) then expanded[r] = nil end end
+    end
+    expanded[p] = true
+end
+local function toggleOpen(p)
+    if expanded[p] then expanded[p] = nil else openOne(p) end
+end
 -- Flatten the category list into rows.  A category with kinds (Items, Professions, Gold) expands to its kinds, and
 -- each kind starts its own route; Professions and Gold also list their routes under the kinds.  Other categories
 -- expand to "Auto: closest" first, which starts the automatic route, then their routes.
@@ -1162,17 +1185,17 @@ function M.Refresh()
             b.opt:SetSize(74, ROW_H); b.opt:SetPoint("RIGHT", -4, 0)
             b.opt:SetScript("OnClick", function()
                 local p = b.togglePath
-                if p then expanded[p] = not expanded[p] or nil M.Refresh() end
+                if p then toggleOpen(p) M.Refresh() end
             end)
             b.opt:Hide()
             b:SetScript("OnClick", function(self)
                 -- a category row opens its routes; its "Auto: closest" row, and each Items kind, starts the route
                 if self.togglePath then
-                    expanded[self.togglePath] = not expanded[self.togglePath] or nil
+                    toggleOpen(self.togglePath)
                     M.Refresh()
                 elseif self.cat then NS.Auto.Start(self.cat, self.kindId) f:Hide()
                 elseif self.nodePath then
-                    expanded[self.nodePath] = not expanded[self.nodePath] or nil
+                    toggleOpen(self.nodePath)
                     M.Refresh()
                 elseif self.gid then P.Load(self.gid) f:Hide() end
             end)
@@ -1328,7 +1351,7 @@ end)
 function M.Toggle() if f:IsShown() then f:Hide() else openMenu() end end
 function M.Show() openMenu() end
 -- exposed for tools/test_offline.lua (headless tree checks); not used in-game
-M._test = { buildTree = function() return buildTree(true) end, buildTreeLazy = buildTree, guidePath = guidePath, visibleRows = visibleRows, categoryRows = categoryRows, searchRows = searchRows, expanded = expanded,
+M._test = { openOne = openOne, expanded = expanded, buildTree = function() return buildTree(true) end, buildTreeLazy = buildTree, guidePath = guidePath, visibleRows = visibleRows, categoryRows = categoryRows, searchRows = searchRows, expanded = expanded,
             scanSlice = scanSlice, scanStep = scanStep, scanned = function() return scanned end,
             tallies = function() return tallies end, nodeRight = nodeRight, totalText = totalText, totalLine = totalLine,
             sortRec = sortRec, natural = natural, sortKeys = function() local n = 0 for _ in pairs(sortRecs) do n = n + 1 end return n end,
