@@ -51,6 +51,7 @@ Data\Taxi_retail.lua
 Data\RouteOrder_forever.lua
 Data\QuestDeps_forever.lua
 Data\QuestReq_forever.lua
+Data\Breadcrumbs_forever.lua
 Data\ObjSpots_forever.lua
 Data\QuestIndex_forever.lua
 Data\ATTItems_forever.lua

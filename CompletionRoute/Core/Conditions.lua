@@ -100,9 +100,32 @@ end
 
 -- Optional lead-ins and either-or quests (Data/QuestReq_<flavor>.lua NS.QuestGone, "id,id"): the giver stops offering
 -- a quest once one of these is in the log or done (owner, 2026-12-03: sent to The Hunter's Path after Taming the Beast).
+-- The prerequisites a step really waits for: a lead-in that only points at this quest is optional, never waited for
+function C.HardPre(step)
+    local crumb = NS.QuestCrumb
+    if not (crumb and step.qid) then return step.pre end
+    local out, dropped = {}, false
+    for _, p in ipairs(step.pre) do
+        local to, soft = crumb[p], false
+        for _, q in ipairs(step.qid) do if to == q then soft = true end end
+        if soft then dropped = true else out[#out + 1] = p end
+    end
+    return dropped and out or step.pre
+end
+
+-- Seen in game: the giver the data names does not have the quest.  6382, The Ashenvale Hunt from Jorn Skyseer (owner,
+-- 2026-12-10, at level 20); its follow-up is taken from Senani Thunderheart without it.
+C.NOT_OFFERED = { forever = { [6382] = true } }
+
 function C.Gone(qid)
-    local list = NS.QuestGone and qid and NS.QuestGone[qid]
-    if not list or U.IsOnQuest(qid) or U.IsQuestComplete(qid) then return false end
+    if not qid or U.IsOnQuest(qid) or U.IsQuestComplete(qid) then return false end
+    local no = C.NOT_OFFERED[NS.dataFlavor or NS.flavor or ""]
+    if no and no[qid] then return true end
+    -- an optional lead-in (Data/Breadcrumbs_<flavor>.lua) is closed once the quest it leads to is taken
+    local to = NS.QuestCrumb and NS.QuestCrumb[qid]
+    if to and (U.IsOnQuest(to) or U.IsQuestComplete(to)) then return true end
+    local list = NS.QuestGone and NS.QuestGone[qid]
+    if not list then return false end
     for other in list:gmatch("%d+") do
         other = tonumber(other)
         if U.IsOnQuest(other) or U.IsQuestComplete(other) then return true end
@@ -155,15 +178,16 @@ function C.StepApplies(step, atLevel)
     -- A prerequisite the player skipped (/cr skip, Core/Skip.lua) is never done: the step then opens only if that
     -- one was a soft lead-in (breadcrumb, optional), which no longer counts.
     local skipped
-    local pre = step.pre and #step.pre > 0 and not hasOwnQuest(step.qid)
+    local need = step.pre and C.HardPre(step)
+    local pre = need and #need > 0 and not hasOwnQuest(step.qid)
     if pre and NS.Skip then skipped = NS.Skip.PreOpen(step, pre_ok) end
     if skipped == false then return false end
     if skipped == nil and pre then
         if step.pre.andor == "and" then
-            for _, q in ipairs(step.pre) do if not pre_ok(q) then return false end end
+            for _, q in ipairs(need) do if not pre_ok(q) then return false end end
         else
             local any = false
-            for _, q in ipairs(step.pre) do if pre_ok(q) then any = true break end end
+            for _, q in ipairs(need) do if pre_ok(q) then any = true break end end
             if not any then return false end
         end
     end

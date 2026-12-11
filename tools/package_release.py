@@ -221,6 +221,7 @@ RULES = (
     R("Data/HunterPets_forever.lua", "own-data", OWN, "hunter pet picks per family and mode, each with its source (WoW Forever tier lists)", "hand-authored", "tracked"),
     R("Data/Enchanting_forever.lua", "own-data", OWN, "Classic-era Enchanting recipes that create an item: skill band, product, reagents (wago.tools DB2 exports)", "tools/auction/gen_enchanting.py", "generated"),
     R("Data/PetTargets_forever.lua", "own-data", OWN, "beasts each hunter pet guide can point at: names, levels, positions (ability teachers from fan pet databases; levels and positions from cmangos classic-db, GPL-3.0; facts only)", "tools/pets/gen_targets.py", "generated"),
+    R("Data/Breadcrumbs_forever.lua", "own-data", OWN, "optional lead-in quests and what they lead to: ids only, from cmangos classic-db (GPL-3.0)", "tools/gen_breadcrumbs.py", "generated"),
     R("Data/Events_forever.lua", "own-data", OWN, "holiday calendar and the per-event quest and item guides (client Holidays and QuestSort tables; Questie quest and spawn ids)", "tools/events/gen_events.py", "generated"),
     R("Data/GuideIcons.lua", "own-data", OWN, "icon texture paths for the guides, from the client interface manifest (wago.tools ManifestInterfaceData)", "tools/icons/gen_guide_icons.py", "generated"),
     R("Data/Farm_routes.lua", "own-data", OWN, "hand-authored coarse farm rings", "hand-authored", "tracked"),

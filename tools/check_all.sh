@@ -28,6 +28,7 @@ step luajit tools/test_auction_profit.lua
 step luajit tools/test_hunter_pets.lua
 step luajit tools/test_pet_pick.lua
 step luajit tools/test_map_pins.lua
+step luajit tools/test_breadcrumbs.lua
 step luajit tools/test_guide_icons.lua
 step luajit tools/test_disenchant.lua
 step luajit tools/test_events.lua

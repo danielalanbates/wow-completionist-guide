@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Optional lead-in quests no longer hide the quest they lead to (85 were waiting on one), and close once that quest is taken. The Ashenvale Hunt from Jorn Skyseer is dropped (not offered in game).
 - Map marker: only "1", the current step, is drawn (the "2" marked steps that were not on screen). Hovering it names the step.
 - Hunter pet guides now each name one beast: PvP a spider that teaches Web, Party a wolf that teaches Furious Howl, Solo a cat for your level (Broken Tooth from 37). Never in the other faction's zones. Skip shows another beast, and choosing the guide again is never empty (an old skip caused "no steps left").
 - Legacy Points: the Season Rewards guide is removed.

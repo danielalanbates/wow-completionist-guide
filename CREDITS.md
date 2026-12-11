@@ -24,6 +24,7 @@ Data sources used by the generators (facts only where noted). Full licence notes
   used in the add-on: a placed step's note says "(location: community quest database spawn of npc N)". Source and
   commit of every value: `docs/verification.sqlite`, table `questie_points`. See `docs/EMU_DATA.md`.
 * **Hunter pet targets** (Data/PetTargets_forever.lua, from tools/pets/gen_targets.py): which wild beasts teach Web and Furious Howl as listed by [Petopia Forever](https://www.wow-petopia.com/forever/abilities.php), [ForeverBeasts](https://foreverbeasts.com/), [ConquestCapped](https://conquestcapped.com/guides/wow-forever/hunter-pet-abilities/) and [WarcraftMaps](https://warcraftmaps.com/hunter-pets/abilities) (names, ranks and zones only; two or more agree, tools/pets/teachers.tsv). Tameable beasts, levels and positions: cmangos classic-db (GPL-3.0). The choice of Broken Tooth for solo comes from Icy Veins and DoTesports.
+* **Optional lead-in quests** (Data/Breadcrumbs_forever.lua, from tools/gen_breadcrumbs.py): quest ids from cmangos classic-db (GPL-3.0).
 * **Events** (Data/Events_forever.lua, from tools/events/gen_events.py): holiday dates and names from the client's
   Holidays, HolidayNames, QuestSort, UiMap and ItemSparse tables (wago.tools DB2 exports, Forever build). Quest ids for
   each event, quest giver and turn-in positions, and item sources come from Questie's Forever database (the same facts as
