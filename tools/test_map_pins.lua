@@ -2,7 +2,7 @@
 -- Copyright (c) 2026 Daniel Bates / Bates LLC.
 -- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
--- The numbered map markers (UI/Beacon.lua): each says what it is on hover, and "2" never stands alone.
+-- The map marker (UI/Beacon.lua): only the current step, and it says what it is on hover.
 -- Run from the repo root:  luajit tools/test_map_pins.lua
 arg = { [0] = "driver", "--no-route", "--level", "19", "--race", "Tauren", "--class", "HUNTER", "--faction", "Horde", "--at", "1413,52,30" }
 local R = dofile("tools/replay_char.lua")
@@ -36,18 +36,17 @@ local function draw(cur, nxt)
     NS.Progress.Pending = function() return { cur, nxt } end
     NS.Beacon.UpdatePins()
     local nums = {}
-    for _, e in ipairs(placed) do nums[#nums + 1] = e.p.n end
+    for _, e in ipairs(placed) do nums[#nums + 1] = (e.p.step == cur) and "current" or "other" end
     return table.concat(nums, ",")
 end
-check(draw(step(1413, "Here"), step(1413, "There")) == "1,2", "both on one map: 1 and 2")
-local two = placed[2].p
+check(draw(step(1413, "Here"), step(1413, "There")) == "current", "only the current step is marked, never a second one")
+local one = placed[1].p
 local lines = {}
 GameTooltip = { SetOwner = function() lines = {} end, AddLine = function(_, t) lines[#lines + 1] = t end, Show = function() end, Hide = function() end }
-local enter = two.GetScript and two:GetScript("OnEnter")
-if enter then enter(two) end
-check(lines[1] == "2: the step after this one" and lines[2] == "There", "hovering 2 says it is the next step and names it")
-check(draw(step(1413, "Here"), step(1420, "Far")) == "1", "next step on another map: no lone 2")
-check(draw(step(nil, "No place"), step(1413, "There")) == "", "current step with no place: no lone 2")
+local enter = one.GetScript and one:GetScript("OnEnter")
+if enter then enter(one) end
+check(lines[1] == "Your current step" and lines[2] == "Here", "hovering the marker says what it is and names the step")
+check(draw(step(nil, "No place"), step(1413, "There")) == "", "a current step with no place draws nothing")
 
 print(("%d checks, %d failed"):format(n, fails))
 os.exit(fails == 0 and 0 or 1)
