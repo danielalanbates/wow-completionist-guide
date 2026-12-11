@@ -16,13 +16,17 @@ local function accept(q, pre) return { action = "A", title = "q" .. q, qid = { q
 local HUNT = { 235, 742, 6382 }
 check(NS.QuestCrumb[6382] == 6383 and NS.QuestCrumb[742] == 6383, "the data knows the three Ashenvale Hunt lead-ins")
 check(C.StepApplies(accept(6383, HUNT)), "Senani's quest is open with no lead-in done")
-check(not C.StepApplies(accept(6382)), "Jorn's version is not offered")
-check(C.StepApplies(accept(742)), "the Thunder Bluff version still is")
+check(not C.StepApplies(accept(6382)) and not C.StepApplies(accept(742)) and not C.StepApplies(accept(235)),
+    "none of the three pickups is offered: the guide goes to Senani")
 check(not C.StepApplies(accept(6383, { 99999 })), "a real prerequisite is still waited for")
 check(not C.StepApplies(accept(6383, { 6382, 99999 })), "and still is when a lead-in is listed beside it")
 local done = U.IsQuestComplete
-U.IsQuestComplete = function(q) return q == 6383 or done(q) end
-check(not C.StepApplies(accept(742)), "once the follow-up is done the lead-ins are closed")
+-- any other lead-in: open until its quest is done
+local lead, target = nil, nil
+for a, b in pairs(NS.QuestCrumb) do if not C.NOT_OFFERED.forever[a] and not (NS.QuestGone and NS.QuestGone[a]) then lead, target = a, b break end end
+check(lead and C.StepApplies(accept(lead)), "another lead-in is still offered (" .. tostring(lead) .. ")")
+U.IsQuestComplete = function(q) return q == target or done(q) end
+check(not C.StepApplies(accept(lead)), "once the follow-up is done its lead-in is closed")
 U.IsQuestComplete = done
 local on = U.IsOnQuest
 U.IsOnQuest = function(q) return q == 6382 or on(q) end

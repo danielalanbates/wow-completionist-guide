@@ -113,9 +113,10 @@ function C.HardPre(step)
     return dropped and out or step.pre
 end
 
--- Seen in game: the giver the data names does not have the quest.  6382, The Ashenvale Hunt from Jorn Skyseer (owner,
--- 2026-12-10, at level 20); its follow-up is taken from Senani Thunderheart without it.
-C.NOT_OFFERED = { forever = { [6382] = true } }
+-- Never offered.  The three pickups of The Ashenvale Hunt (owner, 2026-12-10: go straight to Senani Thunderheart): Jorn
+-- Skyseer's (6382) was missing in game at level 20; Orgrimmar's (235) and Thunder Bluff's (742) are the same optional
+-- pointer to her, not checked in game.  One already in the log is still handed in.
+C.NOT_OFFERED = { forever = { [235] = true, [742] = true, [6382] = true } }
 
 function C.Gone(qid)
     if not qid or U.IsOnQuest(qid) or U.IsQuestComplete(qid) then return false end
