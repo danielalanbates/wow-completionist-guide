@@ -444,7 +444,16 @@ end
 -- Pin frames are created HIDDEN and are never shown by us: HereBeDragons reparents and shows
 -- them once it has placed them. Showing one ourselves left an unplaced icon floating in the
 -- middle of the screen whenever HBD declined the placement.
--- Numbered pins: "1" = the current step (gold, large), "2" = the next step (blue, smaller).
+-- Numbered pins: "1" = the current step (gold), "2" = the next step (blue, smaller).  Hovering one says which it is
+-- (owner, 2026-12-10: "a giant number 2 on my map and it doesn't say what it is").
+local function pinTooltip(self)
+    if not (GameTooltip and self.step) then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(self.n == 1 and "1: your current step" or "2: the step after this one")
+    GameTooltip:AddLine(NS.Guide.StepTitle(self.step), 1, 1, 1, true)
+    GameTooltip:AddLine("Completionist's Guide", 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+end
 local function pin(i, n)
     pins[i] = pins[i] or (function()
         local p = CreateFrame("Frame", nil, UIParent)
@@ -456,12 +465,17 @@ local function pin(i, n)
         local fs = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         fs:SetPoint("CENTER", 0, 0)
         p.tex, p.label = t, fs
+        -- hover only: clicks go through to the map
+        if p.EnableMouse then p:EnableMouse(true) end
+        if p.SetMouseClickEnabled then p:SetMouseClickEnabled(false) end
+        p:SetScript("OnEnter", pinTooltip)
+        p:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
         p:Hide()
         return p
     end)()
     local p = pins[i]
     local big = (n == 1)
-    p:SetSize(big and 22 or 16, big and 22 or 16)
+    p:SetSize(big and 18 or 12, big and 18 or 12)
     if big then p.tex:SetVertexColor(1, 0.93, 0.55, 0.92) else p.tex:SetVertexColor(0.72, 0.88, 1, 0.85) end
     p.label:SetText(tostring(n))
     p.label:SetTextColor(0, 0, 0)
@@ -486,14 +500,17 @@ function B.UpdatePins()
     end
     local slot = 0
     for n, s in ipairs(list) do
-        if s.zone and s.coords then
+        -- a "2" with no "1" on the same map says nothing: leave it off
+        if s.zone and s.coords and (n == 1 or (cur.coords and s.zone == cur.zone)) then
             for j, c in ipairs(s.coords) do
                 if j > (n == 1 and 4 or 1) then break end
                 slot = slot + 1
                 local p = pin(slot, n)
+                p.step, p.n = s, n
                 local ok, err = pcall(HBDPins.AddMinimapIconMap, HBDPins, B, p, s.zone, c.x, c.y, true, true)
                 if not ok then B.pinError = "minimap: " .. tostring(err) end
                 local p2 = pin(slot + 20, n)
+                p2.step, p2.n = s, n
                 -- SHOW_PARENT (1) keeps the pin visible on the parent zone map too
                 local ok2, err2 = pcall(HBDPins.AddWorldMapIconMap, HBDPins, B, p2, s.zone, c.x, c.y, 1)
                 if not ok2 then B.pinError = (B.pinError and (B.pinError .. " | ") or "") .. "worldmap: " .. tostring(err2) end

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Map markers: hovering "1" or "2" now says which step it is; they are smaller, and "2" shows only when "1" is on the same map.
 - Hunter pet guides now each name one beast: PvP a spider that teaches Web, Party a wolf that teaches Furious Howl, Solo a cat for your level (Broken Tooth from 37). Never in the other faction's zones. Skip shows another beast, and choosing the guide again is never empty (an old skip caused "no steps left").
 - Legacy Points: the Season Rewards guide is removed.
 - Pets: the Solo guide points at Broken Tooth (a rare cat, level 37, Badlands; Icy Veins and DoTesports name it). The PvP spider and the Solo pick are settled when their route starts, not on every re-pick, so the step no longer changes under the player (likely cause of the "no steps left" message; not confirmed in game). No spider with the Web ability is named: no source found lists one on this server.
