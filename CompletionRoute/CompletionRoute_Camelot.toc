@@ -34,8 +34,7 @@ Core\Farm.lua
 Core\Instances.lua
 Core\Recommend.lua
 Data\HunterPets_forever.lua
-Data\PetSpiders_forever.lua
-Data\PetNamed_forever.lua
+Data\PetTargets_forever.lua
 Data\Events_forever.lua
 Data\Enchanting_forever.lua
 Core\AuctionProfit.lua

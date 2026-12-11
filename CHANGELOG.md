@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Hunter pet guides now each name one beast: PvP a spider that teaches Web, Party a wolf that teaches Furious Howl, Solo a cat for your level (Broken Tooth from 37). Never in the other faction's zones. Skip shows another beast, and choosing the guide again is never empty (an old skip caused "no steps left").
+- Legacy Points: the Season Rewards guide is removed.
 - Pets: the Solo guide points at Broken Tooth (a rare cat, level 37, Badlands; Icy Veins and DoTesports name it). The PvP spider and the Solo pick are settled when their route starts, not on every re-pick, so the step no longer changes under the player (likely cause of the "no steps left" message; not confirmed in game). No spider with the Web ability is named: no source found lists one on this server.
 - The "nothing left you can do right now" chat line prints once per route start, not on every re-pick (it was spamming chat).
 - Legacy Points: the Reins of the Spectral Bear step no longer names Innkeeper Wiley or points at Ratchet. No vendor is confirmed for the mount in the sources; the step says to check the Legacy window at 55 points, and that riding needs level 60 and Journeyman Riding.

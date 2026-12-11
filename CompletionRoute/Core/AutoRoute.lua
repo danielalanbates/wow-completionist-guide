@@ -1009,9 +1009,8 @@ local function nextGuide(cat, kind)
     if not kind then return nil end
     -- the running event's quest route gets its best repeatable quest first (Core/Events.lua)
     if cat == "Events" and kind == "quest" and NS.Events and NS.Events.Prepare then NS.Events.Prepare() end
-    -- the PvP pet route points at the spider for the hunter's level (Core/PetPick.lua)
-    if cat == "Pets" and kind == "pvp" and NS.PetPick and NS.PetPick.Prepare then NS.PetPick.Prepare() end
-    if cat == "Pets" and kind == "solo" and NS.PetPick and NS.PetPick.PrepareSolo then NS.PetPick.PrepareSolo() end
+    -- a pet route's one step names the beast to tame (Core/PetPick.lua)
+    if cat == "Pets" and NS.PetPick then NS.PetPick.Prepare(kind) end
     local units = {}
     -- a pet route covers every family, and only the families with a sourced pick for its mode
     -- a pet route covers every family, and only the families with a sourced pick for its mode; an event route is only the
@@ -2014,6 +2013,15 @@ function A.IgnoreCurrent(step)
     if not step then return false end
     local cat = g.auto
     local st = A.Store()
+    -- Skip on a pet route means another beast, not an empty route
+    local passed = cat == "Pets" and NS.PetPick and NS.PetPick.Skip(A.KindOf(cat))
+    if passed then
+        exhausted[cat] = nil
+        A.gen = A.gen + 1
+        NS:Print(("Skipped %s: showing another. Choosing the route again brings it back."):format(passed))
+        A.Reconsider()
+        return true
+    end
     if cat == "Dungeons" and st.dungeon then
         local dId = st.dungeon
         doneSet("Dungeons")[dId] = "ignored"
@@ -2086,9 +2094,11 @@ function A.Start(cat, opts)
     for k, v in pairs(doneSet(cat)) do if v == "blocked" then doneSet(cat)[k] = nil end end
     exhausted[cat] = nil
     said[cat], said[cat .. " xp"] = nil, nil
-    -- a new pet route settles its named or nearest pick again (Core/PetPick.lua)
-    if cat == "Pets" and NS.PetPick and NS.PetPick.Reset then
-        NS.PetPick.Reset("pets:pvp") NS.PetPick.Reset("pets:solo")
+    -- choosing a pet route again forgets what was skipped or ticked on it, so it is never empty (Core/PetPick.lua)
+    if cat == "Pets" then
+        st.petSkip = nil
+        st.ignored["gpets:" .. kind] = nil
+        doneSet(cat)["gpets:" .. kind] = nil
     end
     local g = ensureGuide(cat)
     setUnit(g, nil)

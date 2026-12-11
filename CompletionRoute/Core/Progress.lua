@@ -41,6 +41,15 @@ function P.MarkSets()
     if not P.guide then return {}, {}, {} end
     return charDone(), charSkipped(), charReopened()
 end
+-- Open these steps of the loaded guide again, whatever was ticked or skipped, here or by another character
+function P.Reopen(steps)
+    if not P.guide then return end
+    local d, s, r = P.MarkSets()
+    for _, st in ipairs(steps or {}) do
+        if st.key then d[st.key], s[st.key], r[st.key] = nil, nil, true end
+    end
+    P.cursor = nil
+end
 -- /cr marks: how the loaded guide's progress is stored, in words (for a beta report after a data update)
 function P.MarksReport()
     if not (P.guide and P.steps) then return { "No guide loaded." } end
@@ -227,6 +236,13 @@ function P.Load(id, opts)
     -- which Load this is: a load nested in this one (the chain, from the refresh below) changes it
     P.loadSeq = (P.loadSeq or 0) + 1
     local seq = P.loadSeq
+    -- a pet guide's step is written for the character as it is now, and an old tick does not close it (Core/PetPick.lua)
+    local petKind = (g.petPick and g.petKind) or (g.auto == "Pets" and NS.Auto and NS.Auto.KindOf("Pets"))
+    if petKind and NS.PetPick then
+        if picked then NS.PetPick.Reset(petKind) end
+        NS.PetPick.Prepare(petKind)
+        if picked then P.Reopen(G.Steps("pets:" .. petKind)) end
+    end
     P.steps = P.ReadSteps(g)
     P.finishedNotice = nil
     P.altInst = nil

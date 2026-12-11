@@ -1,0 +1,51 @@
+# Wild beasts that teach a pet family ability in WoW Forever: ability, rank, creature name, the sites that list it, its zone.
+# Facts only. Kept only when at least two sites list the beast at that rank (read 2026-12-10). The sites lean on each other,
+# and none of this is checked in game.  Rank pet levels come from Blizzard's client tables (SpellLevels, build 1.60.1).
+#   P  = https://www.wow-petopia.com/forever/abilities.php
+#   FB = https://foreverbeasts.com/en/abilities/web/ and .../furious-howl/
+#   CC = https://conquestcapped.com/guides/wow-forever/hunter-pet-abilities/
+#   WM = https://warcraftmaps.com/hunter-pets/abilities
+ability	rank	name	sites	zone
+Web	1	Moss Stalker	P,FB,CC,WM	Silverpine Forest
+Web	1	Mist Creeper	P,WM	Silverpine Forest
+Web	1	Cliff Lurker	P,FB,CC,WM	Loch Modan
+Web	1	Sri'skulk	P,WM	Tirisfal Glades
+Web	1	Deepmoss Hatchling	P,CC,WM	Stonetalon Mountains
+Web	1	Deep Widow	P,WM	Ruins of Lordaeron
+Web	1	Deepmoss Venomspitter	P,FB	Stonetalon Mountains
+Web	1	Pygmy Venom Web Spider	P,FB	Duskwood
+Web	1	Venom Web Spider	P,FB	Duskwood
+Web	1	Wildthorn Stalker	P,FB	Ashenvale
+Web	1	Leech Stalker	P,FB	Wetlands
+Web	2	Wildthorn Venomspitter	P,FB,CC,WM	Ashenvale
+Web	2	Black Widow Hatchling	P,FB,CC,WM	Duskwood
+Web	2	Giant Moss Creeper	P,FB,CC,WM	Hillsbrad Foothills
+Web	2	Carrion Recluse	P,FB,WM	Duskwood
+Web	3	Darkmist Recluse	P,CC,WM	Dustwallow Marsh
+Web	3	Sorrow Spinner	P,FB,CC,WM	Swamp of Sorrows
+Web	3	Venomweb Spitter	P,CC,WM	Riverglades
+Web	3	Darkfang Venomspitter	P,FB,WM	Dustwallow Marsh
+Web	3	Darkmist Lurker	P,WM	Dustwallow Marsh
+Web	3	Darkmist Silkspinner	P,WM	Dustwallow Marsh
+Web	4	Searing Lava Spider	P,FB,CC,WM	Searing Gorge
+Web	4	Venom Mist Lurker	P,FB	Western Plaguelands
+Web	4	Carrion Lurker	P,FB,CC,WM	Western Plaguelands
+Web	4	Sand Skitterer	P,FB,CC	Silithus
+Furious Howl	1	Prairie Wolf Alpha	FB,WM	Mulgore
+Furious Howl	1	Worg	P,FB,CC,WM	Silverpine Forest
+Furious Howl	1	Coyote Packleader	P,FB,CC,WM	Westfall
+Furious Howl	1	Coldrasp	P,WM	Tirisfal Glades
+Furious Howl	1	Mist Howler	P,FB,CC,WM	Ashenvale
+Furious Howl	2	Black Ravager Mastiff	P,FB,CC,WM	Duskwood
+Furious Howl	2	Ghostpaw Alpha	P,FB,CC,WM	Ashenvale
+Furious Howl	2	Elder Crag Coyote	P,FB,CC,WM	Badlands
+Furious Howl	2	Longtooth Howler	P,FB,WM	Feralas
+Furious Howl	2	Silvermane Howler	P,FB,WM	The Hinterlands
+Furious Howl	3	Longtooth Runner	P,FB,CC,WM	Feralas
+Furious Howl	3	Snarler	P,FB,WM	Feralas
+Furious Howl	3	Silvermane Wolf	P,FB,CC,WM	The Hinterlands
+Furious Howl	3	Felpaw Wolf	P,FB,CC,WM	Felwood
+Furious Howl	3	Death Howl	P,FB,WM	Felwood
+Furious Howl	4	Bloodaxe Worg	P,FB,CC,WM	Blackrock Spire
+Furious Howl	4	Ghostfang Alpha	P,FB,CC,WM	Mount Hyjal
+Furious Howl	4	Old Rusthowl	P,CC,WM	Mount Hyjal

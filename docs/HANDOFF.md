@@ -1,5 +1,13 @@
 # Handoff for the next AI (written 2026-11-10, 16:30 Pacific)
 
+**2026-12-10 (hunter pet guides rebuilt):** `Core/PetPick.lua` writes one step per mode from `Data/PetTargets_forever.lua`.
+Rebuild: `tools/pets/extract_beasts.py <cmangos dump>` then `tools/pets/gen_targets.py`; ability teachers are curated in
+`tools/pets/teachers.tsv`. Web and Furious Howl rank levels were read from Blizzard's SpellLevels (build 1.60.1.70790).
+"No steps left" was a saved skip (`auto.ignored["gpets:pvp"]`), now cleared when the route is chosen. The Season Rewards
+legacy guide is removed (owner). Open: nothing confirmed in game; teachers new in Forever or dungeon-only have no
+position (Coldrasp, Venomweb Spitter, Deep Widow, all Howl rank 4); `Data/Events_forever.lua` still fails the release
+gate (credits Questie).
+
 **2026-12-04 (ready for Muse and CurseForge):** the shipped generated data is now committed; `tools/release.sh` builds
 and uploads alpha/beta files from a clone (docs/MUSE.md); the CurseForge webhook is not used; credits corrected
 (community-database map points do ship). After a data rebuild, run the packager gate and commit the data. Open: the

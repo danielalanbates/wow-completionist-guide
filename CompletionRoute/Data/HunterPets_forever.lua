@@ -3,45 +3,16 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
 -- Hunter pet guides for WoW Forever (owner, 2026-12-10): one top pick per mode (PvP, Solo, Party), filed under the Hunter
--- class folder.  Each guide is one note step naming the pick and its sources.  Picks are family-level and come only from the sources named; a family and
--- mode without a sourced pick says so.  Sources: Rankedboost (tier list updated 2026-11-22), PlayHub (undated), ExitLag,
--- Leprestore (beta), Destructoid.  Add a pick only with a source, and name the source.
+-- class folder.  Core/PetPick.lua writes each guide's one step (the beast to tame) for the character's level, faction and
+-- position; the text here shows only when it finds none.  Family picks: PlayHub (Spider, PvP), ExitLag and Rankedboost
+-- (Cat, solo), Rankedboost and Leprestore (Wolf, party).
 local _, NS = ...
 
-local FAMILIES = { "Bear", "Boar", "Cat", "Crab", "Crocolisk", "Hyena", "Spider", "Wolf", "Tallstrider", "Bat" }
-local MODES = { "PvP", "Solo", "Party" }
-local MODE_DESC = {
-    PvP = "best pick for player-versus-player",
-    Solo = "best pick for solo leveling and single targets",
-    Party = "best pick for dungeons and groups",
-}
--- family|mode -> { pick, why, source }
-local PICKS = {
-    ["Spider|PvP"] = { "Spider", "Best PvP pet per PlayHub; Web Spray immobilizes a target for a slow.", "PlayHub; Destructoid" },
-    ["Hyena|PvP"] = { "Hyena", "Solid PvP tier.", "Rankedboost" },
-    ["Crocolisk|PvP"] = { "Crocolisk", "Swap in against healers for their healing reduction.", "PlayHub" },
-    ["Crab|PvP"] = { "Crab", "Situational PvP pick.", "Rankedboost" },
-    ["Bat|PvP"] = { "Bat", "Situational PvP pick.", "Rankedboost" },
-    ["Bear|Solo"] = { "Bear", "Default solo leveling pet: durable, and holds several enemies at once.", "ExitLag" },
-    ["Cat|Solo"] = { "Cat", "Strong against single bosses; top leveling tier.", "ExitLag; Rankedboost" },
-    ["Boar|Solo"] = { "Boar", "A tier for leveling.", "Rankedboost" },
-    ["Wolf|Party"] = { "Wolf", "Dungeon pick; the strongest group melee pet.", "Rankedboost; Leprestore" },
-    ["Bear|Party"] = { "Bear", "Pet tanking for groups.", "Rankedboost" },
-    ["Tallstrider|Party"] = { "Tallstrider", "For a hunter whose own physical damage matters most.", "Leprestore" },
-}
+local PICKS = { { mode = "PvP", family = "Spider" }, { mode = "Solo", family = "Cat" }, { mode = "Party", family = "Wolf" } }
 
--- One top pick per mode, from the PICKS above: the family its sources rank first for that mode.  Three guides, one per mode.
-local TOP = { PvP = "Spider", Solo = "Cat", Party = "Wolf" }
-local order = 0
-for _, mode in ipairs(MODES) do
-    order = order + 1
-    local family = TOP[mode]
-    local pick = PICKS[family .. "|" .. mode]
-    -- the guide format splits steps on ";", so the source list uses commas
-    local why = pick[2]:gsub(";", ",")
-    local src = pick[3]:gsub(";", ",")
-    local text = ("N %s family (%s pick)|N|%s Source: %s."):format(family, mode, why, src)
-    NS.Guide.Register({ id = "pets:" .. mode:lower(), name = mode .. " pet: " .. family, type = "Pets",
+for order, p in ipairs(PICKS) do
+    NS.Guide.Register({ id = "pets:" .. p.mode:lower(), name = p.mode .. " pet: " .. p.family, type = "Pets",
         classFolder = "Hunter", minlevel = 1, maxlevel = 60, forever = true,
-        petKind = mode:lower(), petFamily = family, petPick = true, petOrder = order, text = text })
+        petKind = p.mode:lower(), petFamily = p.family, petPick = true, petOrder = order,
+        text = ("N No %s found that you can reach|N|Tame any %s near your level.|"):format(p.family:lower(), p.family:lower()) })
 end

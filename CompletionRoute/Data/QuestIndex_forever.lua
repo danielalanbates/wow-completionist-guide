@@ -7,7 +7,7 @@
 -- Generated, gitignored.  Re-run after the route files change.
 local _, NS = ...
 if (NS.dataFlavor or NS.flavor) ~= "forever" then return end
-NS.QuestIndex = { flavor = "forever", v = 2, routes = 202, quests = 3644, noquest = 193,
+NS.QuestIndex = { flavor = "forever", v = 2, routes = 202, quests = 3644, noquest = 192,
 conds = {
 "Alliance\9\9",
 "Horde\9\9",
@@ -468,7 +468,6 @@ r = {
 ["dungeon:forever:onyxia-s-lair:Horde"]="1060||2:7490,7491",
 ["dungeon:forever:ruins-of-ahn-qiraj"]="35076|8791|13:8692,8700,8708|50:8696,8704,8712|3:8691,8699,8707|51:8695,8703,8711|4:8689,8697,8705|5:8693,8701,8709|52:8690,8698,8706|6:8694,8702,8710|14:8556,8557,8558",
 ["dungeon:forever:temple-of-ahn-qiraj"]="1168|8801,8579,8802",
-["legacy:forever:rewards"]="1358",
 ["legacy:forever:classes"]="5004",
 ["legacy:forever:tradeskills"]="2973",
 ["legacy:forever:player-vs-player"]="1701",

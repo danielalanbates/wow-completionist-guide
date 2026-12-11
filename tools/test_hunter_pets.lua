@@ -29,7 +29,7 @@ check(party and party.petFamily == "Wolf" and party.petKind == "party", "the Par
 check(pvp and pvp.classFolder == "Hunter" and pvp.type == "Pets", "pet guides sit in the Hunter class folder")
 local count = 0 for _, id in ipairs(G.list) do local x = G.registry[id] if x and x.type == "Pets" then count = count + 1 end end
 check(count == 3, "three pet guides, one per mode (" .. count .. ")")
-check(pvp and pvp.text:find("Source:", 1, true) ~= nil and pvp.text:find("PlayHub", 1, true) ~= nil, "the PvP step names its pick and sources")
+check(pvp and pvp.text:find("Tame any spider", 1, true) ~= nil, "without a pick the guide still says what to tame")
 
 -- each route starts its mode's pick
 check(A.Start("Pets", "pvp") ~= false and A.KindOf("Pets") == "pvp", "the PvP route starts")

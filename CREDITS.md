@@ -23,8 +23,7 @@ Data sources used by the generators (facts only where noted). Full licence notes
   Corrections applied. Facts only (ids and coordinates); no text, code or artwork. The Questie name and logo are not
   used in the add-on: a placed step's note says "(location: community quest database spawn of npc N)". Source and
   commit of every value: `docs/verification.sqlite`, table `questie_points`. See `docs/EMU_DATA.md`.
-* **Pet spiders** (Data/PetSpiders_forever.lua, from tools/pets/gen_spiders.py): creature names, levels and positions from the same Questie Forever data (facts only).
-* **Named pets** (Data/PetNamed_forever.lua, from tools/pets/gen_named.py): Broken Tooth's level and positions from the same Questie data; the choice of Broken Tooth comes from Icy Veins and DoTesports.
+* **Hunter pet targets** (Data/PetTargets_forever.lua, from tools/pets/gen_targets.py): which wild beasts teach Web and Furious Howl as listed by [Petopia Forever](https://www.wow-petopia.com/forever/abilities.php), [ForeverBeasts](https://foreverbeasts.com/), [ConquestCapped](https://conquestcapped.com/guides/wow-forever/hunter-pet-abilities/) and [WarcraftMaps](https://warcraftmaps.com/hunter-pets/abilities) (names, ranks and zones only; two or more agree, tools/pets/teachers.tsv). Tameable beasts, levels and positions: cmangos classic-db (GPL-3.0). The choice of Broken Tooth for solo comes from Icy Veins and DoTesports.
 * **Events** (Data/Events_forever.lua, from tools/events/gen_events.py): holiday dates and names from the client's
   Holidays, HolidayNames, QuestSort, UiMap and ItemSparse tables (wago.tools DB2 exports, Forever build). Quest ids for
   each event, quest giver and turn-in positions, and item sources come from Questie's Forever database (the same facts as

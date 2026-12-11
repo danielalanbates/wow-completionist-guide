@@ -127,4 +127,12 @@ INSERT INTO issues VALUES
  ('2026-12-08','Arrow suggested hearthing when standing 10 yd from home due to drifted saved bind coords and no proximity floor','fixed','Routing/TravelGraph.lua validates bind vs GetBindLocation and InnData within BIND_MAX_DRIFT=300 yd, heals drifted bind on PLAYER_UPDATE_RESTING, clears/validates hearthPending, and skips hearth edges within HEARTH_MIN_YARDS=200 of home (with Replan.OneShotLandings parity)');
 INSERT INTO runs VALUES
  ('2026-12-08','test_offline + test_auto_route + check_all + test_publish','all','pass','offline PASS (incl. Hearth validation/proximity), 275 auto_route, check_all + test_publish all pass');
+INSERT INTO issues VALUES
+ ('2026-12-10','Hunter pet guides: no Web spider, no named wolf, pick in Alliance land for a Horde hunter, "no steps left" after a skip','fixed','Core/PetPick.lua + tools/pets/ (teachers from pet databases, positions cmangos); not confirmed in game');
+INSERT INTO issues VALUES
+ ('2026-12-10','Legacy Points Season Rewards guide only listed the rewards','fixed','removed in tools/gen_legacy.py');
+INSERT INTO issues VALUES
+ ('2026-12-10','Release gate fails: Data/Events_forever.lua credits Questie','open','tools/package_release.py interop-derived');
+INSERT INTO runs VALUES
+ ('2026-12-10','test_pet_pick, test_hunter_pets, test_auto_route, test_offline, test_kinds, test_accordion, test_legacy, test_load_all, validate_toc','forever','pass','full check_all not run (game open)');
 COMMIT;
