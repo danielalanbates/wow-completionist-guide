@@ -1725,9 +1725,11 @@ function P.FindTogether(cur)
     for _, q in ipairs(U.LogQuests()) do
         local u = idx and idx[q]
         local steps = (u and u.steps) or byQ[q]
-        if not (NS.Skip and NS.Skip.IsRemoved(q)) and not (NS.Auto and NS.Auto.IsQuestIgnored and NS.Auto.IsQuestIgnored(q))
-            and not U.IsQuestComplete(q) and not (accDone and NS.Account.OtherDidQuest({ q })) and (not u or NS.Auto.Offer(u)) then
-            local _, complete = U.QuestLogState(q)
+        local _, complete = U.QuestLogState(q)
+        local ignored = NS.Auto and NS.Auto.IsQuestIgnored and NS.Auto.IsQuestIgnored(q)
+        local handIn = ignored and complete and not NS.Auto.IsHandInIgnored(q)   -- finished anyway: list its turn-in
+        if not (NS.Skip and NS.Skip.IsRemoved(q)) and (not ignored or handIn)
+            and not U.IsQuestComplete(q) and not (accDone and NS.Account.OtherDidQuest({ q })) and (not u or handIn or NS.Auto.Offer(u)) then
             local listed, circle = false, circles[q]
             for _, s in ipairs(steps or {}) do
                 if s ~= cur and not P.IsDone(s) and Cond.StepApplies(s) then

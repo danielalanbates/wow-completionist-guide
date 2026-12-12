@@ -1,5 +1,9 @@
 # Handoff for the next AI (written 2026-11-10, 16:30 Pacific)
 
+**2026-12-11 (ignored quests are handed in):** `auto.ignoredQuests` kept a finished quest out of `TurnInsFirst`; now only
+`auto.ignoredHandIns` (ignored while already complete) does. Test: `tools/test_ignored_turnin.lua`. Reproduced from the
+owner's SavedVariables with `tools/replay_char.lua --spec`. Open: not confirmed in game.
+
 **2026-12-11 (escort label, one-leg flights):** `Data/Escorts.lua` (hand-reviewed ids, Classic + TBC) and `G.IsEscort`
 (Core/Guide.lua) mark escort quests; others are found by a note sentence starting "Escort ...". `TG.FindPath` now joins
 consecutive taxi hops (`leg.hops` keeps the stops). Test: `tools/test_escort_flights.lua`. New TOC file: restart the client

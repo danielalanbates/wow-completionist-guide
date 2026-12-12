@@ -73,6 +73,7 @@ function A.Store()
     s.done = s.done or {}
     s.ignored = s.ignored or {}
     s.ignoredQuests = s.ignoredQuests or {}
+    s.ignoredHandIns = s.ignoredHandIns or {}          -- ignored when already finished: the hand-in itself is unwanted
     for k in pairs(s.ignored) do
         if type(k) == "string" and k:sub(1, 6) == "batch:" then s.ignored[k] = nil end
     end
@@ -85,6 +86,9 @@ local function doneSet(cat)
 end
 local ignoreHistory = {}
 function A.IsQuestIgnored(q) return q and A.Store().ignoredQuests[q] ~= nil or false end
+-- "Ignore" says "do not send me to do this".  A quest ignored while unfinished and finished anyway is still handed in
+-- when the player passes its turn-in (owner, 2026-12-11: question marks all around Ratchet, sent to the flight master).
+function A.IsHandInIgnored(q) return A.IsQuestIgnored(q) and A.Store().ignoredHandIns[q] == true end
 function A.IsIgnored(u)
     if not u then return false end
     local st = A.Store()
@@ -100,11 +104,11 @@ end
 function A.ClearIgnored(cat)
     local st = A.Store()
     if not cat then
-        st.ignored, st.ignoredQuests = {}, {}
+        st.ignored, st.ignoredQuests, st.ignoredHandIns = {}, {}, {}
         ignoreHistory = {}
     else
         for k, v in pairs(st.ignored) do if v == cat then st.ignored[k] = nil end end
-        for k, v in pairs(st.ignoredQuests) do if v == cat then st.ignoredQuests[k] = nil end end
+        for k, v in pairs(st.ignoredQuests) do if v == cat then st.ignoredQuests[k], st.ignoredHandIns[k] = nil, nil end end
         for i = #ignoreHistory, 1, -1 do if ignoreHistory[i].cat == cat then table.remove(ignoreHistory, i) end end
     end
     A.gen = A.gen + 1
@@ -1323,7 +1327,7 @@ function A.TurnInsFirst(upcoming)
     local ready = {}
     for _, q in ipairs(U.LogQuests()) do
         local _, complete = U.QuestLogState(q)
-        if complete and not A.IsQuestIgnored(q) and not (NS.Skip and NS.Skip.IsRemoved(q)) and not U.IsQuestComplete(q) and not otherDid({ q = q }) then
+        if complete and not A.IsHandInIgnored(q) and not (NS.Skip and NS.Skip.IsRemoved(q)) and not U.IsQuestComplete(q) and not otherDid({ q = q }) then
             local s = turnInStep(g, q)
             if s and not P.IsDone(s) then
                 local d = yards(s)
@@ -1345,7 +1349,8 @@ function A.TurnInsFirst(upcoming)
     end
     local out, taken = {}, {}
     for _, r in ipairs(ready) do
-        if r.d <= A.TURNIN_YARDS or plan.goBack then
+        -- an ignored quest is handed in in passing, never travelled back for
+        if r.d <= A.TURNIN_YARDS or (plan.goBack and not A.IsQuestIgnored(r.q)) then
             -- the step on screen stays itself when it is this very turn-in
             local keep = P.current and TURNIN[P.current.action] and P.current.qid and P.current.qid[1] == r.q and P.current
             out[#out + 1], taken[r.q] = keep or r.s, true
@@ -2038,7 +2043,10 @@ function A.IgnoreCurrent(step)
     local key = (u and u.key) or (q and ("q" .. q)) or (step.attItem and ("i" .. step.attItem)) or step.key
     if not key then return false end
     st.ignored[key] = cat
-    if q then st.ignoredQuests[q] = cat end
+    if q then
+        local _, complete = U.QuestLogState(q)
+        st.ignoredQuests[q], st.ignoredHandIns[q] = cat, (U.IsOnQuest(q) and complete) and true or nil
+    end
     local lbl = G.StepTitle(step)
     ignoreHistory[#ignoreHistory + 1] = { cat = cat, key = key, q = q, title = lbl }
     exhausted[cat] = nil
@@ -2060,7 +2068,7 @@ function A.UnignoreLast()
         st.dungeon = e.dungeon
     end
     if e.key then st.ignored[e.key] = nil end
-    if e.q then st.ignoredQuests[e.q] = nil end
+    if e.q then st.ignoredQuests[e.q], st.ignoredHandIns[e.q] = nil, nil end
     exhausted[g.auto] = nil
     A.gen = A.gen + 1
     NS:Print(("Restored: %s"):format(tostring(e.title or e.key)))
