@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Escort quests say "(Escort)" in the step window, step list, arrow and map tooltip, and their accept and objective steps say why the NPC may be missing.
+- A flight that passes other flight masters is shown as one flight (Orgrimmar to Ratchet no longer says to fly to the Crossroads and take off again).
 - Optional lead-in quests no longer hide the quest they lead to (85 were waiting on one), and close once that quest is taken. The Ashenvale Hunt now goes straight to Senani Thunderheart (the Jorn, Orgrimmar and Thunder Bluff pickups are dropped).
 - Map marker: only "1", the current step, is drawn (the "2" marked steps that were not on screen). Hovering it names the step.
 - Hunter pet guides now each name one beast: PvP a spider that teaches Web, Party a wolf that teaches Furious Howl, Solo a cat for your level (Broken Tooth from 37). Never in the other faction's zones. Skip shows another beast, and choosing the guide again is never empty (an old skip caused "no steps left").

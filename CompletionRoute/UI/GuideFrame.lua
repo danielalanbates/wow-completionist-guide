@@ -347,6 +347,7 @@ end)
 local function stepTooltip(owner, s)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:SetText(G.StepActionLabel(s) .. ": " .. G.StepTitle(s), 1, 0.82, 0, 1, true)
+    if G.EscortWhy(s) then GameTooltip:AddLine(G.EscortWhy(s), 1, 0.6, 0.2, true) end
     if s.note then GameTooltip:AddLine(s.note, 1, 1, 1, true) end
     if s.qid then GameTooltip:AddLine("Quest ID: " .. table.concat(s.qid, ", "), 0.6, 0.6, 0.6) end
     if s.zone then GameTooltip:AddLine("Zone: " .. U.MapName(s.zone) .. (s.coords and (" " .. string.format("%.1f, %.1f", s.coords[1].x * 100, s.coords[1].y * 100)) or ""), 0.6, 0.6, 0.6) end
@@ -536,6 +537,8 @@ function GF.Update()
     local scope = G.AchievementScope(s)      -- achievement steps say whether the account or this character earns them
     if scope then note = note .. (note ~= "" and " " or "") .. "|cff888888[" .. scope .. "]|r" end
     if s.optional then note = "|cff888888(optional)|r " .. note end
+    local why = G.EscortWhy(s)      -- first, so a long note cannot push it off the card
+    if why then note = "|cffff9933" .. why .. "|r " .. note end
     card.note:SetText(note)
     local list = P.CurrentSteps and P.CurrentSteps()
     GF.listMode = list and true or false
@@ -756,6 +759,7 @@ function GF.ShowDetail(step)
     dTitle:SetWidth(W - 42); dBody:SetWidth(W - 24)
     dTitle:SetText(("|cffffd200%s|r: %s"):format(G.StepActionLabel(step), G.StepTitle(step)))
     local lines = {}
+    if G.EscortWhy(step) then lines[#lines + 1] = "|cffff9933" .. G.EscortWhy(step) .. "|r" end
     if step.note and step.note ~= "" then lines[#lines + 1] = step.note end
     if step.target then lines[#lines + 1] = "|cff7ddf8fWho / what:|r " .. tostring(step.target) end
     if step.qid then

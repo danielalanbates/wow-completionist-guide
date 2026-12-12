@@ -1611,7 +1611,11 @@ end
 -- One line of the "Current Steps" list (and what the arrow says once there): every step in the same shape, with its
 -- live count (owner, 2026-12-02: "Palemane Poacher slain (5)" does not say how many are done).
 -- ---------------------------------------------------------------------------
-local function questName(q, step) return (q and U.QuestTitle(q)) or (step and G.StepTitle(step)) or ("Quest " .. tostring(q)) end
+local function questName(q, step)
+    local name = q and U.QuestTitle(q)
+    if name then return name .. G.EscortTag(step) end        -- G.StepTitle adds the tag itself
+    return (step and G.StepTitle(step)) or ("Quest " .. tostring(q))
+end
 -- the game's objective line, its own count (first or last, by client) replaced by one "done/needed"
 function P.ObjectiveText(o)
     local text = tostring(o.text or ""):gsub("^%s*%d+%s*/%s*%d+%s*", ""):gsub("%s*:?%s*%d+%s*/%s*%d+%s*$", "")
@@ -1664,6 +1668,8 @@ function P.StepEntry(step, q, o)
     -- the step on screen also shows the game's own instructions, which may name a second half ("smash them at a forge")
     if not counted then e.note = extraNote(step, e.text)
     elseif step == P.current then e.note = P.QuestHow(q) end
+    local why = ACCEPTING[a] and G.EscortWhy(step)
+    if why then e.note = e.note and (why .. " " .. e.note) or why end
     return e
 end
 -- The current step and everything doable beside it, none of them first among them: grouped by kind, then quest.

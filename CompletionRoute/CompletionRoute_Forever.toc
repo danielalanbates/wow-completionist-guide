@@ -60,6 +60,7 @@ Data\Teleports.lua
 Data\Inns.lua
 Data\Farm_routes.lua
 Data\QuestCoordFixes.lua
+Data\Escorts.lua
 Data\ZoneAliases.lua
 Data\Community.lua
 Data\Roads_ek.lua

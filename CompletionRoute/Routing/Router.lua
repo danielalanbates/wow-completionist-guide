@@ -341,7 +341,12 @@ end
 -- What should the arrow show?
 -- returns rec = { mode, wx, wy, inst, text, item, spell, eta, dist, step }
 -- Clear far-distance arrow text: tell Accept / Turn in / counted objectives apart instead of "Go to <quest>" for all of them.
-local function farText(step, fly)
+local function escortMark(step, text)          -- the arrow says "(Escort)" too, once
+    local tag = NS.Guide and NS.Guide.EscortTag and NS.Guide.EscortTag(step) or ""
+    if tag == "" or not text or text:find(tag, 1, true) then return text end
+    return text .. tag
+end
+local function farWords(step, fly)
     local t = step.title or ""
     local a = step.action
     local G = NS.Guide
@@ -358,6 +363,8 @@ local function farText(step, fly)
     end
     return verb .. t
 end
+
+local function farText(step, fly) return escortMark(step, farWords(step, fly)) end
 
 R.NEAR_YARDS = 100
 R.KILL_ARRIVE_YARDS = 60
@@ -480,7 +487,7 @@ function R.Recommendation()
         rec.area = (useCrossbones and nearYards > R.NEAR_YARDS) or nil
         local G = NS.Guide
         local explorePrefix = (G and G.IsExploreStep and G.IsExploreStep(step)) and "Explore " or nil
-        rec.text = NS.Progress.nowText or (explorePrefix and (explorePrefix .. (step.title or "")) or step.title)
+        rec.text = escortMark(step, NS.Progress.nowText or (explorePrefix and (explorePrefix .. (step.title or "")) or step.title))
         return rec
     end
     if rec.locSource == "zone" then rec.text = "Travel to " .. tostring(U.MapName and U.MapName(step.zone) or "the zone") .. " (no exact spot)" end

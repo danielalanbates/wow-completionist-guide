@@ -1,5 +1,10 @@
 # Handoff for the next AI (written 2026-11-10, 16:30 Pacific)
 
+**2026-12-11 (escort label, one-leg flights):** `Data/Escorts.lua` (hand-reviewed ids, Classic + TBC) and `G.IsEscort`
+(Core/Guide.lua) mark escort quests; others are found by a note sentence starting "Escort ...". `TG.FindPath` now joins
+consecutive taxi hops (`leg.hops` keeps the stops). Test: `tools/test_escort_flights.lua`. New TOC file: restart the client
+once. Open: nothing confirmed in game; Wrath-to-Retail escorts rely on the note rule alone.
+
 **2026-12-10 (hunter pet guides rebuilt):** `Core/PetPick.lua` writes one step per mode from `Data/PetTargets_forever.lua`.
 Rebuild: `tools/pets/extract_beasts.py <cmangos dump>` then `tools/pets/gen_targets.py`; ability teachers are curated in
 `tools/pets/teachers.tsv`. Web and Furious Howl rank levels were read from Blizzard's SpellLevels (build 1.60.1.70790).

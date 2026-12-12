@@ -596,6 +596,7 @@ function QA.WantedTaxiTargets()
                 local chain = {}
                 for i = startIdx, #legs do
                     if legs[i].mode ~= "taxi" or not legs[i].to then break end
+                    for _, h in ipairs(legs[i].hops or {}) do chain[#chain + 1] = h end
                     chain[#chain + 1] = legs[i].to
                 end
                 local out = {}

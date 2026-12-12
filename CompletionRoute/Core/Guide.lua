@@ -46,6 +46,26 @@ G.ACTION_ICON = { A="Interface\\GossipFrame\\AvailableQuestIcon", a="Interface\\
 -- Steps whose position is location-driven and may be reordered by the optimizer
 local ROUTABLE = { A=true, C=true, T=true, K=true, r=true, B=true, ["$"]=true, l=true, ["!"]=true }
 
+-- Escort quests: the NPC walks off with whoever is on the quest, so it can be missing from its spot. Data/Escorts.lua
+-- lists the Classic and TBC ones; any other quest is one when a sentence of a guide note starts "Escort ...".
+local escortByNote = {}
+local ESCORT_LISTED = { era = true, forever = true, tbc = true }
+local ESCORT_WHY_ON = { A = true, a = true, C = true, ["!"] = true }
+G.ESCORT_WHY = "Escort quest: if the NPC is not there, someone else is escorting them. Wait for them to come back."
+function G.IsEscort(step)
+    if not (step and step.qid) then return false end
+    local listed = ESCORT_LISTED[NS.dataFlavor or NS.flavor] and NS.EscortQuests
+    for _, q in ipairs(step.qid) do
+        if escortByNote[q] or (listed and listed[q]) then return true end
+    end
+    return false
+end
+function G.EscortTag(step) return G.IsEscort(step) and " (Escort)" or "" end
+-- the reason, on the steps where the player goes looking for the NPC: accepting and doing the quest
+function G.EscortWhy(step)
+    return (step and ESCORT_WHY_ON[step.action] and G.IsEscort(step)) and G.ESCORT_WHY or nil
+end
+
 -- Parse "1^2^3" or "1&2" or "1;2" -> list of ints (semantics of ^ (or) vs & (and) kept in .andor)
 local function intlist(v)
     if not v then return nil end
@@ -167,6 +187,9 @@ function G.ParseLine(text, lineno, defaultZone)
     if step.route == nil then step.route = ROUTABLE[action] or false end
     -- steps with map coords: normalise
     if step.coords and step.coords.player then step.coords = nil step.atPlayer = true end
+    if step.qid and step.note and (step.note:find("^Escort ") or step.note:find("%. Escort %u")) then
+        for _, q in ipairs(step.qid) do escortByNote[q] = true end
+    end
     if step.action == "L" then step.minlevel = tonumber(step.title:match("%d+")) or step.minlevel end
     return step
 end
@@ -176,8 +199,8 @@ end
 -- written as "Quest 12345" and swapped for the real one the moment the client can answer for that id.
 -- How many to make, which trainer the engine chose (ALT), and the skill so far: part of the title, not of step.title.
 local function titleExtras(step)
-    if not (step.count or step.altName or step.skill) then return "" end
-    local out = ""
+    local out = G.EscortTag(step)
+    if not (step.count or step.altName or step.skill) then return out end
     if step.count then out = out .. " x" .. step.count end
     if step.altName and step.altName ~= "" then out = out .. " - " .. step.altName end
     if step.skill and NS.Professions then

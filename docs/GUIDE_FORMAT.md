@@ -55,6 +55,9 @@ client keeps secret (Retail, in combat) is never compared.
 
 CompletionRoute-only: `|RAD|` waypoint radius in yards (`G` steps) · `|KIND|` what grows there · `|ROUTE|` mark a step as reorderable, `|FIXED|` never reorder. Defaults: A/C/T/K/r/B/$/l/! reorderable, everything else fixed (acts as an anchor).
 
+## Escort quests
+A quest listed in `Data/Escorts.lua` (Classic Era, WoW Forever, TBC), or with a note sentence that starts "Escort ...", is shown as "(Escort)", and its accept and objective steps say why the NPC may be missing.
+
 ## Profession and gold tags
 Any action can carry these (`Core/Guide.lua` parses, `Core/Professions.lua` reads the client, `Core/Progress.lua` completes).
 

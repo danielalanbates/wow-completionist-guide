@@ -935,6 +935,20 @@ function TG.FindPath(sx, sy, sinst, gx, gy, ginst, opts)
             last.road = last.road or l.road
         else merged[#merged + 1] = l end
     end
+    -- A flight master's map offers every destination the character has reached and flies through the ones between, so
+    -- consecutive hops are one flight: showing "fly to Crossroads" on the way to Ratchet made the player land there
+    -- and take off again (owner, 2026-12-11).  Not past a stop never discovered ("faction" policy): that one is landed at.
+    local flights = {}
+    for _, l in ipairs(merged) do
+        local last = flights[#flights]
+        if last and last.mode == "taxi" and l.mode == "taxi" and not last.discover then
+            last.hops = last.hops or {}
+            last.hops[#last.hops + 1] = last.to
+            last.data = { copper = (last.data.copper or 0) + (l.data.copper or 0), len = (last.data.len or 0) + (l.data.len or 0) }
+            last.to, last.cost, last.discover, last.title = l.to, last.cost + l.cost, l.discover, l.title
+        else flights[#flights + 1] = l end
+    end
+    merged = flights
     -- the walk onto a flight master the character has not discovered yet is where it gets picked up
     for i, l in ipairs(merged) do
         if l.mode == "taxi" and l.pickup then
