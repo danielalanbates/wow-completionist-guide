@@ -24,6 +24,11 @@ SlashCmdList.COMPLETIONROUTE = function(msg)
             NS:Print("Abandon no-XP quests is " .. (NS.QuestAuto.AbandonOn() and "on." or "off.") .. "  /cr abandon on|off")
             for _, row in ipairs(NS.QuestAuto.GreyQuests()) do NS:Print("  would abandon: " .. tostring(row.title or row.q)) end
         end
+    elseif cmd == "speed" then
+        if not NS.Speed then NS:Print("Speed leveling is not available on this game version.")
+        elseif rest == "off" then NS.Speed.Stop() NS.Auto.Reconsider() NS:Print("Speed leveling off.")
+        elseif rest == "plan" then NS.SpeedPlan.Toggle()
+        else NS.Speed.Start() end
     elseif cmd == "town" then
         NS.db.profile.townTrips = rest == "on"
         NS:Print("Trips back to town while quests are open out here: " .. (rest == "on" and "on, when they save walking." or "off."))

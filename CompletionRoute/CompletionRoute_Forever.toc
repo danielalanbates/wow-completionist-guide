@@ -42,6 +42,7 @@ Core\Disenchant.lua
 Core\Events.lua
 Core\PetPick.lua
 Core\AutoRoute.lua
+Core\Speed.lua
 Data\Taxi_era.lua
 Data\Taxi_forever.lua
 Data\MapFix_forever.lua
@@ -51,6 +52,7 @@ Data\Taxi_retail.lua
 Data\RouteOrder_forever.lua
 Data\QuestDeps_forever.lua
 Data\QuestReq_forever.lua
+Data\QuestXP_classic.lua
 Data\Breadcrumbs_forever.lua
 Data\ObjSpots_forever.lua
 Data\QuestIndex_forever.lua
@@ -77,6 +79,7 @@ UI\Arrow.lua
 UI\GuideFrame.lua
 UI\Beacon.lua
 UI\GuideMenu.lua
+UI\SpeedPlan.lua
 UI\Options.lua
 UI\Minimap.lua
 UI\Characters.lua

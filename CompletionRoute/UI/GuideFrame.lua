@@ -484,7 +484,7 @@ function GF.Update()
         real = real.standsFor or real
         for i, st in ipairs(P.steps) do if st == real then pos = i break end end
     end
-    local name = ("|cff3ec6ff%s|r"):format(G.DisplayName(P.guide))
+    local name = ("|cff3ec6ff%s|r"):format((NS.Speed and NS.Speed.Active()) and NS.Speed.Title() or G.DisplayName(P.guide))
     local worth = ""
     if P.guide.auto then
         setTitle(name, "", (NS.Replan and NS.Replan.running) and "  |cff6ac9ffre-planning...|r" or "")

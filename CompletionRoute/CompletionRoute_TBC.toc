@@ -33,6 +33,7 @@ Core\Farm.lua
 Core\Instances.lua
 Core\Recommend.lua
 Core\AutoRoute.lua
+Core\Speed.lua
 Data\Taxi_era.lua
 Data\Taxi_tbc.lua
 Data\Taxi_mop.lua
@@ -40,6 +41,7 @@ Data\Taxi_retail.lua
 Data\RouteOrder_tbc.lua
 Data\QuestDeps_tbc.lua
 Data\QuestReq_tbc.lua
+Data\QuestXP_tbc.lua
 Data\ObjSpots_tbc.lua
 Data\QuestIndex_tbc.lua
 Data\ATTItems_tbc.lua
@@ -65,6 +67,7 @@ UI\Arrow.lua
 UI\GuideFrame.lua
 UI\Beacon.lua
 UI\GuideMenu.lua
+UI\SpeedPlan.lua
 UI\Options.lua
 UI\Minimap.lua
 UI\Characters.lua

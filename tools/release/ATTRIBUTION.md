@@ -68,7 +68,9 @@ header; a file with no such step holds no contributed data.
 (https://github.com/ATTWoWAddon/AllTheThings, MIT licence). `Data/QuestReq_*.lua` holds only ids: which quests need a
 profession, skill level or specialization, from AllTheThings and the community quest database
 (https://github.com/Questie/QuestieDB, GPL-3.0). `Data/ObjSpots_*.lua` holds only ids and coordinates of quest
-objectives, from QuestieDB. No text, code or artwork of either project is included. The AllTheThings notice:
+objectives, from QuestieDB. `Data/QuestXP_*.lua` holds only numbers for speed leveling: the experience, kills and
+mob level of each quest and of each level, from cmangos classic-db and tbc-db (https://github.com/cmangos, GPL-3.0).
+No text, code or artwork of any of these projects is included. The AllTheThings notice:
 
 > MIT License. Copyright (c) 2026 AllTheThings WoW Addon.
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated

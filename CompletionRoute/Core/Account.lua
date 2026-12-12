@@ -681,6 +681,8 @@ end
 -- Honours the step's and/or semantics (|QID|1&2| = all, |QID|1^2| = any).
 function A.OtherDidQuest(qids)
     if not A.Enabled() or not qids or not NS.db.profile.accountQuests then return false end
+    -- speed leveling: a quest an alt finished still pays this character its experience
+    if NS.Speed and NS.Speed.Active() then return false end
     local wantAll = qids.andor == "and"
     for k, c in pairs(NS.db.global.chars) do
         if k ~= A.key and c.quests and A.CharInScope(k, c) then

@@ -143,6 +143,23 @@ with the commands in each table, because jobs may have finished, failed or been 
 | Equip | option "Include bind on equip", off by default |
 | Starter items | rare-drop quests wait until the item is held (NS.QuestRare) |
 
+## Speed leveling (2026-12-11)
+
+Owner: "a speed leveling auto quest guide ... route the player from 1 to last level in the most efficient route possible ... automatic ... maybe a 'load' button if it is computationally expensive". It is an extra, opt-in route: the completionist routes are unchanged (they still never drop a quest for experience).
+
+| Part | Where |
+|---|---|
+| Choice of the next group, whole-plan projection, time slicing | `Core/Speed.lua` |
+| Numbers per quest and per level | `Data/QuestXP_{classic,tbc}.lua`, from `tools/speed/gen_quest_xp.py` (cmangos, commits in CREDITS.md) |
+| The route walking the group | `Core/AutoRoute.lua` (A.Offer, A.LookAhead), `Core/Progress.lua` |
+| Plan window (Calculate button) | `UI/SpeedPlan.lua` |
+| Test | `tools/test_speed.lua` |
+
+* Offline estimate, level 1 to 60 as a Tauren hunter: about 114 h, 42 h of it plain killing, worked out in about 4 s of CPU. `SP.GRIND_SHARE` = 0.8; 1.0 estimates 107 h with 68 h killing, 0.6 estimates 125 h with 33 h.
+* Not modeled: shared kills between quests, hearthstone, boats and flight paths (long legs are priced as walking or a flight), rested experience, dungeons, group quests, competition for mobs. Forever quests missing from the database are priced at the typical value of their level.
+* Never run in a client. To check there: the group it picks, the window heading, the Calculate button, and any hitch while it works.
+* MoP and Retail have no numbers (different experience systems).
+
 ## 0. The goal (Daniel's words, condensed)
 
 An extremely versatile guide addon, freely available to anyone on **every** version of WoW (Classic Era, TBC Anniversary,

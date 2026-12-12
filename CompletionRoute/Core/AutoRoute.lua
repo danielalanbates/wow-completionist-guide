@@ -502,6 +502,8 @@ end
 function A.Offer(u)
     if not u then return true end
     if A.IsIgnored(u) then return false end
+    -- speed leveling (Core/Speed.lua): only the group of quests being walked
+    if u.cat == "Quests" and u.q and NS.Speed and NS.Speed.Excludes(u.q) then return false end
     local level = U.PlayerLevel()
     if observedElite[u.key] and not A.GroupContentOn() then return false end
     if observedRed[u.key] and observedRed[u.key] > level + A.LEVEL_ABOVE then return false end
@@ -1859,10 +1861,12 @@ local function planChains(g, inst, px, py)
     turnInStep(g, 0)                       -- builds the quest index
     local idx = unitIndex[pool]
     local chains, near = {}, false
+    local speed = NS.Speed and NS.Speed.Batch()      -- speed leveling: its group, wherever it lies on this continent
+    local area = speed and math.huge or A.PLAN_AREA
     local function keep(chain)
         if #chain.stops == 0 then return end
         for _, st in ipairs(chain.stops) do
-            if (st.x - px) ^ 2 + (st.y - py) ^ 2 <= A.PLAN_AREA ^ 2 then
+            if (st.x - px) ^ 2 + (st.y - py) ^ 2 <= area ^ 2 then
                 chains[#chains + 1] = chain
                 near = near or chain.must
                 return
@@ -1872,6 +1876,7 @@ local function planChains(g, inst, px, py)
     for _, q in ipairs(U.LogQuests()) do
         local _, complete = U.QuestLogState(q)
         local ignored = A.IsQuestIgnored(q) and not (complete and not A.IsHandInIgnored(q))
+        if speed and not speed[q] and not complete then ignored = true end
         if not ignored and not (NS.Skip and NS.Skip.IsRemoved(q)) and not U.IsQuestComplete(q) and not otherDid({ q = q }) then
             local chain = { must = true, stops = {} }
             if complete then
@@ -1897,7 +1902,13 @@ local function planChains(g, inst, px, py)
     if room > 0 then
         local index, found = grid(pool), {}
         local cx, cy = math.floor(px / CELL_YARDS), math.floor(py / CELL_YARDS)
-        local k = math.ceil(A.PLAN_REACH / CELL_YARDS)
+        local k = speed and -1 or math.ceil(A.PLAN_REACH / CELL_YARDS)
+        for q in pairs(speed or {}) do
+            local u = idx and idx[q]
+            if u and not u.dead and not U.IsOnQuest(q) and not U.IsQuestComplete(q) and not A.IsIgnored(u) then
+                found[#found + 1] = { u = u, d = q }
+            end
+        end
         for i = cx - k, cx + k do
             for j = cy - k, cy + k do
                 for _, e in ipairs(index[inst .. ":" .. i .. ":" .. j] or {}) do
@@ -1916,13 +1927,13 @@ local function planChains(g, inst, px, py)
             local u = e.u
             local st = A.UnitState(u)
             if type(st) == "table" and ACCEPT[st.action] and not P.OnOwnLog(st) and A.Offer(u) and A.SafeUnit(u) and A.SafeWay(st) then
-                local chain = { must = false, stops = {} }
+                local chain = { must = speed ~= nil, stops = {} }
                 local accept = planCopy(g, st)
                 if not P.IsDone(accept) and stop(chain, accept, inst, 1) then
                     questStops(g, u, u.q, inst, chain)
                     keep(chain)
                     taken = taken + 1
-                    if taken >= A.PLAN_NEW then break end
+                    if taken >= (speed and room or A.PLAN_NEW) then break end
                 end
             end
         end
@@ -1933,7 +1944,7 @@ end
 -- what a change means "plan again": the log, its objectives, what is ignored or skipped, the level
 local function planKey(g)
     -- memoKey: level, completed quests, account scope, the zone and every setting or ignore that changes the offer
-    local parts = { g.id, memoKey() }
+    local parts = { g.id, memoKey(), tostring(NS.Speed and NS.Speed.Batch()) }
     for _, q in ipairs(U.LogQuests()) do
         local _, complete = U.QuestLogState(q)
         parts[#parts + 1] = q .. (complete and "+" or "") .. (A.IsQuestIgnored(q) and "i" or "") .. (A.IsHandInIgnored(q) and "h" or "")
@@ -2189,6 +2200,8 @@ function A.Advance()
         A.lastCounts = counts
         if not u then
             setUnit(g, nil)
+            -- speed leveling: the group is used up (or cannot be reached): the next one is on its way
+            if cat == "Quests" and NS.Speed and NS.Speed.Stuck() then return false end
             exhausted[cat] = memoKey()
             local wait = counts and counts.blocked or 0
             if not said[cat] then
@@ -2328,6 +2341,8 @@ function A.Start(cat, opts)
     local st = A.Store()
     st.cat = cat
     if field then st[field] = kind end
+    -- choosing the Quests route itself ends speed leveling (NS.Speed.Start passes opts.speed)
+    if NS.Speed and not (type(opts) == "table" and opts.speed) then NS.Speed.Stop() end
     -- blocked marks are only for one sitting: a new start looks at everything again
     for k, v in pairs(doneSet(cat)) do if v == "blocked" then doneSet(cat)[k] = nil end end
     exhausted[cat] = nil

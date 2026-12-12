@@ -1366,6 +1366,8 @@ function P.Refresh(force)
         NS:Fire("STEPS_AUTOCOMPLETED")
         if changed and not fresh and P.guide then P.TouchRecent(P.guide.id, #P.steps) end
     end
+    -- speed leveling (Core/Speed.lua): a finished group or a new level asks for the next one
+    if NS.Speed and P.guide.auto == "Quests" then NS.Speed.Tick() end
     -- 2) let optimizer order the upcoming window
     -- Category routes (all but Dungeons, whose order is part of the run) take one step at a time: the nearest one that
     -- may be done now.  Chosen routes keep the planned window.

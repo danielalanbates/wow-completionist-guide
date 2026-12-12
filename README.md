@@ -90,6 +90,7 @@ Release zips are built with `tools/package_release.py` (see [docs/RELEASE.md](do
 ## Use
 
 * `/cr` — show or hide the step window · `/cr routes` — pick a route (`/cr guides` still works) · `/cr route` — explain the current route
+* `/cr speed` — speed leveling: the quests that pay most experience per minute from where you are (Era, Forever, TBC; an estimate) · `/cr speed plan` — the whole way to the level cap · `/cr speed off`
 * `/cr next` — mark the current step done · `/cr suggest` — the leveling route that fits your level best, weighed against the travel to it (`/cr switch` loads it)
 * Minimap button: left click = step window, right click = Routes, drag = move it around the minimap's edge (Options > *Minimap button* hides it)
 * `/or order` — show the optimizer's order for the upcoming steps · `/or taxi` — flight paths discovered (this character, account) and the flight rule · `/or hearth`

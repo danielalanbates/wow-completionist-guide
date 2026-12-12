@@ -1115,6 +1115,10 @@ local function categoryRows()
             end
         end
     end
+    if NS.Speed and NS.Speed.Supported() then
+        rows[#rows + 1] = { kind = "speed", depth = 0, action = "start", label = "Speed leveling", desc = "the fastest quests from your level" }
+        rows[#rows + 1] = { kind = "speed", depth = 1, action = "plan", label = "Speed leveling plan", desc = "the whole way to the level cap" }
+    end
     for _, cat in ipairs(Auto.Categories()) do
         if Auto.KIND_FIELD and Auto.KIND_FIELD[cat] then
             local togglePath = (cat == "Items") and ITEMS_PATH or catPath(cat)
@@ -1190,7 +1194,9 @@ function M.Refresh()
             b.opt:Hide()
             b:SetScript("OnClick", function(self)
                 -- a category row opens its routes; its "Auto: closest" row, and each Items kind, starts the route
-                if self.togglePath then
+                if self.speed == "start" then NS.Speed.Start() f:Hide()
+                elseif self.speed == "plan" then NS.SpeedPlan.Toggle() f:Hide()
+                elseif self.togglePath then
                     toggleOpen(self.togglePath)
                     M.Refresh()
                 elseif self.cat then NS.Auto.Start(self.cat, self.kindId) f:Hide()
@@ -1240,9 +1246,14 @@ function M.Refresh()
         b.text:ClearAllPoints()
         b.text:SetPoint("LEFT", indent, 0)
         b.text:SetPoint("RIGHT", b.right, "LEFT", -8, 0)
-        b.cat, b.kindId, b.togglePath, b.autoRow = nil, nil, nil, nil
+        b.cat, b.kindId, b.togglePath, b.autoRow, b.speed = nil, nil, nil, nil, nil
         if b.opt then b.opt:Hide() end
-        if row.kind == "cat" then
+        if row.kind == "speed" then
+            b.nodePath, b.gid, b.speed = nil, nil, row.action
+            b.text:SetText(("%s |cffff9933%s|r  |cff999999%s|r%s"):format(tex("Interface\\Icons\\Ability_Rogue_Sprint", row.depth == 0 and 16 or 14),
+                row.label, row.desc, (row.action == "start" and NS.Speed.Active()) and "  |cff00ff00(active)|r" or ""))
+            b.right:SetText("")
+        elseif row.kind == "cat" then
             b.nodePath, b.gid, b.cat, b.kindId, b.togglePath = nil, nil, row.cat, row.kindId, row.togglePath
             b.autoRow = row.autoRow and true or nil
             local st = catStyle(row.cat)
