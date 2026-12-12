@@ -177,11 +177,6 @@ NS:RegisterEvent("ADDON_LOADED", function(_, name)
     -- set into every character on every client, so a Classic character's own set is not known: it starts empty once (the
     -- merged set is kept as knownTaxiMerged, unused) and the next login harvest or flight-master visit fills it.
     NS.taxiShared = (NS.flavor == "retail") or false
-    -- WoW Forever flight paths belong to each character (owner, 2026-12-10: a new character was sent to a flight path other
-    -- characters had found).  The old harvest read undiscovered flight masters as discovered, both factions alike, so the
-    -- sets saved on Forever are cleared once; each character's own flight map refills its set.
-    if NS.isForever and not CompletionRouteCharDB.taxiCleared2 then CompletionRouteCharDB.knownTaxi = {} CompletionRouteCharDB.taxiCleared2 = true end
-    if NS.isForever and not CompletionRouteDB.taxiCleared2 then CompletionRouteDB.knownTaxi = {} CompletionRouteDB.taxiCleared2 = true end
     CompletionRouteDB.knownTaxi = CompletionRouteDB.knownTaxi or {}
     CompletionRouteCharDB.knownTaxi = CompletionRouteCharDB.knownTaxi or {}
     for id in pairs(CompletionRouteCharDB.knownTaxi) do CompletionRouteDB.knownTaxi[id] = true end
@@ -195,6 +190,12 @@ NS:RegisterEvent("ADDON_LOADED", function(_, name)
         CompletionRouteCharDB.knownTaxi = {}
     end
     CompletionRouteCharDB.taxiOwn = true
+    -- Outside Retail, a set saved before 2026-12-11 can hold every flight master of both factions: the world map data it
+    -- was read from calls all of them discovered.  Cleared once; the character's own flight map refills it
+    -- (Routing/TravelGraph.lua).  The account-wide set is not routed on here, so it is left alone.
+    if not NS.taxiShared and not CompletionRouteCharDB.taxiCleared3 then
+        CompletionRouteCharDB.knownTaxi, CompletionRouteCharDB.taxiCleared3 = {}, true
+    end
     NS.db = { profile = CompletionRouteDB.profile, char = CompletionRouteCharDB, global = CompletionRouteDB }
     NS.player = {
         faction = UnitFactionGroup("player"),

@@ -354,6 +354,9 @@ TG.MarkTaxiKnown = markKnown
 --   C_TaxiMap.GetAllTaxiNodes (flight map open): entries carry `state` (Current / Reachable / Unreachable)
 --   C_TaxiMap.GetTaxiNodesForMap (world map data, any time): entries carry `isUndiscovered` where the client has it;
 --     only an explicit false counts, an entry without the field says nothing about this character
+-- Outside Retail the world map data is not read at all, and the flight map only while it is open: on WoW Forever the
+-- world map calls every flight master discovered (owner, 2026-12-11: 74 "known" at level 20, told to fly to one never
+-- visited).
 -- A node is discovered when the client's own state names it (Reachable or Current in Enum.FlightPathState), or the
 -- client says isUndiscovered = false.  No state number is guessed: without the enum, a guessed Unreachable value made
 -- every flight master count as discovered on WoW Forever (owner, 2026-12-10).
@@ -373,14 +376,14 @@ local function harvestList(list)
     return learned
 end
 
-local function harvestMap(mapID)
+local function harvestMap(mapID, worldMap)
     if not (C_TaxiMap and mapID) then return 0 end
     local n = 0
     if C_TaxiMap.GetAllTaxiNodes then
         local ok, list = pcall(C_TaxiMap.GetAllTaxiNodes, mapID)
         if ok then n = n + harvestList(list) end
     end
-    if C_TaxiMap.GetTaxiNodesForMap then
+    if worldMap and C_TaxiMap.GetTaxiNodesForMap then
         local ok, list = pcall(C_TaxiMap.GetTaxiNodesForMap, mapID)
         if ok then n = n + harvestList(list) end
     end
@@ -437,9 +440,12 @@ end
 
 function TG.LearnTaxi(quiet, fromTaxiMap)
     local learned, fixed = 0, false
-    local map = U.PlayerPos()
-    learned = learned + harvestMap(map)
-    for _, m in ipairs(continentMaps()) do learned = learned + harvestMap(m) end
+    if NS.flavor == "retail" then
+        learned = learned + harvestMap(U.PlayerPos(), true)
+        for _, m in ipairs(continentMaps()) do learned = learned + harvestMap(m, true) end
+    elseif fromTaxiMap then
+        learned = learned + harvestMap((GetTaxiMapID and GetTaxiMapID()) or U.PlayerPos())
+    end
     -- retail FlightMapFrame pin harvest
     if FlightMapFrame and FlightMapFrame.pinPools and FlightMapFrame.pinPools.FlightMap_FlightPointPinTemplate then
         local unreachable = (Enum and Enum.FlightPathState and Enum.FlightPathState.Unreachable) or 2
@@ -475,10 +481,25 @@ function TG.LearnTaxi(quiet, fromTaxiMap)
     return learned
 end
 
+-- AllTheThings, where installed, keeps the flight paths each character was shown on an open flight map or talked to:
+-- a character starts from those instead of from nothing.
+function TG.ImportTaxi()
+    if NS.flavor == "retail" then return 0 end
+    local guid = UnitGUID and UnitGUID("player")
+    local c = guid and type(_G.ATTCharacterData) == "table" and _G.ATTCharacterData[guid]
+    local learned = 0
+    for id in pairs(type(c) == "table" and type(c.FlightPaths) == "table" and c.FlightPaths or {}) do
+        if type(id) == "number" and markKnown(id) then learned = learned + 1 end
+    end
+    if learned > 0 then TG.TaxiChanged() end
+    return learned
+end
+
 NS:RegisterEvent("TAXIMAP_OPENED", function() pcall(TG.LearnTaxi, false, true) end)
 NS:On("PLAYER_READY", function()
     NS:After(8, function()
         pcall(TG.LearnTaxi, true)
+        pcall(TG.ImportTaxi)
         local n = 0
         for _ in pairs(NS.db.char.knownTaxi) do n = n + 1 end
         if TG.TaxiShared() then for _ in pairs(NS.db.global.knownTaxi or {}) do n = n + 1 end end

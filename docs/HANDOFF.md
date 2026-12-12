@@ -1,5 +1,10 @@
 # Handoff for the next AI (written 2026-11-10, 16:30 Pacific)
 
+**2026-12-11 (flight paths, third report):** `GetTaxiNodesForMap` says `isUndiscovered = false` for every node on Forever (74
+"known" at level 20). Outside Retail only an open flight map is read (`GetAllTaxiNodes` state at `GetTaxiMapID`, legacy
+taxi API), plus `ATTCharacterData[guid].FlightPaths` (`TG.ImportTaxi`); character sets cleared once (`taxiCleared3`).
+Checked against the owner's saved data (8 paths, no flight to another). Open: not confirmed in game.
+
 **2026-12-11 (ignored quests are handed in):** `auto.ignoredQuests` kept a finished quest out of `TurnInsFirst`; now only
 `auto.ignoredHandIns` (ignored while already complete) does. Test: `tools/test_ignored_turnin.lua`. Reproduced from the
 owner's SavedVariables with `tools/replay_char.lua --spec`. Open: not confirmed in game.

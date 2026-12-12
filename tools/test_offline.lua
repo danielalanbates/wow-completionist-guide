@@ -718,9 +718,9 @@ do
     assert(TG.MarkTaxiKnown(4) == false, "MarkTaxiKnown reported an old node as new")
     -- the harvest counts only nodes the client says this character has (state on the flight map, or isUndiscovered == false)
     local savedTM = C_TaxiMap
-    C_TaxiMap = { GetTaxiNodesForMap = function() return { { nodeID = 5, isUndiscovered = false }, { nodeID = 2, isUndiscovered = true }, { nodeID = 8 } } end }
+    C_TaxiMap = { GetAllTaxiNodes = function() return { { nodeID = 5, isUndiscovered = false }, { nodeID = 2, isUndiscovered = true }, { nodeID = 8 } } end }
     NS.db.char.knownTaxi = {}
-    TG.LearnTaxi(true)
+    TG.LearnTaxi(true, true)
     C_TaxiMap = savedTM
     assert(NS.db.char.knownTaxi[5] and not NS.db.char.knownTaxi[2] and not NS.db.char.knownTaxi[8], "harvest trusted a node the client did not mark as discovered")
     NS.taxiShared = savedShared
