@@ -7,7 +7,7 @@ SRC="$(cd "$(dirname "$0")/.." && pwd)/CompletionRoute"
 if [ -z "$WOW_DIR" ]; then
   WOW_DIR="$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import wowdir; print(wowdir.find())' "$(cd "$(dirname "$0")" && pwd)")"
 fi
-WOW="${WOW_DIR:-/Volumes/EXTERNAL/Video Games/Mac/World of Warcraft}"
+WOW="${WOW_DIR:-/Applications/World of Warcraft}"
 # There is one build: what this script installs is what a player gets from a public release. Every client folder
 # gets the whole add-on folder, file for file what the release zip holds (tools/package_release.py, universal
 # layout); the zip only adds LICENSE.txt, ATTRIBUTION.md, README.md and the stamped version line of the TOCs. A client
