@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Plan ahead: the Quests route now orders your open quest steps (and new quests that are on the way) as one walking loop, lists the next ten numbered under "Next Steps", and plans again whenever an objective or quest changes or you head off elsewhere. Options > AddOns has a tick box to turn it off.
 - Flights are only suggested to flight paths you have. Outside Retail the game's world map calls every flight master discovered, so the add-on recorded all of them; it now reads only an open flight map (and, if you run AllTheThings, what it recorded for this character). Saved sets are cleared once.
 - A quest you ignored and then finished anyway is offered for turn-in when you pass within 250 yards (it was never offered, so the arrow sent you off past its question mark). Ignoring the turn-in step itself still keeps it away.
 - Escort quests say "(Escort)" in the step window, step list, arrow and map tooltip, and their accept and objective steps say why the NPC may be missing.

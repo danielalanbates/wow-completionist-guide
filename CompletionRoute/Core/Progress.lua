@@ -1375,8 +1375,27 @@ function P.Refresh(force)
         if oneAtATime then upcoming = NS.StepOrder.Nearest(upcoming, NS.Router, P.current) or upcoming
         else upcoming = NS.Router.OrderSteps(upcoming) or upcoming end
     end
+    -- the Quests route: the next steps as one loop (Core/AutoRoute.lua A.LookAhead), ahead of the loaded pick's own
+    local planned
+    -- (with nothing at hand the pick is finished: leave it, the next one is loaded below)
+    local atHand = upcoming[1] ~= nil
+    if not atHand and NS.Auto and NS.Auto.TurnInsFirst then
+        local okH, ready = pcall(NS.Auto.TurnInsFirst, {})
+        atHand = okH and ready and ready[1] ~= nil
+    end
+    if NS.Auto and NS.Auto.LookAhead and atHand then
+        local okL, loop = pcall(NS.Auto.LookAhead)
+        if okL and loop then
+            local have = {}
+            local function id(s) return (s.qid and s.qid[1] or s.key or s.title) .. ":" .. s.action end
+            for _, s in ipairs(loop) do have[id(s)] = true end
+            for _, s in ipairs(upcoming) do if not have[id(s)] then loop[#loop + 1] = s end end
+            upcoming, planned = loop, true
+        elseif not okL then NS:Debug("loop: " .. tostring(loop)) end
+    end
+    P.planned = planned
     if NS.Auto and NS.Auto.TurnInsFirst then
-        local okT, ordered = pcall(NS.Auto.TurnInsFirst, upcoming)
+        local okT, ordered = pcall(NS.Auto.TurnInsFirst, upcoming, planned)
         if okT and ordered then upcoming = ordered elseif not okT then NS:Debug("turn-ins: " .. tostring(ordered)) end
     end
     -- only beside a loaded pick: an empty one must still move on to the next (below)
@@ -1674,10 +1693,26 @@ function P.StepEntry(step, q, o)
 end
 -- The current step and everything doable beside it, none of them first among them: grouped by kind, then quest.
 -- nil = show the single-step card (Batch steps off, or a step that belongs to no quest and has no company).
+P.PLAN_STEPS = 10
 function P.CurrentSteps()
     local cur = P.current
     if not (cur and P.BatchStepsOn()) then return nil end
     local together = P.together or {}
+    if P.planned and #(P.order or {}) > 1 then
+        -- the plan, numbered, in the order to do it; only the first carries its note
+        local list = {}
+        for i = 1, math.min(#P.order, P.PLAN_STEPS) do
+            local e = P.StepEntry(P.order[i])
+            e.n = i
+            if i > 1 then e.note = nil end
+            list[i] = e
+        end
+        -- and what can be done here that the loop has no place for (the game's own marker knows it)
+        local onLoop = {}
+        for _, x in ipairs(P.order) do if x.qid then onLoop[x.qid[1]] = true end end
+        for _, e in ipairs(together) do if e.q and not onLoop[e.q] then list[#list + 1] = e end end
+        return list, true
+    end
     if not cur.qid and #together == 0 then return nil end
     local list = { P.StepEntry(cur) }
     for _, e in ipairs(together) do list[#list + 1] = e end

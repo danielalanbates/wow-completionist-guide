@@ -155,7 +155,7 @@ end
 local pools, dQuests, dInsideQuests = {}, nil, nil -- [cat] = { units, who }
 local observedElite, observedRed, observedGrey = {}, {}, {}
 NS:On("GUIDE_REGISTERED", function() pools = {} dQuests, dInsideQuests = nil, nil end)
-function A.Invalidate() pools = {} dQuests, dInsideQuests = nil, nil end
+function A.Invalidate() pools = {} dQuests, dInsideQuests = nil, nil A.look = nil end
 local function isInstanceMap(m)
     if not m then return false end
     if NS.Instances and NS.Instances.IsInstanceMap then return NS.Instances.IsInstanceMap(m) end
@@ -1312,7 +1312,7 @@ local function pointOf(s, inst)
 end
 
 -- `upcoming` with the turn-ins that should be done now in front, nearest first
-function A.TurnInsFirst(upcoming)
+function A.TurnInsFirst(upcoming, planned)
     P = P or NS.Progress
     local g = P.guide
     if not (g and g.auto == "Quests") then return upcoming end
@@ -1360,14 +1360,14 @@ function A.TurnInsFirst(upcoming)
     for _, s in ipairs(upcoming) do
         local q = s.qid and s.qid[1]
         if TURNIN[s.action] and q and taken[q] then
-        elseif not plan.goBack and q and ((TURNIN[s.action] and U.IsOnQuest(q)) or A.IsTownStep(s, pointOf(s, pinst), pinst))
+        elseif not planned and not plan.goBack and q and ((TURNIN[s.action] and U.IsOnQuest(q)) or A.IsTownStep(s, pointOf(s, pinst), pinst))
             and (yards(s) or math.huge) > A.TURNIN_YARDS then
             waiting[#waiting + 1] = s             -- after the work out here
         else rest[#rest + 1] = s end
     end
     for _, s in ipairs(rest) do out[#out + 1] = s end
     -- only town left in this pick while the field has work: leave it, a new pick (A.PickPool) follows
-    if #out == 0 and not plan.goBack and #plan.field > 0 then return {} end
+    if #out == 0 and not planned and not plan.goBack and #plan.field > 0 then return {} end
     for _, s in ipairs(waiting) do out[#out + 1] = s end
     return out
 end
@@ -1561,6 +1561,7 @@ function A.Follow(now)
     P = P or NS.Progress
     local g = P.guide
     if not (g and g.auto == "Quests" and P.current) then return false end
+    if A.PlanOn() and A.look and #A.look.path > 0 then return false end      -- the loop (A.LookAhead) follows the player
     now = now or (GetTime and GetTime()) or 0
     local _, _, _, inst, wx, wy = U.PlayerPos()
     if not wx then return false end
@@ -1750,6 +1751,234 @@ function A.Plan(g)
     plan.goBack = plan.saves >= A.RETURN_SAVES * need and plan.saves >= A.RETURN_SHARE * need * later
     A.going = plan.goBack
     return plan
+end
+
+-- ---------------------------------------------------------------------------
+-- The next steps as one loop (Routing/StepOrder.lua SO.Route)
+-- ---------------------------------------------------------------------------
+-- Owner, 2026-12-11.  Every open step of the quests in the log within PLAN_AREA yards is on the loop, with its hand-in;
+-- quests not taken yet join when they cost little extra walking.  Planned again whenever an objective, a quest or the
+-- level changes, or the player heads off somewhere else; otherwise the loop is kept, so the arrow does not jump about.
+-- Nothing near (a long haul): no loop, and the pick-the-closest route above handles the travel.
+A.PLAN_AREA = 1500        -- yards: farther log work waits for the travel route
+A.PLAN_REACH = 600        -- yards: quest givers this close may join
+A.PLAN_NEW = 12           -- ...at most this many are weighed
+A.PLAN_DETOUR = 300       -- extra yards a new quest may cost
+A.PLAN_STRAY = 250        -- yards walked away from the first stop before planning again
+function A.PlanOn() return not (NS.db and NS.db.profile and NS.db.profile.planAhead == false) end
+function A.SetPlan(on)
+    NS.db.profile.planAhead = on and true or false
+    A.look = nil
+    local Pr = NS.Progress
+    if Pr and Pr.Refresh then Pr.Refresh() end
+end
+
+local copies = setmetatable({}, { __mode = "k" })         -- source step -> our copy
+local function planCopy(g, s)
+    if s.guide == g.id then return s end
+    local c = copies[s]
+    if not c or c.guide ~= g.id then
+        c = {}
+        for k, v in pairs(s) do c[k] = v end
+        c.guide, c.srcGuide, c.index, c._aw = g.id, s.guide, 0, nil
+        copies[s] = c
+    end
+    return c
+end
+
+local OBJ = { C = true, K = true, l = true }
+
+-- still to do, as the game stands now
+local function open(s)
+    local q = s.qid and s.qid[1]
+    if P.IsDone(s) then return false end
+    if ACCEPT[s.action] then return not (q and (U.IsOnQuest(q) or U.IsQuestComplete(q))) end
+    if q and (U.IsQuestComplete(q) or otherDid({ q = q })) then return false end
+    if TURNIN[s.action] then return true end
+    return not P.CheckStep(s)
+end
+
+local function spotFor(s, inst)
+    if not (s and (s.coords or s.zone)) then return nil end
+    local near = NS.Router.NearestCoord(s)
+    local x, y, i
+    if near then x, y, i = near.wx, near.wy, near.inst
+    else
+        local ok
+        ok, x, y, i = pcall(NS.Router.StepWorld, s)
+        if not ok or s._locSource == "zone" then return nil end
+    end
+    if x and i == inst then return x, y end
+end
+
+local function stop(chain, s, inst, rank, src)
+    local x, y = spotFor(s, inst)
+    if x then chain.stops[#chain.stops + 1] = { x = x, y = y, rank = rank, step = s, src = src } end
+    return x
+end
+
+-- The objective and hand-in stops of a quest, from its route steps.  An objective with no place stays off the loop, and
+-- so does the hand-in that waits for it.
+local function questStops(g, u, q, inst, chain, taken)
+    local hasObjective, placed, blind, turnin = false, 0, false, nil
+    local seenPart = {}
+    for _, s in ipairs(u and u.steps or {}) do
+        if Cond.StepApplies(s) then
+            if TURNIN[s.action] then turnin = turnin or s
+            elseif not ACCEPT[s.action] then
+                hasObjective = true
+                local c = planCopy(g, s)
+                if not (taken and not open(c)) then
+                    local shown = P.Part(c)
+                    local key = shown.partOf and shown.title or shown
+                    if not seenPart[key] then
+                        seenPart[key] = true
+                        if stop(chain, shown, inst, OBJ[s.action] and 2 or 3, shown.partOf and c) then placed = placed + 1
+                        else blind = true end
+                    end
+                end
+            end
+        end
+    end
+    if turnin then
+        local c = planCopy(g, turnin)
+        if taken and not hasObjective then
+            -- the data has no objective step: the game's own marker says where the work is
+            local stand = P.StandIn(c)
+            if stand ~= c then
+                if stop(chain, stand, inst, 2) then placed = placed + 1 else blind = true end
+            end
+        end
+        -- an unfinished quest is handed in only after work that is on the loop (a finished one is planned as complete)
+        if not blind and (not taken or placed > 0) then stop(chain, c, inst, 9) end
+    end
+end
+
+local function planChains(g, inst, px, py)
+    local pool = A.AddLogQuests(A.Pool("Quests"))
+    turnInStep(g, 0)                       -- builds the quest index
+    local idx = unitIndex[pool]
+    local chains, near = {}, false
+    local function keep(chain)
+        if #chain.stops == 0 then return end
+        for _, st in ipairs(chain.stops) do
+            if (st.x - px) ^ 2 + (st.y - py) ^ 2 <= A.PLAN_AREA ^ 2 then
+                chains[#chains + 1] = chain
+                near = near or chain.must
+                return
+            end
+        end
+    end
+    for _, q in ipairs(U.LogQuests()) do
+        local _, complete = U.QuestLogState(q)
+        local ignored = A.IsQuestIgnored(q) and not (complete and not A.IsHandInIgnored(q))
+        if not ignored and not (NS.Skip and NS.Skip.IsRemoved(q)) and not U.IsQuestComplete(q) and not otherDid({ q = q }) then
+            local chain = { must = true, stops = {} }
+            if complete then
+                local s = turnInStep(g, q)
+                if s and not P.IsDone(s) and A.SafeWay(s) then stop(chain, s, inst, 9) end
+            else
+                local u = idx and idx[q]
+                if u and A.SafeUnit(u) then
+                    questStops(g, u, q, inst, chain, true)
+                    local first = chain.stops[1]
+                    if first and not A.SafeWay(first.step) then chain.stops = {} end
+                end
+            end
+            keep(chain)
+        end
+    end
+    -- quests to be had around here
+    local room, QA = 25, NS.QuestAuto
+    if QA and QA.QuestLog then
+        local n, cap = QA.QuestLog()
+        if n and cap then room = cap - n end
+    end
+    if room > 0 then
+        local index, found = grid(pool), {}
+        local cx, cy = math.floor(px / CELL_YARDS), math.floor(py / CELL_YARDS)
+        local k = math.ceil(A.PLAN_REACH / CELL_YARDS)
+        for i = cx - k, cx + k do
+            for j = cy - k, cy + k do
+                for _, e in ipairs(index[inst .. ":" .. i .. ":" .. j] or {}) do
+                    local u = e[1]
+                    local d = (e[3] - px) ^ 2 + (e[4] - py) ^ 2
+                    if d <= A.PLAN_REACH ^ 2 and not u.dead and not U.IsOnQuest(u.q) and not U.IsQuestComplete(u.q)
+                        and not A.IsIgnored(u) then
+                        found[#found + 1] = { u = u, d = d }
+                    end
+                end
+            end
+        end
+        table.sort(found, function(a, b) if a.d ~= b.d then return a.d < b.d end return a.u.q < b.u.q end)
+        local taken = 0
+        for _, e in ipairs(found) do
+            local u = e.u
+            local st = A.UnitState(u)
+            if type(st) == "table" and ACCEPT[st.action] and not P.OnOwnLog(st) and A.Offer(u) and A.SafeUnit(u) and A.SafeWay(st) then
+                local chain = { must = false, stops = {} }
+                local accept = planCopy(g, st)
+                if not P.IsDone(accept) and stop(chain, accept, inst, 1) then
+                    questStops(g, u, u.q, inst, chain)
+                    keep(chain)
+                    taken = taken + 1
+                    if taken >= A.PLAN_NEW then break end
+                end
+            end
+        end
+    end
+    return chains, near, room
+end
+
+-- what a change means "plan again": the log, its objectives, what is ignored or skipped, the level
+local function planKey(g)
+    -- memoKey: level, completed quests, account scope, the zone and every setting or ignore that changes the offer
+    local parts = { g.id, memoKey() }
+    for _, q in ipairs(U.LogQuests()) do
+        local _, complete = U.QuestLogState(q)
+        parts[#parts + 1] = q .. (complete and "+" or "") .. (A.IsQuestIgnored(q) and "i" or "") .. (A.IsHandInIgnored(q) and "h" or "")
+        if not complete and C_QuestLog and C_QuestLog.GetQuestObjectives then
+            local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+            for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do parts[#parts + 1] = o.finished and "1" or "0" end
+        end
+    end
+    return table.concat(parts, ":")
+end
+
+-- the loop's open steps, first first; nil when there is none to follow
+function A.LookAhead()
+    P = P or NS.Progress
+    local g = P.guide
+    if not (A.PlanOn() and g and g.auto == "Quests" and NS.StepOrder and NS.StepOrder.Route) then A.look = nil return nil end
+    local _, _, _, inst, px, py = U.PlayerPos()
+    if not px then A.look = nil return nil end
+    local look, key = A.look, planKey(g)
+    if look and (look.key ~= key or look.inst ~= inst) then look = nil end
+    if look then
+        local first = look.path[1]
+        for _, st in ipairs(look.path) do
+            -- anything on the loop got done: plan again from here.  A get-then-use quest changes what it asks for as the
+            -- bags fill and empty.
+            if not open(st.step) or (st.src and P.Part(st.src).title ~= st.step.title) then look = nil break end
+        end
+        if look and first and (px - look.x) ^ 2 + (py - look.y) ^ 2 > A.PLAN_STRAY ^ 2 then
+            local was = math.sqrt((first.x - look.x) ^ 2 + (first.y - look.y) ^ 2)
+            if math.sqrt((first.x - px) ^ 2 + (first.y - py) ^ 2) > was - A.PLAN_STRAY / 2 then look = nil end
+        end
+    end
+    if not look then
+        local chains, near, room = planChains(g, inst, px, py)
+        local anything = near or #chains > 0
+        local path = anything and NS.StepOrder.Route({ x = px, y = py }, chains, { detour = A.PLAN_DETOUR, room = room }) or {}
+        local left = {}
+        for _, st in ipairs(path) do if open(st.step) then left[#left + 1] = st end end
+        look = { key = key, inst = inst, x = px, y = py, path = left }
+        A.look = look
+    end
+    local out = {}
+    for i, st in ipairs(look.path) do out[i] = st.step end
+    if #out == 0 then return nil end
+    return out
 end
 
 -- ---------------------------------------------------------------------------
@@ -2003,6 +2232,7 @@ function A.Reconsider()
     P = P or NS.Progress
     local g = P and P.guide
     if not (g and g.auto) then return end
+    A.look = nil
     for k in pairs(exhausted) do exhausted[k] = nil end
     for k, v in pairs(doneSet(g.auto)) do if v == "blocked" then doneSet(g.auto)[k] = nil end end
     A.current, g.unit = nil, nil

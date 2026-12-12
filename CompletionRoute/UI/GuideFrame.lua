@@ -389,7 +389,7 @@ local function fillRows(list)
     local n = list and math.min(#list, P.TOGETHER_MAX or 10) or 0
     for i = 1, n do
         local e, r = list[i], row(i)
-        local line = "- " .. tostring(e.text) .. (e.quest and ("  |cff888888" .. e.quest .. "|r") or "")
+        local line = (e.n and (e.n .. ". ") or "- ") .. tostring(e.text) .. (e.quest and ("  |cff888888" .. e.quest .. "|r") or "")
         if e.note then line = line .. "\n   |cffaaaaaa" .. e.note .. "|r" end
         r.step = e.step
         r.text:SetText(line)
@@ -540,11 +540,12 @@ function GF.Update()
     local why = G.EscortWhy(s)      -- first, so a long note cannot push it off the card
     if why then note = "|cffff9933" .. why .. "|r " .. note end
     card.note:SetText(note)
-    local list = P.CurrentSteps and P.CurrentSteps()
+    local list, plan
+    if P.CurrentSteps then list, plan = P.CurrentSteps() end
     GF.listMode = list and true or false
     if list then
         card.icon:Hide()
-        card.title:SetText("Current Steps")
+        card.title:SetText(plan and "Next Steps" or "Current Steps")
         card.title:SetTextColor(1, 0.82, 0)
         card.note:SetText("")
     else

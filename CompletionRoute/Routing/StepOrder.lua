@@ -588,3 +588,137 @@ function SO.Plan(head, router, opts)
     end
     return chosen, info
 end
+
+-- ---------------------------------------------------------------------------
+-- The loop planner (owner, 2026-12-11: "automatically plan the next 10 steps so that there's no wasted movement ...
+-- after every objective it should recalculate").  One open path from the player through every stop, straight-line
+-- yards.  No travel-graph searches: the caller only gives it stops of the area being played.
+--   chains = { { must = true|false, stops = { { x, y, rank, ... }, ... } }, ... }   one chain per quest
+-- A chain's stops are visited in rank order (equal ranks in any order).  Every `must` chain is on the path; the others
+-- (quests not taken yet) join only while the extra walking per quest is at most opts.detour yards, up to opts.room.
+-- ---------------------------------------------------------------------------
+local function yards(a, b) local x, y = a.x - b.x, a.y - b.y return math.sqrt(x * x + y * y) end
+
+-- positions 1..#path+1 the stop may be inserted before
+local function slot(path, s)
+    local lo, hi = 1, #path + 1
+    for i, o in ipairs(path) do
+        if o.chain == s.chain then
+            if o.rank < s.rank then lo = i + 1 elseif o.rank > s.rank and i < hi then hi = i end
+        end
+    end
+    return lo, hi
+end
+
+-- the path with the chain's stops added at their cheapest places, and the yards that adds
+local function withChain(start, path, chain)
+    local out = {}
+    for i, o in ipairs(path) do out[i] = o end
+    local added = 0
+    for _, s in ipairs(chain.stops) do
+        local lo, hi = slot(out, s)
+        local best, bc
+        for i = lo, hi do
+            local a, b = out[i - 1] or start, out[i]
+            local c = yards(a, s) + (b and (yards(s, b) - yards(a, b)) or 0)
+            if not bc or c < bc then best, bc = i, c end
+        end
+        table.insert(out, best, s)
+        added = added + bc
+    end
+    return out, added
+end
+
+local function ordered(path)
+    local top = {}
+    for _, s in ipairs(path) do
+        if top[s.chain] and s.rank < top[s.chain] then return false end
+        top[s.chain] = s.rank
+    end
+    return true
+end
+
+-- move blocks of 1-3 stops, and reverse stretches, while that shortens the path
+local function tighten(start, path)
+    local function length(p)
+        local t, at = 0, start
+        for _, s in ipairs(p) do t = t + yards(at, s) at = s end
+        return t
+    end
+    local best = length(path)
+    for _ = 1, 6 do
+        local better = false
+        local n = #path
+        for len = 1, 3 do
+            for i = 1, n - len + 1 do
+                local a, f, l, b = path[i - 1] or start, path[i], path[i + len - 1], path[i + len]
+                local freed = yards(a, f) + (b and (yards(l, b) - yards(a, b)) or 0)
+                for g = 0, n do
+                    if g < i - 1 or g > i + len - 1 then
+                        local u, v = path[g] or start, path[g + 1]
+                        local cost = yards(u, f) + (v and (yards(l, v) - yards(u, v)) or 0)
+                        if cost < freed - 0.5 then
+                            local out = {}
+                            local function block() for k = i, i + len - 1 do out[#out + 1] = path[k] end end
+                            if g == 0 then block() end
+                            for k = 1, n do
+                                if k < i or k > i + len - 1 then
+                                    out[#out + 1] = path[k]
+                                    if k == g then block() end
+                                end
+                            end
+                            local total = length(out)
+                            if total < best - 0.5 and ordered(out) then path, best, better = out, total, true break end
+                        end
+                    end
+                end
+            end
+        end
+        for i = 1, n - 1 do
+            for j = i + 1, n do
+                local a, after = path[i - 1] or start, path[j + 1]
+                local delta = yards(a, path[j]) - yards(a, path[i])
+                if after then delta = delta + yards(path[i], after) - yards(path[j], after) end
+                if delta < -0.5 then
+                    local out = {}
+                    for k = 1, n do out[k] = path[(k >= i and k <= j) and (i + j - k) or k] end
+                    if ordered(out) then path, best, better = out, best + delta, true end
+                end
+            end
+        end
+        if not better then break end
+    end
+    return path
+end
+
+function SO.Route(start, chains, opts)
+    opts = opts or {}
+    local must, may = {}, {}
+    for k, c in ipairs(chains) do
+        for _, s in ipairs(c.stops) do s.chain = k end
+        table.sort(c.stops, function(a, b) return a.rank < b.rank end)
+        if c.must then
+            local far = 0
+            for _, s in ipairs(c.stops) do far = math.max(far, yards(start, s)) end
+            must[#must + 1] = { c = c, far = far, k = k }
+        else may[#may + 1] = c end
+    end
+    -- the farthest first: the outline of the loop, then everything nearer slots into it
+    table.sort(must, function(a, b) if a.far ~= b.far then return a.far > b.far end return a.k < b.k end)
+    local path = {}
+    for _, m in ipairs(must) do path = withChain(start, path, m.c) end
+    path = tighten(start, path)
+    local room = opts.room or math.huge
+    while room > 0 and #may > 0 do
+        local bi, bp, bc
+        for i, c in ipairs(may) do
+            local p, cost = withChain(start, path, c)
+            if not bc or cost < bc then bi, bp, bc = i, p, cost end
+        end
+        -- with nothing else to do, the nearest quest is taken whatever it costs
+        if bc > (opts.detour or 0) and #path > 0 then break end
+        path, room = bp, room - 1
+        table.remove(may, bi)
+    end
+    return tighten(start, path)
+end

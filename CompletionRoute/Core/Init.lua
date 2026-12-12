@@ -57,6 +57,7 @@ NS.defaults = {
         -- guide list (UI/GuideMenu.lua): level is nil while the list follows your own level
         guideList = { onlyLevel = false, groupByLevel = false },
         batchSteps = true,      -- Core/Progress.lua: list everything doable in the same spot under the current step
+        planAhead = true,       -- Core/AutoRoute.lua A.LookAhead: the next steps planned as one loop
         autoEquip = true,       -- UI/ItemScore.lua: wear higher item level pieces of the class's armor type
         autoEquipBoE = false,   -- ...including bind-on-equip pieces (binding cannot be undone)
         townTrips = false,      -- Core/AutoRoute.lua A.Plan: go back to town while quests are open out here

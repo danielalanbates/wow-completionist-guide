@@ -1,5 +1,12 @@
 # Handoff for the next AI (written 2026-11-10, 16:30 Pacific)
 
+**2026-12-11 (plan ahead, owner: "top down view ... next 10 steps ... no wasted movement"):** `A.LookAhead`
+(Core/AutoRoute.lua) builds one chain per quest within `PLAN_AREA` and `StepOrder.Route` orders them as one open path
+(straight-line yards; farthest-first insertion, Or-opt and reversal; new quests join under `PLAN_DETOUR`). Replanned when
+any loop step is done, `planKey` changes, or the player strays. `P.Refresh` puts it ahead of the loaded pick; `P.planned`
+turns off the far-turn-in demotion in `TurnInsFirst` and stops `A.Follow`. Profile `planAhead`. Test:
+`tools/test_plan_ahead.lua`. Limits: no flights or terrain inside the loop. Open: not confirmed in game.
+
 **2026-12-11 (flight paths, third report):** `GetTaxiNodesForMap` says `isUndiscovered = false` for every node on Forever (74
 "known" at level 20). Outside Retail only an open flight map is read (`GetAllTaxiNodes` state at `GetTaxiMapID`, legacy
 taxi API), plus `ATTCharacterData[guid].FlightPaths` (`TG.ImportTaxi`); character sets cleared once (`taxiCleared3`).
