@@ -301,7 +301,9 @@ function QA.CanAccept(q, offer, w)
         -- When turning in at a lone quest giver while on a quest guide, accept any uncompleted solo quests offered
         -- there (even if below xpOnly or outside +/- level), except holiday/event quests or explicitly skipped ones.
         if loneTurnIn then
-            if NS.QuestEvent and NS.QuestEvent[q] then return false, "filtered out" end
+            if NS.QuestEvent and NS.QuestEvent[q] and not (NS.Events and NS.Events.QuestLive and NS.Events.QuestLive(q)) then
+                return false, "filtered out"
+            end
         elseif not (NS.Auto and NS.Auto.Offer({ q = q, cat = "Quests" })) then
             return false, "filtered out"
         end

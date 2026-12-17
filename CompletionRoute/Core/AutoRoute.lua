@@ -120,6 +120,7 @@ A.gen = 0                -- bumped on every unit finished (the "nothing to do" m
 -- ---------------------------------------------------------------------------
 -- A unit: { key, cat, steps = { source step tables }, q = quest id or nil, guide = source guide, pre = { ids } }.
 local QUEST_ACTION = { A = true, a = true, ["!"] = true, C = true, K = true, l = true, U = true, T = true, t = true }
+local OBJ_ACTION = { C = true, K = true, l = true, U = true }
 local function guideApplies(g)
     return Cond.FactionMatch(g.faction) and (not g.class or Cond.ClassMatch(g.class)) and (not g.race or Cond.RaceMatch(g.race))
 end
@@ -147,6 +148,51 @@ local function addUnits(out, seen, steps, g, cat, keepOther, keyPrefix)
             if not seen[k] then
                 seen[k] = true
                 out[#out + 1] = { key = k, cat = cat, steps = { s }, guide = g, pre = {} }
+            end
+        end
+    end
+end
+
+-- A holiday's quests in the Quests pool.  Its own guide (Data/Events_<flavor>.lua) says who gives and takes each one, for
+-- which side and after which quest, so its accept and turn-in replace a quest guide's; that guide's objective steps stay.
+-- They are offered only while the holiday runs (A.Offer), so they are in the pool all year.
+local function addHolidayUnits(units)
+    if not NS.EventQuests then return end
+    local hol, seen = {}, {}
+    for _, id in ipairs(G.list) do
+        local g = G.registry[id]
+        if g and g.type == "Events" and g.eventKind == "quest" then
+            local ok, steps = pcall(G.Steps, g.id)
+            local mine = {}
+            for _, s in ipairs(ok and steps or {}) do
+                if Cond.FactionMatch(s.faction) then mine[#mine + 1] = s end
+            end
+            addUnits(hol, seen, mine, g, "Quests", false)
+        end
+    end
+    local at = {}
+    for i, u in ipairs(units) do if u.q then at[u.q] = i end end
+    for _, h in ipairs(hol) do
+        if NS.EventQuests[h.q] then
+            local hasA = false
+            for _, s in ipairs(h.steps) do if s.action == "A" then hasA = true end end
+            h.holiday, h.noGiver = true, not hasA
+            local i = at[h.q]
+            if not i then
+                units[#units + 1] = h
+            elseif hasA then
+                local u, merged, last = units[i], {}, {}
+                for _, s in ipairs(h.steps) do
+                    if s.action == "T" then last[#last + 1] = s else merged[#merged + 1] = s end
+                end
+                for _, s in ipairs(u.steps) do
+                    if OBJ_ACTION[s.action] and Cond.FactionMatch(s.faction) then merged[#merged + 1] = s end
+                end
+                for _, s in ipairs(last) do merged[#merged + 1] = s end
+                h.steps = merged
+                units[i] = h
+            else
+                units[i].holiday, units[i].noGiver = true, true
             end
         end
     end
@@ -205,6 +251,7 @@ function A.Pool(cat)
         local ok, steps = pcall(G.Steps, g.id)
         if ok and steps then addUnits(units, seen, steps, g, cat, cat ~= "Quests") end
     end
+    if cat == "Quests" then addHolidayUnits(units) end
     local dMin
     local function dungeonMinLevels()
         if dMin then return dMin end
@@ -497,6 +544,7 @@ function A.QuestGrey(q)
 end
 function A.XPSkipped(q)
     if not (q and A.XPOnly() and A.QuestGrey(q)) then return false end
+    if NS.Events and NS.Events.QuestLive and NS.Events.QuestLive(q) then return false end
     return not (U.IsOnQuest(q) or U.IsQuestComplete(q))
 end
 function A.Offer(u)
@@ -543,15 +591,20 @@ function A.Offer(u)
     local liveLvl, liveGroup = liveQuestMeta(q)
     if liveLvl > quest then quest = liveLvl end
     if quest == 0 and u.lvlExact and u.lvl and u.lvl > 0 then quest = u.lvl end
+    -- a holiday quest that opens low scales with the character: the data calls it level 60
+    local holiday = NS.EventQuests and NS.EventQuests[q]
+    local scaled = holiday and data and data % 1000 >= 60 and required < 60
+    if scaled then quest = 0 end
     local isGroup = ((NS.QuestGroup and NS.QuestGroup[q]) or liveGroup or dungeonInsideQuests()[q]) and true or false
     -- grey: no worthwhile experience (either quest itself or needed mobs are grey).  At the level cap nothing gives
     -- XP, so the box does not empty the list there.
     local grey = quest > 0 and level < levelCap() and level - quest > A.GreenRange(level)
     local mob = NS.QuestMobLevel and NS.QuestMobLevel[q]
     local gkey = u.key or q
-    local mobGrey = level < levelCap() and ((mob and mob > 0 and mob <= A.GreyMobLevel(level))
+    local mobGrey = not scaled and level < levelCap() and ((mob and mob > 0 and mob <= A.GreyMobLevel(level))
         or (gkey and observedGrey[gkey] and observedGrey[gkey] <= level))
-    local xpTooOld = (grey or mobGrey) and A.XPOnly()
+    -- a running holiday's quests are done for the holiday, not for experience
+    local xpTooOld = (grey or mobGrey) and A.XPOnly() and not (holiday and NS.Events and NS.Events.QuestLive(q))
     if U.IsOnQuest(q) then
         local _, complete = U.QuestLogState(q)
         if complete then return true end
@@ -559,7 +612,9 @@ function A.Offer(u)
         if quest > level + A.LEVEL_ABOVE then return false end
         return not xpTooOld
     end
-    if NS.QuestEvent and NS.QuestEvent[q] then return false end
+    if holiday then
+        if u.noGiver or not (NS.Events and NS.Events.QuestLive(q)) then return false end
+    elseif NS.QuestEvent and NS.QuestEvent[q] then return false end
     if isGroup and not A.GroupContentOn() then return false end
     if NS.Cond and NS.Cond.NeedsRareItem(q) then return false end
     if required > level or quest > level + A.LEVEL_ABOVE then return false end
@@ -665,7 +720,8 @@ function A.PickClosest(units, opts)
         else
             nAvail = nAvail + 1
             local d, located = lineYards(st, pinst, pwx, pwy)
-            local bonus = u.offSpine and -A.OFFSPINE_PENALTY or 0
+            -- a running holiday's quests are here for a few days only: they do not wait behind the leveling quests
+            local bonus = (u.offSpine and not (u.holiday and NS.Events.QuestLive(u.q))) and -A.OFFSPINE_PENALTY or 0
             if u.q and U.IsOnQuest(u.q) then bonus = bonus + A.INLOG_BONUS end
             if last then for _, p in ipairs(u.pre) do if p == last then bonus = bonus + A.FOLLOWUP_BONUS break end end end
             local e = { u = u, s = st, d = d, bonus = bonus }
@@ -919,7 +975,19 @@ local function nextDungeon()
 end
 
 local function guideUnit(cat, g)
-    return { key = "g" .. g.id, cat = cat, steps = G.Steps(g.id) or {}, guide = g, pre = {}, whole = true }
+    local steps = G.Steps(g.id) or {}
+    if cat == "Events" then
+        -- an event's guide lists both sides' quests, and some open later than the event: a whole-guide unit waits on
+        -- its first step, so only what this character can get now is in it
+        local mine = {}
+        for _, s in ipairs(steps) do
+            local q = s.qid and s.qid[1]
+            local early = q and NS.EventFrom and NS.EventFrom[q] and not U.IsOnQuest(q) and not NS.Events.QuestLive(q)
+            if Cond.FactionMatch(s.faction) and not early then mine[#mine + 1] = s end
+        end
+        steps = mine
+    end
+    return { key = "g" .. g.id, cat = cat, steps = steps, guide = g, pre = {}, whole = true }
 end
 -- Whole guides (Gold): the closest one that fits the level and is not done.  One unit per guide (never per step), priced
 -- like the other categories' units; batching does not apply to whole guides.

@@ -26,6 +26,28 @@ QUESTIE = ROOT / "tools" / "db2" / "questie"
 OUT = ROOT / "CompletionRoute" / "Data" / "Events_forever.lua"
 DEFAULT_HOURS = 24          # a holiday window with no duration in the client data
 
+# race bits of requiredRaces: a quest open to one side only gets a FACTION tag
+ALLIANCE_RACES = 1 | 4 | 8 | 64
+HORDE_RACES = 2 | 16 | 32 | 128
+# source turn-in corrected: the Horde "Great-father Winter is Here!" of Thunder Bluff and Undercity are listed as ending
+# at Greatfather Winter (13444, Ironforge); their own objective says Orgrimmar, where Great-father Winter is 13445
+END_FIX = {7021: [13445], 7024: [13445]}
+# the source's giver for these Alliance quests is an NPC in Undercity: no pickup point until the real one is known
+NO_GIVER = {7022, 7023}
+# quests that open later than their holiday: (month, day).  The presents are under the tree from December 25
+# (warcraft.wiki.gg), and Winter's Presents sends you to them
+FROM = {q: (12, 25) for q in (8744, 8767, 8768, 8769, 8788, 8803, 8827, 8828)}
+
+
+def faction_tag(races):
+    mask = int(races or 0)
+    a, h = mask & ALLIANCE_RACES, mask & HORDE_RACES
+    if a and not h:
+        return "FACTION|Alliance|"
+    if h and not a:
+        return "FACTION|Horde|"
+    return ""
+
 # event key -> client holiday name, and the QuestSort ids whose quests are the event's
 EVENTS = [
     ("darkmoon-faire", "Darkmoon Faire", [364]),
@@ -150,6 +172,7 @@ def main():
     out.append("}")
     out.append("NS.EventOrder = { " + ", ".join(lua_str(k) for k in keys) + " }")
 
+    event_of = []
     for key, holiday, sorts in EVENTS:
         qs = set()
         for s in sorts:
@@ -158,6 +181,7 @@ def main():
         qs = sorted(qs, key=lambda q: (int(quests[q]["requiredLevel"] or 0), int(quests[q]["questLevel"] or 0), q))
 
         steps, nostart, noend = [], 0, 0
+        ids = []
         repeatable, rep_skipped = [], 0
         npcs = set()
         objs = set()
@@ -165,12 +189,18 @@ def main():
             r = quests[q]
             sc, so = ints(r["startCreatures"]), ints(r["startObjects"])
             ec, eo = ints(r["endCreatures"]), ints(r["endObjects"])
+            if q in NO_GIVER:
+                sc, so = [], []
+            ec = END_FIX.get(q, ec)
             npcs.update(sc + ec)
             objs.update(ints(r["objectiveItems"]) + ints(r["requiredSourceItems"]))
             lvl = int(r["requiredLevel"] or 0) or int(r["questLevel"] or 0) or 1
             start = place([("c", e) for e in sc]) or place([("g", e) for e in so])
             end = place([("c", e) for e in ec]) or place([("g", e) for e in eo])
-            title = clean(f"{holiday} quest {q}")
+            title = clean(r.get("name") or f"{holiday} quest {q}")
+            side = faction_tag(r.get("requiredRaces"))
+            pre = ints(r.get("preQuest"))
+            after = ("PRE|" + ";".join(str(x) for x in pre) + "|") if pre else ""
             if int(r.get("specialFlags") or 0) & 1:
                 # a repeatable quest is not on the event's route: the auto route picks the most valuable one at run time
                 if start and end:
@@ -179,23 +209,26 @@ def main():
                     names = [clean(item_name.get(str(i)) or f"Item {i}") for i in rewards.get(q, [])]
                     note = "Repeatable. Rewards: " + (", ".join(names) if names else "none listed") + "."
                     repeatable.append((q, rewards.get(q, []), [
-                        f"A {title}|QID|{q}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|LVL|{lvl}|N|{note}|",
-                        f"T {title}|QID|{q}|M|{x2:.1f},{y2:.1f}|Z|{m2}; {clean(map_name.get(str(m2), m2))}|N|Turn it in at the marked spot.|"]))
+                        f"A {title}|QID|{q}|{after}M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|{side}LVL|{lvl}|N|{note}|",
+                        f"T {title}|QID|{q}|M|{x2:.1f},{y2:.1f}|Z|{m2}; {clean(map_name.get(str(m2), m2))}|{side}N|Turn it in at the marked spot.|"]))
                 else:
                     rep_skipped += 1
                 continue
+            ids.append(q)
             if start:
                 m, x, y = start
-                steps.append(f"A {title}|QID|{q}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|LVL|{lvl}|N|Accept it from the marked spot.|")
+                steps.append(f"A {title}|QID|{q}|{after}M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|{side}LVL|{lvl}|N|Accept it from the marked spot.|")
             else:
                 nostart += 1
-                steps.append(f"N {title}|QID|{q}|LVL|{lvl}|N|No position for its giver in the data; find the quest's NPC.|")
+                steps.append(f"N {title}|QID|{q}|{side}LVL|{lvl}|N|No position for its giver in the data; find the quest's NPC.|")
             if end:
                 m, x, y = end
-                steps.append(f"T {title}|QID|{q}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|N|Turn it in at the marked spot.|")
+                steps.append(f"T {title}|QID|{q}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|{side}N|Turn it in at the marked spot.|")
             else:
                 noend += 1
         qtext = "\n".join(steps)
+        for q in ids:
+            event_of.append((q, key))
         out.append(f'NS.EventRepeatable["{key}"] = {{')
         for q, rw, lines in repeatable:
             out.append("  { qid = %d, rewards = {%s}, lines = {%s} }," % (q, ", ".join(str(i) for i in rw), ", ".join(lua_str(l) for l in lines)))
@@ -234,6 +267,13 @@ def main():
         out.append(f'    eventKey = "{key}", eventKind = "item", minlevel = 1, maxlevel = 60, forever = true,')
         out.append('    text = [==[\n' + itext + '\n]==] })')
         report.append((key, f"quests {len(qs)} (no giver spot {nostart}, no turn-in spot {noend}); items {len(item_ids)} (no source {nosrc})"))
+
+    out.append("-- quest -> its holiday (not the repeatable ones), and the quests that open later than their holiday")
+    out.append("NS.EventQuests = {")
+    for q, key in sorted(event_of):
+        out.append(f'  [{q}] = "{key}",')
+    out.append("}")
+    out.append("NS.EventFrom = { " + ", ".join(f"[{q}] = {{{m}, {d}}}" for q, (m, d) in sorted(FROM.items())) + " }")
 
     OUT.write_text("\n".join(out) + "\n", encoding="utf-8")
     for key, line in report:

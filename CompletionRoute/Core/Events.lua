@@ -72,6 +72,30 @@ function EV.Active(t)
     return calendarActive(t) or dataActive(t)
 end
 
+-- Is q a quest of a holiday running now?  The Quests route offers those (owner, 2026-12-16: "i tried to pick up the
+-- christmas quests and the guide doesn't seem to recognize it").  Either source counts, the game calendar or the client's
+-- window: a calendar that lists no holidays must not hide the quests.  Asked once per unit of a pick, so kept a minute.
+local live = { minute = nil }
+function EV.QuestLive(q)
+    local key = q and NS.EventQuests and NS.EventQuests[q]
+    if not key then return false end
+    local t = nowEpoch()
+    local minute = math.floor(t / 60)
+    if live.minute ~= minute or live.loaded ~= EV.calendarLoaded then
+        live = { minute = minute, loaded = EV.calendarLoaded, on = {}, day = date("*t", t) }
+        for _, k in ipairs(dataActive(t)) do live.on[k] = true end
+        for _, k in ipairs(calendarActive(t) or {}) do live.on[k] = true end
+    end
+    if not live.on[key] then return false end
+    local from = NS.EventFrom and NS.EventFrom[q]
+    if from then
+        local m, d = live.day.month, live.day.day
+        if m == from[1] then return d >= from[2] end
+        return from[1] == 12 and m == 1          -- the holiday runs on into January
+    end
+    return true
+end
+
 function EV.IsActive(key)
     for _, k in ipairs(EV.Active()) do if k == key then return true end end
     return false

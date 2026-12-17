@@ -15,52 +15,52 @@ NS.EventCalendar = {
 }
 NS.EventOrder = { "darkmoon-faire", "lunar-festival", "midsummer-fire-festival", "hallows-end", "feast-of-winter-veil", "love-is-in-the-air", "noblegarden" }
 NS.EventRepeatable["darkmoon-faire"] = {
-  { qid = 7881, rewards = {19182}, lines = {"A Darkmoon Faire quest 7881|QID|7881|M|37.2,42.5|Z|1412; Mulgore|LVL|1|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7881|QID|7881|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7889, rewards = {19182}, lines = {"A Darkmoon Faire quest 7889|QID|7889|M|38.6,46.4|Z|1412; Mulgore|LVL|1|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7889|QID|7889|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7894, rewards = {19182}, lines = {"A Darkmoon Faire quest 7894|QID|7894|M|38.0,44.3|Z|1412; Mulgore|LVL|1|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7894|QID|7894|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7899, rewards = {19182}, lines = {"A Darkmoon Faire quest 7899|QID|7899|M|38.4,46.2|Z|1412; Mulgore|LVL|1|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7899|QID|7899|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7930, rewards = {19295}, lines = {"A Darkmoon Faire quest 7930|QID|7930|M|38.1,44.7|Z|1412; Mulgore|LVL|6|N|Repeatable. Rewards: Darkmoon Flower.|", "T Darkmoon Faire quest 7930|QID|7930|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7934, rewards = {19291}, lines = {"A Darkmoon Faire quest 7934|QID|7934|M|38.1,44.7|Z|1412; Mulgore|LVL|6|N|Repeatable. Rewards: Darkmoon Storage Box.|", "T Darkmoon Faire quest 7934|QID|7934|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7882, rewards = {19182}, lines = {"A Darkmoon Faire quest 7882|QID|7882|M|37.2,42.5|Z|1412; Mulgore|LVL|10|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7882|QID|7882|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7890, rewards = {19182}, lines = {"A Darkmoon Faire quest 7890|QID|7890|M|38.6,46.4|Z|1412; Mulgore|LVL|10|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7890|QID|7890|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7895, rewards = {19182}, lines = {"A Darkmoon Faire quest 7895|QID|7895|M|38.0,44.3|Z|1412; Mulgore|LVL|10|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7895|QID|7895|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7900, rewards = {19182}, lines = {"A Darkmoon Faire quest 7900|QID|7900|M|38.4,46.2|Z|1412; Mulgore|LVL|10|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7900|QID|7900|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7931, rewards = {19298}, lines = {"A Darkmoon Faire quest 7931|QID|7931|M|38.1,44.7|Z|1412; Mulgore|LVL|15|N|Repeatable. Rewards: Minor Darkmoon Prize.|", "T Darkmoon Faire quest 7931|QID|7931|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7883, rewards = {19182}, lines = {"A Darkmoon Faire quest 7883|QID|7883|M|37.2,42.5|Z|1412; Mulgore|LVL|20|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7883|QID|7883|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7891, rewards = {19182}, lines = {"A Darkmoon Faire quest 7891|QID|7891|M|38.6,46.4|Z|1412; Mulgore|LVL|20|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7891|QID|7891|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7896, rewards = {19182}, lines = {"A Darkmoon Faire quest 7896|QID|7896|M|38.0,44.3|Z|1412; Mulgore|LVL|20|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7896|QID|7896|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7901, rewards = {19182}, lines = {"A Darkmoon Faire quest 7901|QID|7901|M|38.4,46.2|Z|1412; Mulgore|LVL|20|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7901|QID|7901|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7935, rewards = {19292}, lines = {"A Darkmoon Faire quest 7935|QID|7935|M|38.1,44.7|Z|1412; Mulgore|LVL|25|N|Repeatable. Rewards: Last Month's Mutton.|", "T Darkmoon Faire quest 7935|QID|7935|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7884, rewards = {19182}, lines = {"A Darkmoon Faire quest 7884|QID|7884|M|37.2,42.5|Z|1412; Mulgore|LVL|30|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7884|QID|7884|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7892, rewards = {19182}, lines = {"A Darkmoon Faire quest 7892|QID|7892|M|38.6,46.4|Z|1412; Mulgore|LVL|30|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7892|QID|7892|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7897, rewards = {19182}, lines = {"A Darkmoon Faire quest 7897|QID|7897|M|38.0,44.3|Z|1412; Mulgore|LVL|30|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7897|QID|7897|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7902, rewards = {19182}, lines = {"A Darkmoon Faire quest 7902|QID|7902|M|38.4,46.2|Z|1412; Mulgore|LVL|30|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7902|QID|7902|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7932, rewards = {19297}, lines = {"A Darkmoon Faire quest 7932|QID|7932|M|38.1,44.7|Z|1412; Mulgore|LVL|30|N|Repeatable. Rewards: Lesser Darkmoon Prize.|", "T Darkmoon Faire quest 7932|QID|7932|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7885, rewards = {19182}, lines = {"A Darkmoon Faire quest 7885|QID|7885|M|37.2,42.5|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7885|QID|7885|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7893, rewards = {19182}, lines = {"A Darkmoon Faire quest 7893|QID|7893|M|38.6,46.4|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7893|QID|7893|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7898, rewards = {19182}, lines = {"A Darkmoon Faire quest 7898|QID|7898|M|38.0,44.3|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7898|QID|7898|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7903, rewards = {19182}, lines = {"A Darkmoon Faire quest 7903|QID|7903|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7903|QID|7903|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7939, rewards = {19182}, lines = {"A Darkmoon Faire quest 7939|QID|7939|M|38.6,46.4|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7939|QID|7939|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7941, rewards = {19182}, lines = {"A Darkmoon Faire quest 7941|QID|7941|M|37.2,42.5|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7941|QID|7941|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7942, rewards = {19182}, lines = {"A Darkmoon Faire quest 7942|QID|7942|M|38.0,44.3|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7942|QID|7942|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7943, rewards = {19182}, lines = {"A Darkmoon Faire quest 7943|QID|7943|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 7943|QID|7943|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 8222, rewards = {19182}, lines = {"A Darkmoon Faire quest 8222|QID|8222|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 8222|QID|8222|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 8223, rewards = {19182}, lines = {"A Darkmoon Faire quest 8223|QID|8223|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Darkmoon Faire quest 8223|QID|8223|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7933, rewards = {19296}, lines = {"A Darkmoon Faire quest 7933|QID|7933|M|38.1,44.7|Z|1412; Mulgore|LVL|45|N|Repeatable. Rewards: Greater Darkmoon Prize.|", "T Darkmoon Faire quest 7933|QID|7933|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7936, rewards = {19293}, lines = {"A Darkmoon Faire quest 7936|QID|7936|M|38.1,44.7|Z|1412; Mulgore|LVL|45|N|Repeatable. Rewards: Last Year's Mutton.|", "T Darkmoon Faire quest 7936|QID|7936|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7940, rewards = {19426}, lines = {"A Darkmoon Faire quest 7940|QID|7940|M|38.1,44.7|Z|1412; Mulgore|LVL|55|N|Repeatable. Rewards: Orb of the Darkmoon.|", "T Darkmoon Faire quest 7940|QID|7940|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
-  { qid = 7981, rewards = {19491}, lines = {"A Darkmoon Faire quest 7981|QID|7981|M|38.1,44.7|Z|1412; Mulgore|LVL|55|N|Repeatable. Rewards: Amulet of the Darkmoon.|", "T Darkmoon Faire quest 7981|QID|7981|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7881, rewards = {19182}, lines = {"A Carnival Boots|QID|7881|M|37.2,42.5|Z|1412; Mulgore|LVL|1|N|Repeatable. Rewards: Item 19182.|", "T Carnival Boots|QID|7881|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7889, rewards = {19182}, lines = {"A Coarse Weightstone|QID|7889|M|38.6,46.4|Z|1412; Mulgore|LVL|1|N|Repeatable. Rewards: Item 19182.|", "T Coarse Weightstone|QID|7889|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7894, rewards = {19182}, lines = {"A Copper Modulator|QID|7894|M|38.0,44.3|Z|1412; Mulgore|LVL|1|N|Repeatable. Rewards: Item 19182.|", "T Copper Modulator|QID|7894|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7899, rewards = {19182}, lines = {"A Small Furry Paws|QID|7899|M|38.4,46.2|Z|1412; Mulgore|LVL|1|N|Repeatable. Rewards: Item 19182.|", "T Small Furry Paws|QID|7899|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7930, rewards = {19295}, lines = {"A 5 Tickets - Darkmoon Flower|QID|7930|M|38.1,44.7|Z|1412; Mulgore|LVL|6|N|Repeatable. Rewards: Darkmoon Flower.|", "T 5 Tickets - Darkmoon Flower|QID|7930|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7934, rewards = {19291}, lines = {"A 50 Tickets - Darkmoon Storage Box|QID|7934|M|38.1,44.7|Z|1412; Mulgore|LVL|6|N|Repeatable. Rewards: Darkmoon Storage Box.|", "T 50 Tickets - Darkmoon Storage Box|QID|7934|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7882, rewards = {19182}, lines = {"A Carnival Jerkins|QID|7882|M|37.2,42.5|Z|1412; Mulgore|LVL|10|N|Repeatable. Rewards: Item 19182.|", "T Carnival Jerkins|QID|7882|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7890, rewards = {19182}, lines = {"A Heavy Grinding Stone|QID|7890|M|38.6,46.4|Z|1412; Mulgore|LVL|10|N|Repeatable. Rewards: Item 19182.|", "T Heavy Grinding Stone|QID|7890|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7895, rewards = {19182}, lines = {"A Whirring Bronze Gizmo|QID|7895|M|38.0,44.3|Z|1412; Mulgore|LVL|10|N|Repeatable. Rewards: Item 19182.|", "T Whirring Bronze Gizmo|QID|7895|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7900, rewards = {19182}, lines = {"A Torn Bear Pelts|QID|7900|M|38.4,46.2|Z|1412; Mulgore|LVL|10|N|Repeatable. Rewards: Item 19182.|", "T Torn Bear Pelts|QID|7900|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7931, rewards = {19298}, lines = {"A 5 Tickets - Minor Darkmoon Prize|QID|7931|M|38.1,44.7|Z|1412; Mulgore|LVL|15|N|Repeatable. Rewards: Minor Darkmoon Prize.|", "T 5 Tickets - Minor Darkmoon Prize|QID|7931|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7883, rewards = {19182}, lines = {"A The World's Largest Gnome!|QID|7883|M|37.2,42.5|Z|1412; Mulgore|LVL|20|N|Repeatable. Rewards: Item 19182.|", "T The World's Largest Gnome!|QID|7883|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7891, rewards = {19182}, lines = {"A Green Iron Bracers|QID|7891|M|38.6,46.4|Z|1412; Mulgore|LVL|20|N|Repeatable. Rewards: Item 19182.|", "T Green Iron Bracers|QID|7891|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7896, rewards = {19182}, lines = {"A Green Fireworks|QID|7896|M|38.0,44.3|Z|1412; Mulgore|LVL|20|N|Repeatable. Rewards: Item 19182.|", "T Green Fireworks|QID|7896|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7901, rewards = {19182}, lines = {"A Soft Bushy Tails|QID|7901|M|38.4,46.2|Z|1412; Mulgore|LVL|20|N|Repeatable. Rewards: Item 19182.|", "T Soft Bushy Tails|QID|7901|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7935, rewards = {19292}, lines = {"A 10 Tickets - Last Month's Mutton|QID|7935|M|38.1,44.7|Z|1412; Mulgore|LVL|25|N|Repeatable. Rewards: Last Month's Mutton.|", "T 10 Tickets - Last Month's Mutton|QID|7935|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7884, rewards = {19182}, lines = {"A Crocolisk Boy and the Bearded Murloc|QID|7884|M|37.2,42.5|Z|1412; Mulgore|LVL|30|N|Repeatable. Rewards: Item 19182.|", "T Crocolisk Boy and the Bearded Murloc|QID|7884|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7892, rewards = {19182}, lines = {"A Big Black Mace|QID|7892|M|38.6,46.4|Z|1412; Mulgore|LVL|30|N|Repeatable. Rewards: Item 19182.|", "T Big Black Mace|QID|7892|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7897, rewards = {19182}, lines = {"A Mechanical Repair Kits|QID|7897|M|38.0,44.3|Z|1412; Mulgore|LVL|30|N|Repeatable. Rewards: Item 19182.|", "T Mechanical Repair Kits|QID|7897|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7902, rewards = {19182}, lines = {"A Vibrant Plumes|QID|7902|M|38.4,46.2|Z|1412; Mulgore|LVL|30|N|Repeatable. Rewards: Item 19182.|", "T Vibrant Plumes|QID|7902|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7932, rewards = {19297}, lines = {"A 12 Tickets - Lesser Darkmoon Prize|QID|7932|M|38.1,44.7|Z|1412; Mulgore|LVL|30|N|Repeatable. Rewards: Lesser Darkmoon Prize.|", "T 12 Tickets - Lesser Darkmoon Prize|QID|7932|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7885, rewards = {19182}, lines = {"A Armor Kits|QID|7885|M|37.2,42.5|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Armor Kits|QID|7885|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7893, rewards = {19182}, lines = {"A Rituals of Strength|QID|7893|M|38.6,46.4|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Rituals of Strength|QID|7893|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7898, rewards = {19182}, lines = {"A Thorium Widget|QID|7898|M|38.0,44.3|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Thorium Widget|QID|7898|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7903, rewards = {19182}, lines = {"A Evil Bat Eyes|QID|7903|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Evil Bat Eyes|QID|7903|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7939, rewards = {19182}, lines = {"A More Dense Grinding Stones|QID|7939|M|38.6,46.4|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T More Dense Grinding Stones|QID|7939|M|38.6,46.4|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7941, rewards = {19182}, lines = {"A More Armor Kits|QID|7941|M|37.2,42.5|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T More Armor Kits|QID|7941|M|37.2,42.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7942, rewards = {19182}, lines = {"A More Thorium Widgets|QID|7942|M|38.0,44.3|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T More Thorium Widgets|QID|7942|M|38.0,44.3|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7943, rewards = {19182}, lines = {"A More Bat Eyes|QID|7943|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T More Bat Eyes|QID|7943|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 8222, rewards = {19182}, lines = {"A Glowing Scorpid Blood|QID|8222|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T Glowing Scorpid Blood|QID|8222|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 8223, rewards = {19182}, lines = {"A More Glowing Scorpid Blood|QID|8223|M|38.4,46.2|Z|1412; Mulgore|LVL|40|N|Repeatable. Rewards: Item 19182.|", "T More Glowing Scorpid Blood|QID|8223|M|38.4,46.2|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7933, rewards = {19296}, lines = {"A 40 Tickets - Greater Darkmoon Prize|QID|7933|M|38.1,44.7|Z|1412; Mulgore|LVL|45|N|Repeatable. Rewards: Greater Darkmoon Prize.|", "T 40 Tickets - Greater Darkmoon Prize|QID|7933|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7936, rewards = {19293}, lines = {"A 50 Tickets - Last Year's Mutton|QID|7936|M|38.1,44.7|Z|1412; Mulgore|LVL|45|N|Repeatable. Rewards: Last Year's Mutton.|", "T 50 Tickets - Last Year's Mutton|QID|7936|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7940, rewards = {19426}, lines = {"A 1200 Tickets - Orb of the Darkmoon|QID|7940|M|38.1,44.7|Z|1412; Mulgore|LVL|55|N|Repeatable. Rewards: Orb of the Darkmoon.|", "T 1200 Tickets - Orb of the Darkmoon|QID|7940|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
+  { qid = 7981, rewards = {19491}, lines = {"A 1200 Tickets - Amulet of the Darkmoon|QID|7981|M|38.1,44.7|Z|1412; Mulgore|LVL|55|N|Repeatable. Rewards: Amulet of the Darkmoon.|", "T 1200 Tickets - Amulet of the Darkmoon|QID|7981|M|38.1,44.7|Z|1412; Mulgore|N|Turn it in at the marked spot.|"} },
 }
 NS.Guide.Register({ id = "event:forever:darkmoon-faire:quests", name = "Darkmoon Faire: quests", type = "Events",
     eventKey = "darkmoon-faire", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
-A Darkmoon Faire quest 7946|QID|7946|M|37.0,42.6|Z|1412; Mulgore|LVL|1|N|Accept it from the marked spot.|
-T Darkmoon Faire quest 7946|QID|7946|M|37.0,42.6|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-N Darkmoon Faire quest 7937|QID|7937|LVL|10|N|No position for its giver in the data; find the quest's NPC.|
-T Darkmoon Faire quest 7937|QID|7937|M|84.8,64.4|Z|1429; Elwynn Forest|N|Turn it in at the marked spot.|
-N Darkmoon Faire quest 7938|QID|7938|LVL|10|N|No position for its giver in the data; find the quest's NPC.|
-N Darkmoon Faire quest 7945|QID|7945|LVL|10|N|No position for its giver in the data; find the quest's NPC.|
-T Darkmoon Faire quest 7945|QID|7945|M|36.2,64.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|
+A Spawn of Jubjub|QID|7946|M|37.0,42.6|Z|1412; Mulgore|LVL|1|N|Accept it from the marked spot.|
+T Spawn of Jubjub|QID|7946|M|37.0,42.6|Z|1412; Mulgore|N|Turn it in at the marked spot.|
+N Your Fortune Awaits You...|QID|7937|LVL|10|N|No position for its giver in the data; find the quest's NPC.|
+T Your Fortune Awaits You...|QID|7937|M|84.8,64.4|Z|1429; Elwynn Forest|N|Turn it in at the marked spot.|
+N Your Fortune Awaits You...|QID|7938|LVL|10|N|No position for its giver in the data; find the quest's NPC.|
+N Your Fortune Awaits You...|QID|7945|LVL|10|N|No position for its giver in the data; find the quest's NPC.|
+T Your Fortune Awaits You...|QID|7945|M|36.2,64.5|Z|1412; Mulgore|N|Turn it in at the marked spot.|
 ]==] })
 NS.Guide.Register({ id = "event:forever:darkmoon-faire:items", name = "Darkmoon Faire: items", type = "Events",
     eventKey = "darkmoon-faire", eventKind = "item", minlevel = 1, maxlevel = 60, forever = true,
@@ -98,140 +98,140 @@ NS.EventRepeatable["lunar-festival"] = {
 NS.Guide.Register({ id = "event:forever:lunar-festival:quests", name = "Lunar Festival: quests", type = "Events",
     eventKey = "lunar-festival", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
-A Lunar Festival quest 8863|QID|8863|M|53.6,35.3|Z|1450; Moonglade|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8863|QID|8863|M|53.6,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
-N Lunar Festival quest 8619|QID|8619|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
-N Lunar Festival quest 8635|QID|8635|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
-A Lunar Festival quest 8636|QID|8636|M|82.2,46.5|Z|1428; Burning Steppes|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8636|QID|8636|M|82.2,46.5|Z|1428; Burning Steppes|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8642|QID|8642|M|33.3,46.5|Z|1432; Loch Modan|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8642|QID|8642|M|33.3,46.5|Z|1432; Loch Modan|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8643|QID|8643|M|50.0,48.0|Z|1425; The Hinterlands|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8643|QID|8643|M|50.0,48.0|Z|1425; The Hinterlands|N|Turn it in at the marked spot.|
-N Lunar Festival quest 8644|QID|8644|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
-A Lunar Festival quest 8645|QID|8645|M|45.0,41.1|Z|1421; Silverpine Forest|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8645|QID|8645|M|45.0,41.1|Z|1421; Silverpine Forest|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8646|QID|8646|M|36.3,66.1|Z|1453; Stormwind City|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8646|QID|8646|M|36.3,66.1|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8647|QID|8647|M|58.8,51.7|Z|1419; Blasted Lands|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8647|QID|8647|M|58.8,51.7|Z|1419; Blasted Lands|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8648|QID|8648|M|66.6,38.2|Z|1458; Undercity|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8648|QID|8648|M|66.6,38.2|Z|1458; Undercity|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8649|QID|8649|M|39.8,63.7|Z|1429; Elwynn Forest|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8649|QID|8649|M|39.8,63.7|Z|1429; Elwynn Forest|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8650|QID|8650|M|71.7,50.7|Z|1423; Eastern Plaguelands|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8650|QID|8650|M|71.7,50.7|Z|1423; Eastern Plaguelands|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8651|QID|8651|M|21.5,79.0|Z|1427; Searing Gorge|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8651|QID|8651|M|21.5,79.0|Z|1427; Searing Gorge|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8652|QID|8652|M|61.9,53.8|Z|1420; Tirisfal Glades|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8652|QID|8652|M|61.9,53.8|Z|1420; Tirisfal Glades|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8653|QID|8653|M|46.8,51.6|Z|1426; Dun Morogh|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8653|QID|8653|M|46.8,51.6|Z|1426; Dun Morogh|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8654|QID|8654|M|23.1,11.8|Z|1451; Silithus|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8654|QID|8654|M|23.1,11.8|Z|1451; Silithus|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8670|QID|8670|M|53.2,43.7|Z|1411; Durotar|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8670|QID|8670|M|53.2,43.7|Z|1411; Durotar|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8671|QID|8671|M|36.3,80.5|Z|1446; Tanaris|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8671|QID|8671|M|36.3,80.5|Z|1446; Tanaris|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8672|QID|8672|M|61.5,37.8|Z|1452; Winterspring|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8672|QID|8672|M|61.5,37.8|Z|1452; Winterspring|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8673|QID|8673|M|47.5,57.8|Z|1412; Mulgore|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8673|QID|8673|M|47.5,57.8|Z|1412; Mulgore|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8674|QID|8674|M|27.6,74.3|Z|1434; Stranglethorn Vale|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8674|QID|8674|M|27.6,74.3|Z|1434; Stranglethorn Vale|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8675|QID|8675|M|56.6,47.1|Z|1436; Westfall|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8675|QID|8675|M|56.6,47.1|Z|1436; Westfall|N|Turn it in at the marked spot.|
-N Lunar Festival quest 8676|QID|8676|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
-A Lunar Festival quest 8677|QID|8677|M|41.1,33.8|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8677|QID|8677|M|41.1,33.8|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8678|QID|8678|M|73.0,23.4|Z|1456; Thunder Bluff|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8678|QID|8678|M|73.0,23.4|Z|1456; Thunder Bluff|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8679|QID|8679|M|76.7,37.9|Z|1444; Feralas|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8679|QID|8679|M|76.7,37.9|Z|1444; Feralas|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8680|QID|8680|M|62.7,36.7|Z|1413; The Barrens|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8680|QID|8680|M|62.7,36.7|Z|1413; The Barrens|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8681|QID|8681|M|50.4,76.1|Z|1449; Un'Goro Crater|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8681|QID|8681|M|50.4,76.1|Z|1449; Un'Goro Crater|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8682|QID|8682|M|45.3,50.0|Z|1441; Thousand Needles|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8682|QID|8682|M|45.3,50.0|Z|1441; Thousand Needles|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8683|QID|8683|M|64.5,23.9|Z|1428; Burning Steppes|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8683|QID|8683|M|64.5,23.9|Z|1428; Burning Steppes|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8684|QID|8684|M|51.5,27.9|Z|1446; Tanaris|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8684|QID|8684|M|51.5,27.9|Z|1446; Tanaris|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8685|QID|8685|M|62.6,31.0|Z|1444; Feralas|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8685|QID|8685|M|62.6,31.0|Z|1444; Feralas|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8686|QID|8686|M|45.1,57.9|Z|1413; The Barrens|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8686|QID|8686|M|45.1,57.9|Z|1413; The Barrens|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8688|QID|8688|M|34.1,64.1|Z|1423; Eastern Plaguelands|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8688|QID|8688|M|34.1,64.1|Z|1423; Eastern Plaguelands|N|Turn it in at the marked spot.|
-N Lunar Festival quest 8713|QID|8713|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
-A Lunar Festival quest 8714|QID|8714|M|69.2,73.5|Z|1422; Western Plaguelands|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8714|QID|8714|M|69.2,73.5|Z|1422; Western Plaguelands|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8715|QID|8715|M|57.3,60.8|Z|1438; Teldrassil|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8715|QID|8715|M|57.3,60.8|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8716|QID|8716|M|53.1,18.4|Z|1434; Stranglethorn Vale|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8716|QID|8716|M|53.1,18.4|Z|1434; Stranglethorn Vale|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8717|QID|8717|M|51.4,30.7|Z|1413; The Barrens|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8717|QID|8717|M|51.4,30.7|Z|1413; The Barrens|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8718|QID|8718|M|33.5,14.3|Z|1457; Darnassus|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8718|QID|8718|M|33.5,14.3|Z|1457; Darnassus|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8719|QID|8719|M|49.0,37.7|Z|1451; Silithus|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8719|QID|8719|M|49.0,37.7|Z|1451; Silithus|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8720|QID|8720|M|72.5,85.2|Z|1447; Azshara|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8720|QID|8720|M|72.5,85.2|Z|1447; Azshara|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8721|QID|8721|M|36.8,46.8|Z|1439; Darkshore|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8721|QID|8721|M|36.8,46.8|Z|1439; Darkshore|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8722|QID|8722|M|66.0,47.8|Z|1422; Western Plaguelands|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8722|QID|8722|M|66.0,47.8|Z|1422; Western Plaguelands|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8723|QID|8723|M|37.6,53.0|Z|1448; Felwood|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8723|QID|8723|M|37.6,53.0|Z|1448; Felwood|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8724|QID|8724|M|79.2,77.0|Z|1441; Thousand Needles|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8724|QID|8724|M|79.2,77.0|Z|1441; Thousand Needles|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8725|QID|8725|M|35.6,48.8|Z|1440; Ashenvale|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8725|QID|8725|M|35.6,48.8|Z|1440; Ashenvale|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8726|QID|8726|M|55.6,43.6|Z|1452; Winterspring|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8726|QID|8726|M|55.6,43.6|Z|1452; Winterspring|N|Turn it in at the marked spot.|
-N Lunar Festival quest 8727|QID|8727|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
-A Lunar Festival quest 8864|QID|8864|M|53.6,35.3|Z|1450; Moonglade|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8864|QID|8864|M|53.6,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8865|QID|8865|M|53.6,35.3|Z|1450; Moonglade|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8865|QID|8865|M|53.6,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8866|QID|8866|M|29.2,17.1|Z|1455; Ironforge|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8866|QID|8866|M|29.2,17.1|Z|1455; Ironforge|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8867|QID|8867|M|37.6,65.6|Z|1453; Stormwind City|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8867|QID|8867|M|37.6,65.6|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8870|QID|8870|M|61.7,75.7|Z|1453; Stormwind City|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8870|QID|8870|M|37.6,65.6|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8871|QID|8871|M|61.7,75.7|Z|1453; Stormwind City|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8871|QID|8871|M|37.6,65.6|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8872|QID|8872|M|61.7,75.7|Z|1453; Stormwind City|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8872|QID|8872|M|37.6,65.6|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8873|QID|8873|M|51.0,70.5|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8873|QID|8873|M|37.6,65.6|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8874|QID|8874|M|51.0,70.5|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8874|QID|8874|M|37.6,65.6|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8875|QID|8875|M|51.0,70.5|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8875|QID|8875|M|37.6,65.6|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8883|QID|8883|M|37.6,65.6|Z|1453; Stormwind City|LVL|1|N|Accept it from the marked spot.|
-T Lunar Festival quest 8883|QID|8883|M|53.6,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8862|QID|8862|M|53.6,35.3|Z|1450; Moonglade|LVL|10|N|Accept it from the marked spot.|
-T Lunar Festival quest 8862|QID|8862|M|53.6,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8876|QID|8876|M|53.8,35.3|Z|1450; Moonglade|LVL|25|N|Accept it from the marked spot.|
-T Lunar Festival quest 8876|QID|8876|M|53.8,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8879|QID|8879|M|53.8,35.3|Z|1450; Moonglade|LVL|35|N|Accept it from the marked spot.|
-T Lunar Festival quest 8879|QID|8879|M|53.8,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8868|QID|8868|M|53.6,35.3|Z|1450; Moonglade|LVL|40|N|Accept it from the marked spot.|
-T Lunar Festival quest 8868|QID|8868|M|53.6,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8877|QID|8877|M|53.8,35.3|Z|1450; Moonglade|LVL|45|N|Accept it from the marked spot.|
-T Lunar Festival quest 8877|QID|8877|M|53.8,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8880|QID|8880|M|53.8,35.3|Z|1450; Moonglade|LVL|45|N|Accept it from the marked spot.|
-T Lunar Festival quest 8880|QID|8880|M|53.8,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8878|QID|8878|M|53.8,35.3|Z|1450; Moonglade|LVL|50|N|Accept it from the marked spot.|
-T Lunar Festival quest 8878|QID|8878|M|53.8,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8881|QID|8881|M|53.8,35.3|Z|1450; Moonglade|LVL|55|N|Accept it from the marked spot.|
-T Lunar Festival quest 8881|QID|8881|M|53.8,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
-A Lunar Festival quest 8882|QID|8882|M|53.8,35.3|Z|1450; Moonglade|LVL|55|N|Accept it from the marked spot.|
-T Lunar Festival quest 8882|QID|8882|M|53.8,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
+A Festival Dumplings|QID|8863|M|53.6,35.3|Z|1450; Moonglade|LVL|1|N|Accept it from the marked spot.|
+T Festival Dumplings|QID|8863|M|53.6,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
+N Morndeep the Elder|QID|8619|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
+N Splitrock the Elder|QID|8635|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
+A Rumblerock the Elder|QID|8636|M|82.2,46.5|Z|1428; Burning Steppes|LVL|1|N|Accept it from the marked spot.|
+T Rumblerock the Elder|QID|8636|M|82.2,46.5|Z|1428; Burning Steppes|N|Turn it in at the marked spot.|
+A Silvervein the Elder|QID|8642|M|33.3,46.5|Z|1432; Loch Modan|LVL|1|N|Accept it from the marked spot.|
+T Silvervein the Elder|QID|8642|M|33.3,46.5|Z|1432; Loch Modan|N|Turn it in at the marked spot.|
+A Highpeak the Elder|QID|8643|M|50.0,48.0|Z|1425; The Hinterlands|LVL|1|N|Accept it from the marked spot.|
+T Highpeak the Elder|QID|8643|M|50.0,48.0|Z|1425; The Hinterlands|N|Turn it in at the marked spot.|
+N Stonefort the Elder|QID|8644|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
+A Obsidian the Elder|QID|8645|M|45.0,41.1|Z|1421; Silverpine Forest|LVL|1|N|Accept it from the marked spot.|
+T Obsidian the Elder|QID|8645|M|45.0,41.1|Z|1421; Silverpine Forest|N|Turn it in at the marked spot.|
+A Hammershout the Elder|QID|8646|M|36.3,66.1|Z|1453; Stormwind City|LVL|1|N|Accept it from the marked spot.|
+T Hammershout the Elder|QID|8646|M|36.3,66.1|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
+A Bellowrage the Elder|QID|8647|M|58.8,51.7|Z|1419; Blasted Lands|LVL|1|N|Accept it from the marked spot.|
+T Bellowrage the Elder|QID|8647|M|58.8,51.7|Z|1419; Blasted Lands|N|Turn it in at the marked spot.|
+A Darkcore the Elder|QID|8648|M|66.6,38.2|Z|1458; Undercity|LVL|1|N|Accept it from the marked spot.|
+T Darkcore the Elder|QID|8648|M|66.6,38.2|Z|1458; Undercity|N|Turn it in at the marked spot.|
+A Stormbrow the Elder|QID|8649|M|39.8,63.7|Z|1429; Elwynn Forest|LVL|1|N|Accept it from the marked spot.|
+T Stormbrow the Elder|QID|8649|M|39.8,63.7|Z|1429; Elwynn Forest|N|Turn it in at the marked spot.|
+A Snowcrown the Elder|QID|8650|M|71.7,50.7|Z|1423; Eastern Plaguelands|LVL|1|N|Accept it from the marked spot.|
+T Snowcrown the Elder|QID|8650|M|71.7,50.7|Z|1423; Eastern Plaguelands|N|Turn it in at the marked spot.|
+A Ironband the Elder|QID|8651|M|21.5,79.0|Z|1427; Searing Gorge|LVL|1|N|Accept it from the marked spot.|
+T Ironband the Elder|QID|8651|M|21.5,79.0|Z|1427; Searing Gorge|N|Turn it in at the marked spot.|
+A Graveborn the Elder|QID|8652|M|61.9,53.8|Z|1420; Tirisfal Glades|LVL|1|N|Accept it from the marked spot.|
+T Graveborn the Elder|QID|8652|M|61.9,53.8|Z|1420; Tirisfal Glades|N|Turn it in at the marked spot.|
+A Goldwell the Elder|QID|8653|M|46.8,51.6|Z|1426; Dun Morogh|LVL|1|N|Accept it from the marked spot.|
+T Goldwell the Elder|QID|8653|M|46.8,51.6|Z|1426; Dun Morogh|N|Turn it in at the marked spot.|
+A Primestone the Elder|QID|8654|M|23.1,11.8|Z|1451; Silithus|LVL|1|N|Accept it from the marked spot.|
+T Primestone the Elder|QID|8654|M|23.1,11.8|Z|1451; Silithus|N|Turn it in at the marked spot.|
+A Runetotem the Elder|QID|8670|M|53.2,43.7|Z|1411; Durotar|LVL|1|N|Accept it from the marked spot.|
+T Runetotem the Elder|QID|8670|M|53.2,43.7|Z|1411; Durotar|N|Turn it in at the marked spot.|
+A Ragetotem the Elder|QID|8671|M|36.3,80.5|Z|1446; Tanaris|LVL|1|N|Accept it from the marked spot.|
+T Ragetotem the Elder|QID|8671|M|36.3,80.5|Z|1446; Tanaris|N|Turn it in at the marked spot.|
+A Stonespire the Elder|QID|8672|M|61.5,37.8|Z|1452; Winterspring|LVL|1|N|Accept it from the marked spot.|
+T Stonespire the Elder|QID|8672|M|61.5,37.8|Z|1452; Winterspring|N|Turn it in at the marked spot.|
+A Bloodhoof the Elder|QID|8673|M|47.5,57.8|Z|1412; Mulgore|LVL|1|N|Accept it from the marked spot.|
+T Bloodhoof the Elder|QID|8673|M|47.5,57.8|Z|1412; Mulgore|N|Turn it in at the marked spot.|
+A Winterhoof the Elder|QID|8674|M|27.6,74.3|Z|1434; Stranglethorn Vale|LVL|1|N|Accept it from the marked spot.|
+T Winterhoof the Elder|QID|8674|M|27.6,74.3|Z|1434; Stranglethorn Vale|N|Turn it in at the marked spot.|
+A Skychaser the Elder|QID|8675|M|56.6,47.1|Z|1436; Westfall|LVL|1|N|Accept it from the marked spot.|
+T Skychaser the Elder|QID|8675|M|56.6,47.1|Z|1436; Westfall|N|Turn it in at the marked spot.|
+N Wildmane the Elder|QID|8676|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
+A Darkhorn the Elder|QID|8677|M|41.1,33.8|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
+T Darkhorn the Elder|QID|8677|M|41.1,33.8|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
+A Proudhorn the Elder|QID|8678|M|73.0,23.4|Z|1456; Thunder Bluff|LVL|1|N|Accept it from the marked spot.|
+T Proudhorn the Elder|QID|8678|M|73.0,23.4|Z|1456; Thunder Bluff|N|Turn it in at the marked spot.|
+A Grimtotem the Elder|QID|8679|M|76.7,37.9|Z|1444; Feralas|LVL|1|N|Accept it from the marked spot.|
+T Grimtotem the Elder|QID|8679|M|76.7,37.9|Z|1444; Feralas|N|Turn it in at the marked spot.|
+A Windtotem the Elder|QID|8680|M|62.7,36.7|Z|1413; The Barrens|LVL|1|N|Accept it from the marked spot.|
+T Windtotem the Elder|QID|8680|M|62.7,36.7|Z|1413; The Barrens|N|Turn it in at the marked spot.|
+A Thunderhorn the Elder|QID|8681|M|50.4,76.1|Z|1449; Un'Goro Crater|LVL|1|N|Accept it from the marked spot.|
+T Thunderhorn the Elder|QID|8681|M|50.4,76.1|Z|1449; Un'Goro Crater|N|Turn it in at the marked spot.|
+A Skyseer the Elder|QID|8682|M|45.3,50.0|Z|1441; Thousand Needles|LVL|1|N|Accept it from the marked spot.|
+T Skyseer the Elder|QID|8682|M|45.3,50.0|Z|1441; Thousand Needles|N|Turn it in at the marked spot.|
+A Dawnstrider the Elder|QID|8683|M|64.5,23.9|Z|1428; Burning Steppes|LVL|1|N|Accept it from the marked spot.|
+T Dawnstrider the Elder|QID|8683|M|64.5,23.9|Z|1428; Burning Steppes|N|Turn it in at the marked spot.|
+A Dreamseer the Elder|QID|8684|M|51.5,27.9|Z|1446; Tanaris|LVL|1|N|Accept it from the marked spot.|
+T Dreamseer the Elder|QID|8684|M|51.5,27.9|Z|1446; Tanaris|N|Turn it in at the marked spot.|
+A Mistwalker the Elder|QID|8685|M|62.6,31.0|Z|1444; Feralas|LVL|1|N|Accept it from the marked spot.|
+T Mistwalker the Elder|QID|8685|M|62.6,31.0|Z|1444; Feralas|N|Turn it in at the marked spot.|
+A High Mountain the Elder|QID|8686|M|45.1,57.9|Z|1413; The Barrens|LVL|1|N|Accept it from the marked spot.|
+T High Mountain the Elder|QID|8686|M|45.1,57.9|Z|1413; The Barrens|N|Turn it in at the marked spot.|
+A Windrun the Elder|QID|8688|M|34.1,64.1|Z|1423; Eastern Plaguelands|LVL|1|N|Accept it from the marked spot.|
+T Windrun the Elder|QID|8688|M|34.1,64.1|Z|1423; Eastern Plaguelands|N|Turn it in at the marked spot.|
+N Starsong the Elder|QID|8713|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
+A Moonstrike the Elder|QID|8714|M|69.2,73.5|Z|1422; Western Plaguelands|LVL|1|N|Accept it from the marked spot.|
+T Moonstrike the Elder|QID|8714|M|69.2,73.5|Z|1422; Western Plaguelands|N|Turn it in at the marked spot.|
+A Bladeleaf the Elder|QID|8715|M|57.3,60.8|Z|1438; Teldrassil|LVL|1|N|Accept it from the marked spot.|
+T Bladeleaf the Elder|QID|8715|M|57.3,60.8|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
+A Starglade the Elder|QID|8716|M|53.1,18.4|Z|1434; Stranglethorn Vale|LVL|1|N|Accept it from the marked spot.|
+T Starglade the Elder|QID|8716|M|53.1,18.4|Z|1434; Stranglethorn Vale|N|Turn it in at the marked spot.|
+A Moonwarden the Elder|QID|8717|M|51.4,30.7|Z|1413; The Barrens|LVL|1|N|Accept it from the marked spot.|
+T Moonwarden the Elder|QID|8717|M|51.4,30.7|Z|1413; The Barrens|N|Turn it in at the marked spot.|
+A Bladeswift the Elder|QID|8718|M|33.5,14.3|Z|1457; Darnassus|LVL|1|N|Accept it from the marked spot.|
+T Bladeswift the Elder|QID|8718|M|33.5,14.3|Z|1457; Darnassus|N|Turn it in at the marked spot.|
+A Bladesing the Elder|QID|8719|M|49.0,37.7|Z|1451; Silithus|LVL|1|N|Accept it from the marked spot.|
+T Bladesing the Elder|QID|8719|M|49.0,37.7|Z|1451; Silithus|N|Turn it in at the marked spot.|
+A Skygleam the Elder|QID|8720|M|72.5,85.2|Z|1447; Azshara|LVL|1|N|Accept it from the marked spot.|
+T Skygleam the Elder|QID|8720|M|72.5,85.2|Z|1447; Azshara|N|Turn it in at the marked spot.|
+A Starweave the Elder|QID|8721|M|36.8,46.8|Z|1439; Darkshore|LVL|1|N|Accept it from the marked spot.|
+T Starweave the Elder|QID|8721|M|36.8,46.8|Z|1439; Darkshore|N|Turn it in at the marked spot.|
+A Meadowrun the Elder|QID|8722|M|66.0,47.8|Z|1422; Western Plaguelands|LVL|1|N|Accept it from the marked spot.|
+T Meadowrun the Elder|QID|8722|M|66.0,47.8|Z|1422; Western Plaguelands|N|Turn it in at the marked spot.|
+A Nightwind the Elder|QID|8723|M|37.6,53.0|Z|1448; Felwood|LVL|1|N|Accept it from the marked spot.|
+T Nightwind the Elder|QID|8723|M|37.6,53.0|Z|1448; Felwood|N|Turn it in at the marked spot.|
+A Morningdew the Elder|QID|8724|M|79.2,77.0|Z|1441; Thousand Needles|LVL|1|N|Accept it from the marked spot.|
+T Morningdew the Elder|QID|8724|M|79.2,77.0|Z|1441; Thousand Needles|N|Turn it in at the marked spot.|
+A Riversong the Elder|QID|8725|M|35.6,48.8|Z|1440; Ashenvale|LVL|1|N|Accept it from the marked spot.|
+T Riversong the Elder|QID|8725|M|35.6,48.8|Z|1440; Ashenvale|N|Turn it in at the marked spot.|
+A Brightspear the Elder|QID|8726|M|55.6,43.6|Z|1452; Winterspring|LVL|1|N|Accept it from the marked spot.|
+T Brightspear the Elder|QID|8726|M|55.6,43.6|Z|1452; Winterspring|N|Turn it in at the marked spot.|
+N Farwhisper the Elder|QID|8727|LVL|1|N|No position for its giver in the data; find the quest's NPC.|
+A Festive Lunar Dresses|QID|8864|M|53.6,35.3|Z|1450; Moonglade|LVL|1|N|Accept it from the marked spot.|
+T Festive Lunar Dresses|QID|8864|M|53.6,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
+A Festive Lunar Pant Suits|QID|8865|M|53.6,35.3|Z|1450; Moonglade|LVL|1|N|Accept it from the marked spot.|
+T Festive Lunar Pant Suits|QID|8865|M|53.6,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
+A Bronzebeard the Elder|QID|8866|M|29.2,17.1|Z|1455; Ironforge|LVL|1|N|Accept it from the marked spot.|
+T Bronzebeard the Elder|QID|8866|M|29.2,17.1|Z|1455; Ironforge|N|Turn it in at the marked spot.|
+A Lunar Fireworks|QID|8867|M|37.6,65.6|Z|1453; Stormwind City|LVL|1|N|Accept it from the marked spot.|
+T Lunar Fireworks|QID|8867|M|37.6,65.6|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
+A The Lunar Festival|QID|8870|M|61.7,75.7|Z|1453; Stormwind City|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T The Lunar Festival|QID|8870|M|37.6,65.6|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
+A The Lunar Festival|QID|8871|M|61.7,75.7|Z|1453; Stormwind City|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T The Lunar Festival|QID|8871|M|37.6,65.6|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
+A The Lunar Festival|QID|8872|M|61.7,75.7|Z|1453; Stormwind City|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T The Lunar Festival|QID|8872|M|37.6,65.6|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
+A The Lunar Festival|QID|8873|M|51.0,70.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T The Lunar Festival|QID|8873|M|37.6,65.6|Z|1453; Stormwind City|FACTION|Horde|N|Turn it in at the marked spot.|
+A The Lunar Festival|QID|8874|M|51.0,70.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T The Lunar Festival|QID|8874|M|37.6,65.6|Z|1453; Stormwind City|FACTION|Horde|N|Turn it in at the marked spot.|
+A The Lunar Festival|QID|8875|M|51.0,70.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T The Lunar Festival|QID|8875|M|37.6,65.6|Z|1453; Stormwind City|FACTION|Horde|N|Turn it in at the marked spot.|
+A Valadar Starsong|QID|8883|PRE|8867|M|37.6,65.6|Z|1453; Stormwind City|LVL|1|N|Accept it from the marked spot.|
+T Valadar Starsong|QID|8883|M|53.6,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
+A Elune's Candle|QID|8862|M|53.6,35.3|Z|1450; Moonglade|LVL|10|N|Accept it from the marked spot.|
+T Elune's Candle|QID|8862|M|53.6,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
+A Small Rockets|QID|8876|M|53.8,35.3|Z|1450; Moonglade|LVL|25|N|Accept it from the marked spot.|
+T Small Rockets|QID|8876|M|53.8,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
+A Large Rockets|QID|8879|M|53.8,35.3|Z|1450; Moonglade|LVL|35|N|Accept it from the marked spot.|
+T Large Rockets|QID|8879|M|53.8,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
+A Elune's Blessing|QID|8868|M|53.6,35.3|Z|1450; Moonglade|LVL|40|N|Accept it from the marked spot.|
+T Elune's Blessing|QID|8868|M|53.6,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
+A Firework Launcher|QID|8877|M|53.8,35.3|Z|1450; Moonglade|LVL|45|N|Accept it from the marked spot.|
+T Firework Launcher|QID|8877|M|53.8,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
+A Cluster Rockets|QID|8880|M|53.8,35.3|Z|1450; Moonglade|LVL|45|N|Accept it from the marked spot.|
+T Cluster Rockets|QID|8880|M|53.8,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
+A Festive Recipes|QID|8878|M|53.8,35.3|Z|1450; Moonglade|LVL|50|N|Accept it from the marked spot.|
+T Festive Recipes|QID|8878|M|53.8,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
+A Large Cluster Rockets|QID|8881|M|53.8,35.3|Z|1450; Moonglade|LVL|55|N|Accept it from the marked spot.|
+T Large Cluster Rockets|QID|8881|M|53.8,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
+A Cluster Launcher|QID|8882|M|53.8,35.3|Z|1450; Moonglade|LVL|55|N|Accept it from the marked spot.|
+T Cluster Launcher|QID|8882|M|53.8,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
 ]==] })
 NS.Guide.Register({ id = "event:forever:lunar-festival:items", name = "Lunar Festival: items", type = "Events",
     eventKey = "lunar-festival", eventKind = "item", minlevel = 1, maxlevel = 60, forever = true,
@@ -243,40 +243,40 @@ NS.EventRepeatable["midsummer-fire-festival"] = {
 NS.Guide.Register({ id = "event:forever:midsummer-fire-festival:quests", name = "Midsummer Fire Festival: quests", type = "Events",
     eventKey = "midsummer-fire-festival", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
-A Midsummer Fire Festival quest 9388|QID|9388|M|56.5,92.2|Z|1438; Teldrassil|LVL|1|N|Accept it from the marked spot.|
-T Midsummer Fire Festival quest 9388|QID|9388|M|56.6,91.9|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
-A Midsummer Fire Festival quest 9389|QID|9389|M|56.5,92.2|Z|1438; Teldrassil|LVL|1|N|Accept it from the marked spot.|
-T Midsummer Fire Festival quest 9389|QID|9389|M|56.6,91.9|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
-A Midsummer Fire Festival quest 9367|QID|9367|M|56.5,92.2|Z|1438; Teldrassil|LVL|1|N|Accept it from the marked spot.|
-T Midsummer Fire Festival quest 9367|QID|9367|M|56.5,92.2|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
-A Midsummer Fire Festival quest 9368|QID|9368|M|42.8,35.0|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
-T Midsummer Fire Festival quest 9368|QID|9368|M|42.8,35.0|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Midsummer Fire Festival quest 1658|QID|1658|M|50.0,57.4|Z|1424; Hillsbrad Foothills|LVL|25|N|Accept it from the marked spot.|
-T Midsummer Fire Festival quest 1658|QID|1658|M|50.0,57.4|Z|1424; Hillsbrad Foothills|N|Turn it in at the marked spot.|
-A Midsummer Fire Festival quest 9319|QID|9319|M|56.6,91.9|Z|1438; Teldrassil|LVL|50|N|Accept it from the marked spot.|
-T Midsummer Fire Festival quest 9319|QID|9319|M|56.6,91.9|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
-A Midsummer Fire Festival quest 9322|QID|9322|M|56.6,91.9|Z|1438; Teldrassil|LVL|50|N|Accept it from the marked spot.|
-T Midsummer Fire Festival quest 9322|QID|9322|M|56.6,91.9|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
-A Midsummer Fire Festival quest 9323|QID|9323|M|56.6,91.9|Z|1438; Teldrassil|LVL|50|N|Accept it from the marked spot.|
-T Midsummer Fire Festival quest 9323|QID|9323|M|56.6,91.9|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
-N Midsummer Fire Festival quest 9324|QID|9324|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
-T Midsummer Fire Festival quest 9324|QID|9324|M|56.5,92.2|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
-N Midsummer Fire Festival quest 9325|QID|9325|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
-T Midsummer Fire Festival quest 9325|QID|9325|M|56.5,92.2|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
-N Midsummer Fire Festival quest 9326|QID|9326|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
-T Midsummer Fire Festival quest 9326|QID|9326|M|56.5,92.2|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
-N Midsummer Fire Festival quest 9330|QID|9330|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
-T Midsummer Fire Festival quest 9330|QID|9330|M|42.8,35.0|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-N Midsummer Fire Festival quest 9331|QID|9331|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
-T Midsummer Fire Festival quest 9331|QID|9331|M|42.8,35.0|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-N Midsummer Fire Festival quest 9332|QID|9332|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
-T Midsummer Fire Festival quest 9332|QID|9332|M|42.8,35.0|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Midsummer Fire Festival quest 9339|QID|9339|M|42.8,35.0|Z|1454; Orgrimmar|LVL|50|N|Accept it from the marked spot.|
-T Midsummer Fire Festival quest 9339|QID|9339|M|42.8,35.0|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Midsummer Fire Festival quest 9365|QID|9365|M|56.5,92.2|Z|1438; Teldrassil|LVL|50|N|Accept it from the marked spot.|
-T Midsummer Fire Festival quest 9365|QID|9365|M|56.5,92.2|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
-A Midsummer Fire Festival quest 9386|QID|9386|M|56.6,91.9|Z|1438; Teldrassil|LVL|50|N|Accept it from the marked spot.|
-T Midsummer Fire Festival quest 9386|QID|9386|M|56.6,91.9|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
+A Flickering Flames in Kalimdor|QID|9388|M|56.5,92.2|Z|1438; Teldrassil|LVL|1|N|Accept it from the marked spot.|
+T Flickering Flames in Kalimdor|QID|9388|M|56.6,91.9|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
+A Flickering Flames in the Eastern Kingdoms|QID|9389|M|56.5,92.2|Z|1438; Teldrassil|LVL|1|N|Accept it from the marked spot.|
+T Flickering Flames in the Eastern Kingdoms|QID|9389|M|56.6,91.9|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
+A The Festival of Fire|QID|9367|M|56.5,92.2|Z|1438; Teldrassil|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T The Festival of Fire|QID|9367|M|56.5,92.2|Z|1438; Teldrassil|FACTION|Alliance|N|Turn it in at the marked spot.|
+A The Festival of Fire|QID|9368|M|42.8,35.0|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T The Festival of Fire|QID|9368|M|42.8,35.0|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A Crashing the Wickerman Festival (PvP)|QID|1658|M|50.0,57.4|Z|1424; Hillsbrad Foothills|FACTION|Alliance|LVL|25|N|Accept it from the marked spot.|
+T Crashing the Wickerman Festival (PvP)|QID|1658|M|50.0,57.4|Z|1424; Hillsbrad Foothills|FACTION|Alliance|N|Turn it in at the marked spot.|
+A A Light in Dark Places|QID|9319|M|56.6,91.9|Z|1438; Teldrassil|FACTION|Alliance|LVL|50|N|Accept it from the marked spot.|
+T A Light in Dark Places|QID|9319|M|56.6,91.9|Z|1438; Teldrassil|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Wild Fires in Kalimdor|QID|9322|M|56.6,91.9|Z|1438; Teldrassil|LVL|50|N|Accept it from the marked spot.|
+T Wild Fires in Kalimdor|QID|9322|M|56.6,91.9|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
+A Wild Fires in the Eastern Kingdoms|QID|9323|M|56.6,91.9|Z|1438; Teldrassil|LVL|50|N|Accept it from the marked spot.|
+T Wild Fires in the Eastern Kingdoms|QID|9323|M|56.6,91.9|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
+N Stealing Orgrimmar's Flame|QID|9324|FACTION|Alliance|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
+T Stealing Orgrimmar's Flame|QID|9324|M|56.5,92.2|Z|1438; Teldrassil|FACTION|Alliance|N|Turn it in at the marked spot.|
+N Stealing Thunder Bluff's Flame|QID|9325|FACTION|Alliance|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
+T Stealing Thunder Bluff's Flame|QID|9325|M|56.5,92.2|Z|1438; Teldrassil|FACTION|Alliance|N|Turn it in at the marked spot.|
+N Stealing the Undercity's Flame|QID|9326|FACTION|Alliance|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
+T Stealing the Undercity's Flame|QID|9326|M|56.5,92.2|Z|1438; Teldrassil|FACTION|Alliance|N|Turn it in at the marked spot.|
+N Stealing Stormwind's Flame|QID|9330|FACTION|Horde|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
+T Stealing Stormwind's Flame|QID|9330|M|42.8,35.0|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+N Stealing Ironforge's Flame|QID|9331|FACTION|Horde|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
+T Stealing Ironforge's Flame|QID|9331|M|42.8,35.0|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+N Stealing Darnassus's Flame|QID|9332|FACTION|Horde|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
+T Stealing Darnassus's Flame|QID|9332|M|42.8,35.0|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A A Thief's Reward|QID|9339|M|42.8,35.0|Z|1454; Orgrimmar|FACTION|Horde|LVL|50|N|Accept it from the marked spot.|
+T A Thief's Reward|QID|9339|M|42.8,35.0|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A A Thief's Reward|QID|9365|M|56.5,92.2|Z|1438; Teldrassil|FACTION|Alliance|LVL|50|N|Accept it from the marked spot.|
+T A Thief's Reward|QID|9365|M|56.5,92.2|Z|1438; Teldrassil|FACTION|Alliance|N|Turn it in at the marked spot.|
+A A Light in Dark Places|QID|9386|M|56.6,91.9|Z|1438; Teldrassil|FACTION|Horde|LVL|50|N|Accept it from the marked spot.|
+T A Light in Dark Places|QID|9386|M|56.6,91.9|Z|1438; Teldrassil|FACTION|Horde|N|Turn it in at the marked spot.|
 ]==] })
 NS.Guide.Register({ id = "event:forever:midsummer-fire-festival:items", name = "Midsummer Fire Festival: items", type = "Events",
     eventKey = "midsummer-fire-festival", eventKind = "item", minlevel = 1, maxlevel = 60, forever = true,
@@ -288,26 +288,26 @@ NS.EventRepeatable["hallows-end"] = {
 NS.Guide.Register({ id = "event:forever:hallows-end:quests", name = "Hallow's End: quests", type = "Events",
     eventKey = "hallows-end", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
-A Hallow's End quest 8311|QID|8311|M|56.5,51.8|Z|1453; Stormwind City|LVL|10|N|Accept it from the marked spot.|
-T Hallow's End quest 8311|QID|8311|M|56.5,51.8|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Hallow's End quest 8312|QID|8312|M|71.4,22.8|Z|1454; Orgrimmar|LVL|10|N|Accept it from the marked spot.|
-T Hallow's End quest 8312|QID|8312|M|71.4,22.8|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Hallow's End quest 8353|QID|8353|M|18.1,51.5|Z|1455; Ironforge|LVL|10|N|Accept it from the marked spot.|
-T Hallow's End quest 8353|QID|8353|M|18.1,51.5|Z|1455; Ironforge|N|Turn it in at the marked spot.|
-A Hallow's End quest 8354|QID|8354|M|67.7,37.9|Z|1458; Undercity|LVL|10|N|Accept it from the marked spot.|
-T Hallow's End quest 8354|QID|8354|M|67.7,37.9|Z|1458; Undercity|N|Turn it in at the marked spot.|
-A Hallow's End quest 8355|QID|8355|M|36.4,3.6|Z|1455; Ironforge|LVL|10|N|Accept it from the marked spot.|
-T Hallow's End quest 8355|QID|8355|M|36.4,3.6|Z|1455; Ironforge|N|Turn it in at the marked spot.|
-A Hallow's End quest 8356|QID|8356|M|60.4,75.3|Z|1453; Stormwind City|LVL|10|N|Accept it from the marked spot.|
-T Hallow's End quest 8356|QID|8356|M|60.4,75.3|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Hallow's End quest 8357|QID|8357|M|67.4,15.7|Z|1457; Darnassus|LVL|10|N|Accept it from the marked spot.|
-T Hallow's End quest 8357|QID|8357|M|67.4,15.7|Z|1457; Darnassus|N|Turn it in at the marked spot.|
-A Hallow's End quest 8358|QID|8358|M|56.1,74.2|Z|1411; Durotar|LVL|10|N|Accept it from the marked spot.|
-T Hallow's End quest 8358|QID|8358|M|56.1,74.2|Z|1411; Durotar|N|Turn it in at the marked spot.|
-A Hallow's End quest 8359|QID|8359|M|54.1,68.4|Z|1454; Orgrimmar|LVL|10|N|Accept it from the marked spot.|
-T Hallow's End quest 8359|QID|8359|M|54.1,68.4|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Hallow's End quest 8360|QID|8360|M|45.8,64.7|Z|1456; Thunder Bluff|LVL|10|N|Accept it from the marked spot.|
-T Hallow's End quest 8360|QID|8360|M|45.8,64.7|Z|1456; Thunder Bluff|N|Turn it in at the marked spot.|
+A Hallow's End Treats for Jesper!|QID|8311|M|56.5,51.8|Z|1453; Stormwind City|FACTION|Alliance|LVL|10|N|Accept it from the marked spot.|
+T Hallow's End Treats for Jesper!|QID|8311|M|56.5,51.8|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Hallow's End Treats for Spoops!|QID|8312|M|71.4,22.8|Z|1454; Orgrimmar|FACTION|Horde|LVL|10|N|Accept it from the marked spot.|
+T Hallow's End Treats for Spoops!|QID|8312|M|71.4,22.8|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A Chicken Clucking for a Mint|QID|8353|M|18.1,51.5|Z|1455; Ironforge|FACTION|Alliance|LVL|10|N|Accept it from the marked spot.|
+T Chicken Clucking for a Mint|QID|8353|M|18.1,51.5|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Chicken Clucking for a Mint|QID|8354|M|67.7,37.9|Z|1458; Undercity|FACTION|Horde|LVL|10|N|Accept it from the marked spot.|
+T Chicken Clucking for a Mint|QID|8354|M|67.7,37.9|Z|1458; Undercity|FACTION|Horde|N|Turn it in at the marked spot.|
+A Incoming Gumdrop|QID|8355|M|36.4,3.6|Z|1455; Ironforge|FACTION|Alliance|LVL|10|N|Accept it from the marked spot.|
+T Incoming Gumdrop|QID|8355|M|36.4,3.6|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Flexing for Nougat|QID|8356|M|60.4,75.3|Z|1453; Stormwind City|FACTION|Alliance|LVL|10|N|Accept it from the marked spot.|
+T Flexing for Nougat|QID|8356|M|60.4,75.3|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Dancing for Marzipan|QID|8357|M|67.4,15.7|Z|1457; Darnassus|FACTION|Alliance|LVL|10|N|Accept it from the marked spot.|
+T Dancing for Marzipan|QID|8357|M|67.4,15.7|Z|1457; Darnassus|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Incoming Gumdrop|QID|8358|M|56.1,74.2|Z|1411; Durotar|FACTION|Horde|LVL|10|N|Accept it from the marked spot.|
+T Incoming Gumdrop|QID|8358|M|56.1,74.2|Z|1411; Durotar|FACTION|Horde|N|Turn it in at the marked spot.|
+A Flexing for Nougat|QID|8359|M|54.1,68.4|Z|1454; Orgrimmar|FACTION|Horde|LVL|10|N|Accept it from the marked spot.|
+T Flexing for Nougat|QID|8359|M|54.1,68.4|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A Dancing for Marzipan|QID|8360|M|45.8,64.7|Z|1456; Thunder Bluff|FACTION|Horde|LVL|10|N|Accept it from the marked spot.|
+T Dancing for Marzipan|QID|8360|M|45.8,64.7|Z|1456; Thunder Bluff|FACTION|Horde|N|Turn it in at the marked spot.|
 ]==] })
 NS.Guide.Register({ id = "event:forever:hallows-end:items", name = "Hallow's End: items", type = "Events",
     eventKey = "hallows-end", eventKind = "item", minlevel = 1, maxlevel = 60, forever = true,
@@ -322,110 +322,110 @@ N Thunder Bluff Marzipan|N|A reward of quest 8360.|
 N Undercity Mint|N|A reward of quest 8354.|
 ]==] })
 NS.EventRepeatable["feast-of-winter-veil"] = {
-  { qid = 8981, rewards = {22218, 22200, 21812}, lines = {"A Feast of Winter Veil quest 8981|QID|8981|M|80.5,37.9|Z|1453; Stormwind City|LVL|1|N|Repeatable. Rewards: Handful of Rose Petals, Silver Shafted Arrow, Box of Chocolates.|", "T Feast of Winter Veil quest 8981|QID|8981|M|80.5,37.9|Z|1453; Stormwind City|N|Turn it in at the marked spot.|"} },
-  { qid = 8993, rewards = {22218, 22200, 21812}, lines = {"A Feast of Winter Veil quest 8993|QID|8993|M|80.5,37.9|Z|1453; Stormwind City|LVL|1|N|Repeatable. Rewards: Handful of Rose Petals, Silver Shafted Arrow, Box of Chocolates.|", "T Feast of Winter Veil quest 8993|QID|8993|M|80.5,37.9|Z|1453; Stormwind City|N|Turn it in at the marked spot.|"} },
 }
 NS.Guide.Register({ id = "event:forever:feast-of-winter-veil:quests", name = "Feast of Winter Veil: quests", type = "Events",
     eventKey = "feast-of-winter-veil", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
-A Feast of Winter Veil quest 8744|QID|8744|M|52.4,69.5|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8744|QID|8744|M|52.4,69.5|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8767|QID|8767|M|52.3,69.4|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8767|QID|8767|M|52.3,69.4|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8788|QID|8788|M|52.3,69.4|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8788|QID|8788|M|52.3,69.4|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8827|QID|8827|M|50.0,13.6|Z|1411; Durotar|LVL|1|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8827|QID|8827|M|33.2,65.4|Z|1455; Ironforge|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8828|QID|8828|M|50.0,13.6|Z|1411; Durotar|LVL|1|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8828|QID|8828|M|52.5,69.2|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8803|QID|8803|M|52.4,69.3|Z|1454; Orgrimmar|LVL|10|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8803|QID|8803|M|52.4,69.3|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 6961|QID|6961|M|53.3,66.5|Z|1454; Orgrimmar|LVL|10|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 6961|QID|6961|M|52.5,69.2|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 6962|QID|6962|M|52.5,69.2|Z|1454; Orgrimmar|LVL|10|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 6962|QID|6962|M|52.5,69.2|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 6964|QID|6964|M|50.9,65.3|Z|1454; Orgrimmar|LVL|10|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 6964|QID|6964|M|38.7,35.9|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 7021|QID|7021|M|42.5,55.3|Z|1456; Thunder Bluff|LVL|10|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 7021|QID|7021|M|33.2,65.4|Z|1455; Ironforge|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 7022|QID|7022|M|68.2,38.9|Z|1458; Undercity|LVL|10|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 7022|QID|7022|M|33.2,65.4|Z|1455; Ironforge|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 7023|QID|7023|M|68.2,38.9|Z|1458; Undercity|LVL|10|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 7023|QID|7023|M|33.2,65.4|Z|1455; Ironforge|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 7024|QID|7024|M|68.2,38.9|Z|1458; Undercity|LVL|10|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 7024|QID|7024|M|33.2,65.4|Z|1455; Ironforge|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 7025|QID|7025|M|33.2,65.4|Z|1455; Ironforge|LVL|10|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 7025|QID|7025|M|33.2,65.4|Z|1455; Ironforge|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 7061|QID|7061|M|38.7,35.9|Z|1454; Orgrimmar|LVL|10|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 7061|QID|7061|M|60.3,51.7|Z|1456; Thunder Bluff|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 7062|QID|7062|M|30.3,59.4|Z|1455; Ironforge|LVL|10|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 7062|QID|7062|M|77.5,11.8|Z|1455; Ironforge|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 7063|QID|7063|M|77.5,11.8|Z|1455; Ironforge|LVL|10|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 7063|QID|7063|M|39.1,56.2|Z|1455; Ironforge|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8768|QID|8768|M|52.3,69.2|Z|1454; Orgrimmar|LVL|20|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8768|QID|8768|M|52.3,69.2|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8373|QID|8373|M|50.0,57.4|Z|1424; Hillsbrad Foothills|LVL|25|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8373|QID|8373|M|50.0,57.4|Z|1424; Hillsbrad Foothills|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 6983|QID|6983|M|35.4,72.5|Z|1416; Alterac Mountains|LVL|30|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 6983|QID|6983|M|53.3,66.5|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 7043|QID|7043|M|35.4,72.5|Z|1416; Alterac Mountains|LVL|30|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 7043|QID|7043|M|33.7,67.2|Z|1455; Ironforge|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 6963|QID|6963|M|53.3,66.5|Z|1454; Orgrimmar|LVL|30|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 6963|QID|6963|M|35.4,72.5|Z|1416; Alterac Mountains|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 7042|QID|7042|M|33.7,67.2|Z|1455; Ironforge|LVL|30|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 7042|QID|7042|M|29.9,61.0|Z|1416; Alterac Mountains|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8769|QID|8769|M|52.3,69.3|Z|1454; Orgrimmar|LVL|40|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8769|QID|8769|M|52.3,69.3|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8746|QID|8746|M|53.3,66.5|Z|1454; Orgrimmar|LVL|40|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8746|QID|8746|M|53.3,66.5|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8762|QID|8762|M|33.7,67.2|Z|1455; Ironforge|LVL|40|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8762|QID|8762|M|33.7,67.2|Z|1455; Ironforge|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8763|QID|8763|M|33.7,67.2|Z|1455; Ironforge|LVL|40|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8763|QID|8763|M|62.1,69.5|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8799|QID|8799|M|53.3,66.5|Z|1454; Orgrimmar|LVL|40|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8799|QID|8799|M|62.1,69.5|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8860|QID|8860|M|50.0,13.6|Z|1411; Durotar|LVL|60|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8860|QID|8860|M|60.4,75.3|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Feast of Winter Veil quest 8861|QID|8861|M|50.0,13.6|Z|1411; Durotar|LVL|60|N|Accept it from the marked spot.|
-T Feast of Winter Veil quest 8861|QID|8861|M|45.8,64.7|Z|1456; Thunder Bluff|N|Turn it in at the marked spot.|
+A A Carefully Wrapped Present|QID|8744|M|52.4,69.5|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
+T A Carefully Wrapped Present|QID|8744|M|52.4,69.5|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
+A A Gently Shaken Gift|QID|8767|M|52.3,69.4|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
+T A Gently Shaken Gift|QID|8767|M|52.3,69.4|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
+A A Gently Shaken Gift|QID|8788|M|52.3,69.4|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
+T A Gently Shaken Gift|QID|8788|M|52.3,69.4|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
+A Winter's Presents|QID|8827|M|50.0,13.6|Z|1411; Durotar|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T Winter's Presents|QID|8827|M|33.2,65.4|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Winter's Presents|QID|8828|M|50.0,13.6|Z|1411; Durotar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T Winter's Presents|QID|8828|M|52.5,69.2|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A A Festive Gift|QID|8803|M|52.4,69.3|Z|1454; Orgrimmar|LVL|10|N|Accept it from the marked spot.|
+T A Festive Gift|QID|8803|M|52.4,69.3|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
+A Great-father Winter is Here!|QID|6961|M|53.3,66.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|10|N|Accept it from the marked spot.|
+T Great-father Winter is Here!|QID|6961|M|52.5,69.2|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A Treats for Great-father Winter|QID|6962|M|52.5,69.2|Z|1454; Orgrimmar|FACTION|Horde|LVL|10|N|Accept it from the marked spot.|
+T Treats for Great-father Winter|QID|6962|M|52.5,69.2|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A The Reason for the Season|QID|6964|M|50.9,65.3|Z|1454; Orgrimmar|FACTION|Horde|LVL|10|N|Accept it from the marked spot.|
+T The Reason for the Season|QID|6964|M|38.7,35.9|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A Great-father Winter is Here!|QID|7021|M|42.5,55.3|Z|1456; Thunder Bluff|FACTION|Horde|LVL|10|N|Accept it from the marked spot.|
+T Great-father Winter is Here!|QID|7021|M|52.5,69.2|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+N Greatfather Winter is Here!|QID|7022|FACTION|Alliance|LVL|10|N|No position for its giver in the data; find the quest's NPC.|
+T Greatfather Winter is Here!|QID|7022|M|33.2,65.4|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+N Greatfather Winter is Here!|QID|7023|FACTION|Alliance|LVL|10|N|No position for its giver in the data; find the quest's NPC.|
+T Greatfather Winter is Here!|QID|7023|M|33.2,65.4|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Great-father Winter is Here!|QID|7024|M|68.2,38.9|Z|1458; Undercity|FACTION|Horde|LVL|10|N|Accept it from the marked spot.|
+T Great-father Winter is Here!|QID|7024|M|52.5,69.2|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A Treats for Greatfather Winter|QID|7025|M|33.2,65.4|Z|1455; Ironforge|FACTION|Alliance|LVL|10|N|Accept it from the marked spot.|
+T Treats for Greatfather Winter|QID|7025|M|33.2,65.4|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A The Feast of Winter Veil|QID|7061|PRE|6964|M|38.7,35.9|Z|1454; Orgrimmar|FACTION|Horde|LVL|10|N|Accept it from the marked spot.|
+T The Feast of Winter Veil|QID|7061|M|60.3,51.7|Z|1456; Thunder Bluff|FACTION|Horde|N|Turn it in at the marked spot.|
+A The Reason for the Season|QID|7062|M|30.3,59.4|Z|1455; Ironforge|FACTION|Alliance|LVL|10|N|Accept it from the marked spot.|
+T The Reason for the Season|QID|7062|M|77.5,11.8|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A The Feast of Winter Veil|QID|7063|PRE|7062|M|77.5,11.8|Z|1455; Ironforge|FACTION|Alliance|LVL|10|N|Accept it from the marked spot.|
+T The Feast of Winter Veil|QID|7063|M|39.1,56.2|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A A Gaily Wrapped Present|QID|8768|M|52.3,69.2|Z|1454; Orgrimmar|LVL|20|N|Accept it from the marked spot.|
+T A Gaily Wrapped Present|QID|8768|M|52.3,69.2|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
+A The Power of Pine|QID|8373|M|50.0,57.4|Z|1424; Hillsbrad Foothills|FACTION|Alliance|LVL|25|N|Accept it from the marked spot.|
+T The Power of Pine|QID|8373|M|50.0,57.4|Z|1424; Hillsbrad Foothills|FACTION|Alliance|N|Turn it in at the marked spot.|
+A You're a Mean One...|QID|6983|PRE|6963|M|35.4,72.5|Z|1416; Alterac Mountains|FACTION|Horde|LVL|30|N|Accept it from the marked spot.|
+T You're a Mean One...|QID|6983|M|53.3,66.5|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A You're a Mean One...|QID|7043|PRE|7042|M|35.4,72.5|Z|1416; Alterac Mountains|FACTION|Alliance|LVL|30|N|Accept it from the marked spot.|
+T You're a Mean One...|QID|7043|M|33.7,67.2|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Stolen Winter Veil Treats|QID|6963|M|53.3,66.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|30|N|Accept it from the marked spot.|
+T Stolen Winter Veil Treats|QID|6963|M|35.4,72.5|Z|1416; Alterac Mountains|FACTION|Horde|N|Turn it in at the marked spot.|
+A Stolen Winter Veil Treats|QID|7042|M|33.7,67.2|Z|1455; Ironforge|FACTION|Alliance|LVL|30|N|Accept it from the marked spot.|
+T Stolen Winter Veil Treats|QID|7042|M|29.9,61.0|Z|1416; Alterac Mountains|FACTION|Alliance|N|Turn it in at the marked spot.|
+A A Ticking Present|QID|8769|M|52.3,69.3|Z|1454; Orgrimmar|LVL|40|N|Accept it from the marked spot.|
+T A Ticking Present|QID|8769|M|52.3,69.3|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
+A Metzen the Reindeer|QID|8746|M|53.3,66.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|40|N|Accept it from the marked spot.|
+T Metzen the Reindeer|QID|8746|M|53.3,66.5|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A Metzen the Reindeer|QID|8762|M|33.7,67.2|Z|1455; Ironforge|FACTION|Alliance|LVL|40|N|Accept it from the marked spot.|
+T Metzen the Reindeer|QID|8762|M|33.7,67.2|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A The Hero of the Day|QID|8763|PRE|8762|M|33.7,67.2|Z|1455; Ironforge|FACTION|Alliance|LVL|40|N|Accept it from the marked spot.|
+T The Hero of the Day|QID|8763|M|62.1,69.5|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
+A The Hero of the Day|QID|8799|PRE|8746|M|53.3,66.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|40|N|Accept it from the marked spot.|
+T The Hero of the Day|QID|8799|M|62.1,69.5|Z|1453; Stormwind City|FACTION|Horde|N|Turn it in at the marked spot.|
+A New Year Celebrations!|QID|8860|M|50.0,13.6|Z|1411; Durotar|FACTION|Alliance|LVL|60|N|Accept it from the marked spot.|
+T New Year Celebrations!|QID|8860|M|60.4,75.3|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
+A New Year Celebrations!|QID|8861|M|50.0,13.6|Z|1411; Durotar|FACTION|Horde|LVL|60|N|Accept it from the marked spot.|
+T New Year Celebrations!|QID|8861|M|45.8,64.7|Z|1456; Thunder Bluff|FACTION|Horde|N|Turn it in at the marked spot.|
 ]==] })
 NS.Guide.Register({ id = "event:forever:feast-of-winter-veil:items", name = "Feast of Winter Veil: items", type = "Events",
     eventKey = "feast-of-winter-veil", eventKind = "item", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
-N Alliance Gift Collection|N|No source in the data.|
 G Deeprock Salt|M|0.9,78.7|Z|1418; Badlands|N|Dropped by a creature here.|
 N Gingerbread Cookie|N|No source in the data.|
-N Horde Gift Collection|N|No source in the data.|
 B Ice Cold Milk|M|49.1,55.1|Z|1424; Hillsbrad Foothills|N|Sold by an NPC here.|
 G Pouch of Reindeer Dust|M|43.8,10.8|Z|1418; Badlands|N|Dropped by a creature here.|
 G Stolen Treats|M|29.9,61.0|Z|1416; Alterac Mountains|N|Dropped by a creature here.|
 ]==] })
 NS.EventRepeatable["love-is-in-the-air"] = {
+  { qid = 8981, rewards = {22218, 22200, 21812}, lines = {"A Gift Giving|QID|8981|M|80.5,37.9|Z|1453; Stormwind City|FACTION|Horde|LVL|1|N|Repeatable. Rewards: Handful of Rose Petals, Silver Shafted Arrow, Box of Chocolates.|", "T Gift Giving|QID|8981|M|80.5,37.9|Z|1453; Stormwind City|FACTION|Horde|N|Turn it in at the marked spot.|"} },
+  { qid = 8993, rewards = {22218, 22200, 21812}, lines = {"A Gift Giving|QID|8993|M|80.5,37.9|Z|1453; Stormwind City|FACTION|Alliance|LVL|1|N|Repeatable. Rewards: Handful of Rose Petals, Silver Shafted Arrow, Box of Chocolates.|", "T Gift Giving|QID|8993|M|80.5,37.9|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|"} },
 }
 NS.Guide.Register({ id = "event:forever:love-is-in-the-air:quests", name = "Love is in the Air: quests", type = "Events",
     eventKey = "love-is-in-the-air", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
-A Love is in the Air quest 8897|QID|8897|M|63.8,70.5|Z|1453; Stormwind City|LVL|1|N|Accept it from the marked spot.|
-T Love is in the Air quest 8897|QID|8897|M|61.7,75.5|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Love is in the Air quest 8898|QID|8898|M|32.6,66.2|Z|1455; Ironforge|LVL|1|N|Accept it from the marked spot.|
-T Love is in the Air quest 8898|QID|8898|M|61.7,75.5|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Love is in the Air quest 8899|QID|8899|M|42.0,42.3|Z|1457; Darnassus|LVL|1|N|Accept it from the marked spot.|
-T Love is in the Air quest 8899|QID|8899|M|61.7,75.5|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Love is in the Air quest 8900|QID|8900|M|51.3,70.2|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
-T Love is in the Air quest 8900|QID|8900|M|66.9,45.2|Z|1458; Undercity|N|Turn it in at the marked spot.|
-A Love is in the Air quest 8901|QID|8901|M|44.8,60.1|Z|1456; Thunder Bluff|LVL|1|N|Accept it from the marked spot.|
-T Love is in the Air quest 8901|QID|8901|M|66.9,45.2|Z|1458; Undercity|N|Turn it in at the marked spot.|
-A Love is in the Air quest 8902|QID|8902|M|60.7,59.5|Z|1420; Tirisfal Glades|LVL|1|N|Accept it from the marked spot.|
-T Love is in the Air quest 8902|QID|8902|M|66.9,45.2|Z|1458; Undercity|N|Turn it in at the marked spot.|
-A Love is in the Air quest 8903|QID|8903|M|61.9,75.0|Z|1453; Stormwind City|LVL|1|N|Accept it from the marked spot.|
-T Love is in the Air quest 8903|QID|8903|M|61.9,75.0|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A Love is in the Air quest 8904|QID|8904|M|66.7,44.7|Z|1458; Undercity|LVL|1|N|Accept it from the marked spot.|
-T Love is in the Air quest 8904|QID|8904|M|66.7,44.7|Z|1458; Undercity|N|Turn it in at the marked spot.|
+A Dearest Colara,|QID|8897|M|63.8,70.5|Z|1453; Stormwind City|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T Dearest Colara,|QID|8897|M|61.7,75.5|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Dearest Colara,|QID|8898|M|32.6,66.2|Z|1455; Ironforge|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T Dearest Colara,|QID|8898|M|61.7,75.5|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Dearest Colara,|QID|8899|M|42.0,42.3|Z|1457; Darnassus|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T Dearest Colara,|QID|8899|M|61.7,75.5|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Dearest Elenia,|QID|8900|M|51.3,70.2|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T Dearest Elenia,|QID|8900|M|66.9,45.2|Z|1458; Undercity|FACTION|Horde|N|Turn it in at the marked spot.|
+A Dearest Elenia,|QID|8901|M|44.8,60.1|Z|1456; Thunder Bluff|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T Dearest Elenia,|QID|8901|M|66.9,45.2|Z|1458; Undercity|FACTION|Horde|N|Turn it in at the marked spot.|
+A Dearest Elenia,|QID|8902|M|60.7,59.5|Z|1420; Tirisfal Glades|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T Dearest Elenia,|QID|8902|M|66.9,45.2|Z|1458; Undercity|FACTION|Horde|N|Turn it in at the marked spot.|
+A Dangerous Love|QID|8903|PRE|8897;8898;8899|M|61.9,75.0|Z|1453; Stormwind City|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T Dangerous Love|QID|8903|M|61.9,75.0|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Dangerous Love|QID|8904|PRE|8900;8901;8902|M|66.7,44.7|Z|1458; Undercity|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T Dangerous Love|QID|8904|M|66.7,44.7|Z|1458; Undercity|FACTION|Horde|N|Turn it in at the marked spot.|
 ]==] })
 NS.Guide.Register({ id = "event:forever:love-is-in-the-air:items", name = "Love is in the Air: items", type = "Events",
     eventKey = "love-is-in-the-air", eventKind = "item", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
+N Alliance Gift Collection|N|No source in the data.|
 N Guardian's Moldy Card|N|No source in the data.|
+N Horde Gift Collection|N|No source in the data.|
 N Stormwind Guard's Card|N|No source in the data.|
 ]==] })
 NS.EventRepeatable["noblegarden"] = {
@@ -433,11 +433,155 @@ NS.EventRepeatable["noblegarden"] = {
 NS.Guide.Register({ id = "event:forever:noblegarden:quests", name = "Noblegarden: quests", type = "Events",
     eventKey = "noblegarden", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
-A Noblegarden quest 8322|QID|8322|M|55.6,69.9|Z|1420; Tirisfal Glades|LVL|30|N|Accept it from the marked spot.|
-T Noblegarden quest 8322|QID|8322|M|51.4,59.0|Z|1424; Hillsbrad Foothills|N|Turn it in at the marked spot.|
+A Rotten Eggs|QID|8322|M|55.6,69.9|Z|1420; Tirisfal Glades|FACTION|Horde|LVL|30|N|Accept it from the marked spot.|
+T Rotten Eggs|QID|8322|M|51.4,59.0|Z|1424; Hillsbrad Foothills|FACTION|Horde|N|Turn it in at the marked spot.|
 ]==] })
 NS.Guide.Register({ id = "event:forever:noblegarden:items", name = "Noblegarden: items", type = "Events",
     eventKey = "noblegarden", eventKind = "item", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
 
 ]==] })
+-- quest -> its holiday (not the repeatable ones), and the quests that open later than their holiday
+NS.EventQuests = {
+  [1658] = "midsummer-fire-festival",
+  [6961] = "feast-of-winter-veil",
+  [6962] = "feast-of-winter-veil",
+  [6963] = "feast-of-winter-veil",
+  [6964] = "feast-of-winter-veil",
+  [6983] = "feast-of-winter-veil",
+  [7021] = "feast-of-winter-veil",
+  [7022] = "feast-of-winter-veil",
+  [7023] = "feast-of-winter-veil",
+  [7024] = "feast-of-winter-veil",
+  [7025] = "feast-of-winter-veil",
+  [7042] = "feast-of-winter-veil",
+  [7043] = "feast-of-winter-veil",
+  [7061] = "feast-of-winter-veil",
+  [7062] = "feast-of-winter-veil",
+  [7063] = "feast-of-winter-veil",
+  [7937] = "darkmoon-faire",
+  [7938] = "darkmoon-faire",
+  [7945] = "darkmoon-faire",
+  [7946] = "darkmoon-faire",
+  [8311] = "hallows-end",
+  [8312] = "hallows-end",
+  [8322] = "noblegarden",
+  [8353] = "hallows-end",
+  [8354] = "hallows-end",
+  [8355] = "hallows-end",
+  [8356] = "hallows-end",
+  [8357] = "hallows-end",
+  [8358] = "hallows-end",
+  [8359] = "hallows-end",
+  [8360] = "hallows-end",
+  [8373] = "feast-of-winter-veil",
+  [8619] = "lunar-festival",
+  [8635] = "lunar-festival",
+  [8636] = "lunar-festival",
+  [8642] = "lunar-festival",
+  [8643] = "lunar-festival",
+  [8644] = "lunar-festival",
+  [8645] = "lunar-festival",
+  [8646] = "lunar-festival",
+  [8647] = "lunar-festival",
+  [8648] = "lunar-festival",
+  [8649] = "lunar-festival",
+  [8650] = "lunar-festival",
+  [8651] = "lunar-festival",
+  [8652] = "lunar-festival",
+  [8653] = "lunar-festival",
+  [8654] = "lunar-festival",
+  [8670] = "lunar-festival",
+  [8671] = "lunar-festival",
+  [8672] = "lunar-festival",
+  [8673] = "lunar-festival",
+  [8674] = "lunar-festival",
+  [8675] = "lunar-festival",
+  [8676] = "lunar-festival",
+  [8677] = "lunar-festival",
+  [8678] = "lunar-festival",
+  [8679] = "lunar-festival",
+  [8680] = "lunar-festival",
+  [8681] = "lunar-festival",
+  [8682] = "lunar-festival",
+  [8683] = "lunar-festival",
+  [8684] = "lunar-festival",
+  [8685] = "lunar-festival",
+  [8686] = "lunar-festival",
+  [8688] = "lunar-festival",
+  [8713] = "lunar-festival",
+  [8714] = "lunar-festival",
+  [8715] = "lunar-festival",
+  [8716] = "lunar-festival",
+  [8717] = "lunar-festival",
+  [8718] = "lunar-festival",
+  [8719] = "lunar-festival",
+  [8720] = "lunar-festival",
+  [8721] = "lunar-festival",
+  [8722] = "lunar-festival",
+  [8723] = "lunar-festival",
+  [8724] = "lunar-festival",
+  [8725] = "lunar-festival",
+  [8726] = "lunar-festival",
+  [8727] = "lunar-festival",
+  [8744] = "feast-of-winter-veil",
+  [8746] = "feast-of-winter-veil",
+  [8762] = "feast-of-winter-veil",
+  [8763] = "feast-of-winter-veil",
+  [8767] = "feast-of-winter-veil",
+  [8768] = "feast-of-winter-veil",
+  [8769] = "feast-of-winter-veil",
+  [8788] = "feast-of-winter-veil",
+  [8799] = "feast-of-winter-veil",
+  [8803] = "feast-of-winter-veil",
+  [8827] = "feast-of-winter-veil",
+  [8828] = "feast-of-winter-veil",
+  [8860] = "feast-of-winter-veil",
+  [8861] = "feast-of-winter-veil",
+  [8862] = "lunar-festival",
+  [8863] = "lunar-festival",
+  [8864] = "lunar-festival",
+  [8865] = "lunar-festival",
+  [8866] = "lunar-festival",
+  [8867] = "lunar-festival",
+  [8868] = "lunar-festival",
+  [8870] = "lunar-festival",
+  [8871] = "lunar-festival",
+  [8872] = "lunar-festival",
+  [8873] = "lunar-festival",
+  [8874] = "lunar-festival",
+  [8875] = "lunar-festival",
+  [8876] = "lunar-festival",
+  [8877] = "lunar-festival",
+  [8878] = "lunar-festival",
+  [8879] = "lunar-festival",
+  [8880] = "lunar-festival",
+  [8881] = "lunar-festival",
+  [8882] = "lunar-festival",
+  [8883] = "lunar-festival",
+  [8897] = "love-is-in-the-air",
+  [8898] = "love-is-in-the-air",
+  [8899] = "love-is-in-the-air",
+  [8900] = "love-is-in-the-air",
+  [8901] = "love-is-in-the-air",
+  [8902] = "love-is-in-the-air",
+  [8903] = "love-is-in-the-air",
+  [8904] = "love-is-in-the-air",
+  [9319] = "midsummer-fire-festival",
+  [9322] = "midsummer-fire-festival",
+  [9323] = "midsummer-fire-festival",
+  [9324] = "midsummer-fire-festival",
+  [9325] = "midsummer-fire-festival",
+  [9326] = "midsummer-fire-festival",
+  [9330] = "midsummer-fire-festival",
+  [9331] = "midsummer-fire-festival",
+  [9332] = "midsummer-fire-festival",
+  [9339] = "midsummer-fire-festival",
+  [9365] = "midsummer-fire-festival",
+  [9367] = "midsummer-fire-festival",
+  [9368] = "midsummer-fire-festival",
+  [9386] = "midsummer-fire-festival",
+  [9388] = "midsummer-fire-festival",
+  [9389] = "midsummer-fire-festival",
+}
+NS.EventFrom = { [8744] = {12, 25}, [8767] = {12, 25}, [8768] = {12, 25}, [8769] = {12, 25}, [8788] = {12, 25}, [8803] = {12, 25}, [8827] = {12, 25}, [8828] = {12, 25} }
