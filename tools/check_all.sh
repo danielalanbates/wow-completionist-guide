@@ -36,6 +36,7 @@ step luajit tools/test_breadcrumbs.lua
 step luajit tools/test_guide_icons.lua
 step luajit tools/test_disenchant.lua
 step luajit tools/test_events.lua
+step luajit tools/test_holiday_quests.lua
 step luajit tools/test_unlocated.lua
 step luajit tools/test_accordion.lua
 step luajit tools/test_community.lua
