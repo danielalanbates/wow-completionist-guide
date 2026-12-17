@@ -19,3 +19,26 @@
 local _, NS = ...
 NS.QuestCoordFixes = NS.QuestCoordFixes or {}
 NS.QuestCoordFixes["A|405||1420|60.0,50.0"] = { 1420, 61.3, 50.8 }
+
+-- A fix may also carry `obj`, the objective's name in the quest log, for a step the wiki numbers differently from the game.
+-- Everything below is the world before Cataclysm: on Mists the same points are right as they are.
+if NS.flavor == "era" or NS.flavor == "tbc" then
+    local F = NS.QuestCoordFixes
+    -- Ashenvale quest givers the wiki draws where they moved to in Cataclysm (reported 2026-12-16: "ashenvale outrunners
+    -- quest is MIA", the arrow ended in Splintertree Post with nobody there).  Each is a stationary NPC with one spawn in
+    -- the community quest database (Forever, commit 925c72f).
+    F["A|6503||1440|73.6,60.8"] = { 1440, 71.1, 68.1 }   -- Kuray'bin (12867), Ashenvale Outrunners
+    F["T|6503||1440|73.6,60.8"] = { 1440, 71.1, 68.1 }
+    F["A|6571||1440|73.6,61.6"] = { 1440, 71.4, 67.6 }   -- Locke Okarr (11820), Warsong Supplies
+    F["T|6571||1440|73.6,61.6"] = { 1440, 71.4, 67.6 }
+    F["A|6482||1440|39.8,31.8"] = { 1440, 41.5, 34.5 }   -- Ruul Snowhoof (12818), Freedom to Ruul
+    F["T|991||1440|20.2,38.8"] = { 1440, 20.3, 42.3 }    -- Teronis' Corpse (3891), Raene's Cleansing
+    F["A|1023||1440|20.2,38.8"] = { 1440, 20.3, 42.3 }
+    -- The Warsong Reports (6543): the wiki files the three deliveries under the Barrens with no point, and numbers them
+    -- Outrider, Runner, Scout; the game's objectives run Scout, Runner, Outrider.
+    F["C|6543|1|1413|"] = { 1440, 81.8, 53.5, obj = "Warsong Outrider Update" }   -- patrols the road east
+    F["C|6543|2|1413|"] = { 1440, 12.2, 34.2, obj = "Warsong Runner Update" }     -- Zoram'gar Outpost
+    F["C|6543|3|1413|"] = { 1440, 71.1, 68.4, obj = "Warsong Scout Update" }      -- south of Splintertree Post
+    -- [quest] = what the objectives need comes out of a bag the quest hands over: open `item` to get `gives`
+    NS.QuestContainers = { [6543] = { item = 16783, gives = 16746 } }
+end

@@ -361,6 +361,7 @@ function G.ApplyCoordFix(s)
     s.coords = { { x = f[2] / 100, y = f[3] / 100 } }
     if s.zone ~= f[1] then s.zone, s.zoneName, s.zoneInherited = f[1], U.MapName(f[1]), nil end
     s.coordFixed = true
+    if f.obj then s.objName = f.obj end
 end
 
 -- ---------------------------------------------------------------------------
