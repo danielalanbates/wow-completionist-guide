@@ -557,6 +557,7 @@ local function namedObjectives(q, step)
     local function add(n) if n then n = n:lower():gsub("^%s+", ""):gsub("%s+$", "") if #n > 2 then names[#names + 1] = n end end end
     if step.target then for n in step.target:gmatch("[^;]+") do add(n) end end
     if step.note then add(step.note:match("^([^%.%(\n]-) slain")) end
+    add(step.objName)
     for _, l in ipairs(step.loot or {}) do add(C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(l.id)) end
     local found = {}
     if not (C_QuestLog and C_QuestLog.GetQuestObjectives) then return found end
@@ -1118,6 +1119,22 @@ function P.Starter(s)
         zone = x and map or s.zone })
 end
 
+-- A quest whose items come out of a bag it hands over (NS.QuestContainers): every objective is "open the bag" until it
+-- is open, and its own step after that.
+local function openFirst(s, q, box)
+    if not (U.IsOnQuest(q) and U.HasItem(box.item) and not U.HasItem(box.gives)) then return s end
+    local _, complete = U.QuestLogState(q)
+    if complete then return s end
+    local name = U.ItemName(box.item)
+    if name:match("^item:") then
+        if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, box.item) end
+        P.awaitingName, name = true, "the quest item"
+    end
+    local map, x, y = U.PlayerPos()
+    return half(s, "open" .. box.item, { action = "C", title = "Open " .. name, note = P.QuestHow(q), item = box.item,
+        coords = x and { { x = x, y = y } } or s.coords, zone = x and map or s.zone })
+end
+
 -- `s` itself, or the half of a two-step objective that is to be done now
 function P.Part(s)
     if not s or s.partOf then return s end
@@ -1125,6 +1142,8 @@ function P.Part(s)
     if a == "A" and s.item then return P.Starter(s) end
     if not (a == "C" or a == "K" or a == "l" or a == "U") then return s end
     local q = s.qid and s.qid[1]
+    local box = q and NS.QuestContainers and NS.QuestContainers[q]
+    if box then return openFirst(s, q, box) end
     local row = q and NS.QuestParts and NS.QuestParts[q]
     if not (row and U.IsOnQuest(q)) then return s end
     local _, complete = U.QuestLogState(q)
@@ -1750,6 +1769,7 @@ function P.FindTogether(cur)
         end
         seen[curQ .. ":" .. (o and tostring(o.text) or (OBJECTIVE[cur.action] and tostring(cur.target or cur.qo) or cur.action))] = true
     end
+    if cur.partOf and curQ then seen[curQ .. ":part:" .. tostring(cur.title)] = true end
     if cur.partOf and curQ and NS.QuestParts and NS.QuestParts[curQ] then
         local missing = P.MissingParts(curQ, NS.QuestParts[curQ])
         for i = 2, #(missing or {}) do
@@ -1779,7 +1799,8 @@ function P.FindTogether(cur)
                                 local shown = P.Part(s)
                                 local e = P.StepEntry(shown, q, shown == s and o or nil)
                                 e.yards = d or circle
-                                add(q .. ":" .. (o and tostring(o.text) or tostring(s.target or s.qo)), e)
+                                add(shown.partOf and (q .. ":part:" .. tostring(shown.title))
+                                    or (q .. ":" .. (o and tostring(o.text) or tostring(s.target or s.qo))), e)
                                 listed = true
                             end
                         end
