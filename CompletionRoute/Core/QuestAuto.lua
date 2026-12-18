@@ -290,6 +290,8 @@ function QA.CanAccept(q, offer, w)
     local why = removedWhy(q)
     if why then return false, why end
     if U.IsQuestComplete(q) then return false, "already completed" end
+    -- a skipped accept is not taken for the player, though the same quest giver is visited for the next one
+    if NS.Progress and NS.Progress.SkippedAccept and NS.Progress.SkippedAccept(q) then return false, "step skipped" end
     offer = offer or {}
     local loneTurnIn = offer.loneTurnIn and w.questGuide and true or false
     local e = w.quests[q]
@@ -894,6 +896,21 @@ function QA.OnConfirm(evt, _, title, q)
     return note(evt, q, "accept shared", nil, title)
 end
 
+-- Send what Blizzard's own Accept button sends (StaticPopupDialogs.CONFIRM_BINDER).  Current clients have no
+-- ConfirmBinder(): calling it did nothing, and hiding the popup then left the innkeeper interaction open, so the
+-- innkeeper could not be talked to again (owner, 2026-12-17).  false = nothing was sent: the popup stays for the player.
+local function sendBind()
+    local M = api("C_PlayerInteractionManager")
+    local kind = Enum and Enum.PlayerInteractionType and Enum.PlayerInteractionType.Binder
+    if type(M) == "table" and M.ConfirmationInteraction and M.ClearInteraction and kind then
+        if not pcall(M.ConfirmationInteraction, kind) then return false end
+        pcall(M.ClearInteraction, kind)
+        return true
+    end
+    local old = api("ConfirmBinder")
+    return type(old) == "function" and pcall(old) or false
+end
+
 -- CONFIRM_BINDER: the innkeeper confirmation popup to set your Hearthstone here.
 function QA.OnConfirmBinder(evt, area)
     clearBusy()
@@ -906,13 +923,13 @@ function QA.OnConfirmBinder(evt, area)
     if not (step or fromUs) then return note(evt, nil, nil, "not a home step", area) end
     local key = "confirmbind:" .. tostring(guid or area or "inn")
     if seen(key) then return note(evt, nil, nil, "already bound", area) end
+    if not sendBind() then return note(evt, nil, nil, "confirm it yourself", area) end
     remember(key)
     -- we set the home point here: that step is done, so the innkeeper is not offered the bind again
     if pendingBind and pendingBind.step then pendingBind.step.bindDone = true end
     if step then step.bindDone = true end
     pendingBind = nil
     if NS.Progress and NS.Progress.Refresh then NS.Progress.Refresh() end
-    safe(api("ConfirmBinder"))
     safe(api("StaticPopup_Hide"), "CONFIRM_BINDER")
     if NS.After then NS:After(0, function() safe(api("StaticPopup_Hide"), "CONFIRM_BINDER") end) end
     return note(evt, nil, "confirm bind", nil, area or (step and (step.homeInn or step.title)))

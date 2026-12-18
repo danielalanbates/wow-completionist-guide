@@ -232,6 +232,7 @@ function P.Load(id, opts)
     -- the player picked this route: any detour back to a parked route is over
     if picked then NS.db.char.parkReturn = nil end
     P.guide = g
+    P.pin = nil
     P.hold = (picked or NS.db.char.held == id) and id or nil
     -- which Load this is: a load nested in this one (the chain, from the refresh below) changes it
     P.loadSeq = (P.loadSeq or 0) + 1
@@ -406,6 +407,172 @@ function P.Skip(step) if step and step.key then charReopened()[step.key] = nil c
 -- The loaded guide's per-step skip marks ([step key] = true, Core/Guide.lua G.AssignKeys), in the store the progress
 -- scope reads (Core/QuestAuto.lua: a quest whose accept or turn-in step the player skipped is never done for them).
 function P.SkippedMarks() if not P.guide then return nil end return charSkipped() end
+
+-- ---------------------------------------------------------------------------
+-- Skip one step
+-- ---------------------------------------------------------------------------
+-- Owner, 2026-12-17: "press skip and it should strike through the next step and move on to #2.  It shouldn't skip all
+-- of the next steps."  Only the step itself is marked skipped.  The list on screen is held (P.pin) in the order it had,
+-- the skipped line stays in it struck through, and the next number becomes current.  The hold ends, and the route is
+-- planned afresh, as soon as something really gets done.  Dropping a whole quest is "Skip this quest" (Core/Skip.lua).
+local ACCEPTS, TURNINS = { A = true, a = true, ["!"] = true }, { T = true, t = true }
+P.STRUCK_SHOWN = 3
+-- what was skipped in the loaded guide, oldest first: { key =, q =, kind = "accept" | "objective" | "turnin" }
+local function skipList(create)
+    local c, id = NS.db.char, P.guide and P.guide.id
+    if not id then return nil end
+    if create then
+        c.skips = c.skips or {}
+        c.skips[id] = c.skips[id] or {}
+    end
+    return c.skips and c.skips[id]
+end
+-- is there a live skip of this kind on quest q?  (a mark cleared by Start over or Back makes its record dead)
+function P.SkippedKind(q, kind)
+    local list = q and skipList()
+    if not list then return false end
+    local marks = charSkipped()
+    for _, r in ipairs(list) do
+        if r.q == q and r.kind == kind and marks[r.key] then return true end
+    end
+    return false
+end
+-- a quest whose accept was skipped and is not in the log: none of its other steps can be done
+function P.SkippedAccept(q)
+    return (P.SkippedKind(q, "accept") and not U.IsOnQuest(q) and not U.IsQuestComplete(q)) and true or false
+end
+-- A step that cannot be done because of a skipped one.  It is left out, not marked: accepting the quest, or finishing
+-- the objective after all, brings it back.
+function P.SkipBlocked(s)
+    local q = s and s.qid and s.qid[1]
+    if not q or not skipList() then return false end
+    if P.SkippedAccept(q) then return true end
+    if (TURNINS[s.action] or s.standsFor) and U.IsOnQuest(q) and P.SkippedKind(q, "objective") then
+        local _, complete = U.QuestLogState(q)
+        return not complete
+    end
+    return false
+end
+local function struck(s, marks)
+    return ((s.key and marks[s.key]) or (s.partOf and s.partOf.key and marks[s.partOf.key])) and true or false
+end
+-- one line per step, whatever table carries it
+local function sameStep(s) return tostring(s.qid and s.qid[1]) .. ":" .. tostring(s.action) .. ":" .. tostring(s.key or s.title) end
+-- what counts as "something got done": the level, finished quests, the log and its finished objectives
+local function doneState()
+    local parts = { tostring(U.PlayerLevel()), tostring(NS.Account and NS.Account.questGen or 0) }
+    for _, q in ipairs(U.LogQuests()) do
+        local _, complete = U.QuestLogState(q)
+        parts[#parts + 1] = q .. (complete and "+" or "")
+        if not complete and C_QuestLog and C_QuestLog.GetQuestObjectives then
+            local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+            for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do parts[#parts + 1] = o.finished and "1" or "0" end
+        end
+    end
+    return table.concat(parts, ":")
+end
+local function stillOpen(s)
+    if P.guide.auto and NS.Auto and NS.Auto.StillOpen then return NS.Auto.StillOpen(s) end
+    return not P.IsDone(s)
+end
+local function pinned()
+    local pin = P.pin
+    return (pin and P.guide and pin.guide == P.guide.id) and pin or nil
+end
+-- `upcoming` (what P.Refresh worked out) without the skipped steps and what hangs on them, in the held order
+function P.HoldList(upcoming, planned)
+    if not skipList() then return upcoming, planned end
+    local marks = charSkipped()
+    local free = {}
+    for _, s in ipairs(upcoming) do
+        if not struck(s, marks) and not P.SkipBlocked(s) then free[#free + 1] = s end
+    end
+    local pin = pinned()
+    if not pin or pin.state ~= doneState() then P.pin = nil return free, planned end
+    local open, have = {}, {}
+    for _, s in ipairs(pin.rows) do
+        have[sameStep(s)] = true
+        if not struck(s, marks) then
+            if not stillOpen(s) then P.pin = nil return free, planned end     -- something got done: plan afresh
+            if not P.SkipBlocked(s) then open[#open + 1] = s end
+        end
+    end
+    -- what the new order adds follows the held steps
+    for _, s in ipairs(free) do
+        if not have[sameStep(s)] then
+            have[sameStep(s)] = true
+            if #open < P.PLAN_STEPS then pin.rows[#pin.rows + 1] = s end
+            open[#open + 1] = s
+        end
+    end
+    -- (nothing open here yet: the struck lines stay, and the next pick's steps follow them)
+    return open, pin.planned
+end
+-- Skip `step` (the current one by default).  `how`, for a chosen guide, does the marking itself (Core/Skip.lua, which
+-- may ask first or drop the whole quest instead: then nothing is held).
+function P.SkipHere(step, how)
+    step = step or P.current
+    if not (P.guide and step and step.key) then return false end
+    local before = pinned()
+    local rows = before and before.rows
+    if not rows then
+        rows = {}
+        for _, s in ipairs(P.order or {}) do
+            if #rows >= P.PLAN_STEPS then break end
+            if stillOpen(s) then rows[#rows + 1] = s end
+        end
+    end
+    local listed = false
+    for _, s in ipairs(rows) do if sameStep(s) == sameStep(step) then listed = true end end
+    if not listed then rows[#rows + 1] = step end       -- a "can also be done here" line: struck at the end of the list
+    P.pin = { guide = P.guide.id, rows = rows, state = doneState(), planned = (before and before.planned) or P.planned }
+    local marked = (how and step.partOf) or step
+    local list = skipList(true)
+    list[#list + 1] = { key = marked.key, q = step.qid and step.qid[1],
+        kind = ACCEPTS[step.action] and "accept" or TURNINS[step.action] and "turnin" or "objective" }
+    if how then
+        local record = list[#list]
+        if how() ~= "step" then
+            for i = #list, 1, -1 do if list[i] == record then table.remove(list, i) end end
+            P.pin = nil
+            P.Refresh()
+        end
+        return true
+    end
+    charReopened()[marked.key] = nil
+    charSkipped()[marked.key] = true
+    dirty = true
+    P.cursor = nil
+    P.Refresh()
+    return true
+end
+function P.CanUnskip()
+    local list = skipList()
+    if not list then return false end
+    local marks = charSkipped()
+    for _, r in ipairs(list) do if marks[r.key] then return true end end
+    return false
+end
+-- Bring back `step`, or the step skipped last
+function P.Unskip(step)
+    local list = skipList()
+    if not list then return false end
+    local marks = charSkipped()
+    for i = #list, 1, -1 do
+        local r = list[i]
+        if not marks[r.key] then table.remove(list, i)
+        elseif not step or r.key == step.key or (step.partOf and r.key == step.partOf.key) then
+            table.remove(list, i)
+            marks[r.key] = nil
+            dirty = true
+            P.cursor = nil
+            if NS.Auto and NS.Auto.Unskipped then NS.Auto.Unskipped(r.q) end
+            P.Refresh()
+            return true
+        end
+    end
+    return false
+end
 -- Back one step: reopen the newest done/skipped step that sits BEFORE the current one.  The look-ahead
 -- auto-completer ticks steps up to 40 ahead, so "the highest done index" is often a future step; using it
 -- made Back appear to do nothing.  Reopened steps are pinned (see charReopened) until ticked forward again.
@@ -434,6 +601,7 @@ function P.Undo()
     if not best then return end
     charReopened()[best] = true
     P.cursor = nil
+    P.pin = nil
     -- the live plan does not know the reopened step: back to the baked order, where it is the earliest pending step
     if NS.StepOrder and NS.StepOrder.Reset then NS.StepOrder.Reset() end
     d[best] = nil s[best] = nil
@@ -472,6 +640,8 @@ P.ClearMarks = clearMarks
 function P.Reset()
     if not P.guide then return end
     clearMarks(P.guide.id)
+    if NS.db.char.skips then NS.db.char.skips[P.guide.id] = nil end
+    P.pin = nil
     if P.guide.auto and NS.Auto and NS.Auto.ClearIgnored then NS.Auto.ClearIgnored(P.guide.auto) end
     if NS.db.char.parked then NS.db.char.parked[P.guide.id] = nil end
     -- what events left on the step tables (hearth bound, flight map seen, item held) is progress too: without this a
@@ -1429,6 +1599,8 @@ function P.Refresh(force)
         if okH and ordered then upcoming = ordered elseif not okH then NS:Debug("home: " .. tostring(ordered)) end
     end
     upcoming = P.DeferUnlocated(upcoming)
+    upcoming, planned = P.HoldList(upcoming, planned)
+    P.planned = planned
     P.order = upcoming
     local newcur = upcoming[1]
     local moved = newcur ~= P.current
@@ -1717,21 +1889,39 @@ end
 P.PLAN_STEPS = 10
 function P.CurrentSteps()
     local cur = P.current
-    if not (cur and P.BatchStepsOn()) then return nil end
+    local pin = pinned()
+    if not (cur and (P.BatchStepsOn() or pin)) then return nil end
     local together = P.together or {}
-    if P.planned and #(P.order or {}) > 1 then
-        -- the plan, numbered, in the order to do it; only the first carries its note
-        local list = {}
-        for i = 1, math.min(#P.order, P.PLAN_STEPS) do
-            local e = P.StepEntry(P.order[i])
-            e.n = i
-            if i > 1 then e.note = nil end
-            list[i] = e
+    if pin or (P.planned and #(P.order or {}) > 1) then
+        -- the plan, numbered, in the order to do it; only the current step carries its note
+        local list, marks = {}, pin and charSkipped() or {}
+        local most, open, n = P.BatchStepsOn() and P.PLAN_STEPS or 1, 0, 0
+        for _, s in ipairs(pin and pin.rows or P.order) do
+            if open >= most then break end
+            local out = pin ~= nil and struck(s, marks)
+            if out or not (pin and P.SkipBlocked(s)) then
+                local e = P.StepEntry(s)
+                n = n + 1
+                e.n, e.struck = n, out or nil
+                if not out then open = open + 1 end
+                if out or open > 1 then e.note = nil end
+                list[#list + 1] = e
+            end
+        end
+        -- only the last few struck lines stay on screen
+        local seen = 0
+        for i = #list, 1, -1 do
+            if list[i].struck then
+                seen = seen + 1
+                if seen > P.STRUCK_SHOWN then table.remove(list, i) end
+            end
         end
         -- and what can be done here that the loop has no place for (the game's own marker knows it)
-        local onLoop = {}
-        for _, x in ipairs(P.order) do if x.qid then onLoop[x.qid[1]] = true end end
-        for _, e in ipairs(together) do if e.q and not onLoop[e.q] then list[#list + 1] = e end end
+        if P.BatchStepsOn() then
+            local onLoop = {}
+            for _, x in ipairs(P.order) do if x.qid then onLoop[x.qid[1]] = true end end
+            for _, e in ipairs(together) do if e.q and not onLoop[e.q] then list[#list + 1] = e end end
+        end
         return list, true
     end
     if not cur.qid and #together == 0 then return nil end
@@ -1757,7 +1947,12 @@ function P.FindTogether(cur)
         if q then byQ[q] = byQ[q] or {} byQ[q][#byQ[q] + 1] = s end
     end
     local seen = {}
-    local function add(key, e) if not seen[key] then seen[key] = true out[#out + 1] = e end end
+    local marks = charSkipped()
+    local function add(key, e)
+        if seen[key] or (e.step and (struck(e.step, marks) or P.SkipBlocked(e.step))) then return end
+        seen[key] = true
+        out[#out + 1] = e
+    end
     -- what the current step already says is not repeated below it
     local curQ = cur.qid and cur.qid[1]
     if curQ then
@@ -1813,7 +2008,8 @@ function P.FindTogether(cur)
             end
             -- a quest the guide has no area for: the game's own marker says it is here
             local standing = q == curQ and cur.standsFor ~= nil
-            if standing or (not listed and not complete and circle and circle <= P.TOGETHER_YARDS and q ~= curQ) then
+            if (standing or (not listed and not complete and circle and circle <= P.TOGETHER_YARDS and q ~= curQ))
+                and not P.SkippedKind(q, "objective") then
                 local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
                 for _, o in ipairs(ok and type(objs) == "table" and objs or {}) do
                     local text, name = P.ObjectiveText(o)

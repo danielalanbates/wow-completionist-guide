@@ -90,7 +90,7 @@ measured at up to about 20 ms; the pending read costs 0.06 to 0.34 ms.
 | `QUEST_PROGRESS` | `CompleteQuest()` (goes on to the reward page) when the turn-in rules pass and `IsQuestCompletable()` |
 | `QUEST_COMPLETE` | `GetQuestReward(0)` with no choice, `GetQuestReward(1)` with one, the clear winner when allowed, else stops |
 | `QUEST_ACCEPT_CONFIRM` | A party member started an escort: `ConfirmAcceptQuest()` only if that quest is in the window (then hides the `QUEST_ACCEPT` popup) |
-| `CONFIRM_BINDER` | An innkeeper asked to bind your Hearthstone: `ConfirmBinder()` and hides the `CONFIRM_BINDER` popup when `autoBind` is on and an active `h` step matches this inn |
+| `CONFIRM_BINDER` | An innkeeper asked to bind your Hearthstone: when `autoBind` is on and an active `h` step matches this inn, `C_PlayerInteractionManager.ConfirmationInteraction` + `ClearInteraction` (type `Binder`, what Blizzard's Accept button sends; `ConfirmBinder()` only where the manager is missing), then hides the popup. With no way to send it, the popup is left alone: hiding it unsent strands the NPC interaction |
 | `GOSSIP_CLOSED`, `QUEST_FINISHED` | The dialog moved on: a repeated list event may act again |
 | `QUEST_ACCEPTED`, `QUEST_TURNED_IN`, `QUEST_REMOVED` | The window is read from the pending steps until Progress refreshes |
 

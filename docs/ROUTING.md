@@ -223,8 +223,16 @@ need opens a confirmation: it names the quest, lists the quests that can no long
 dropping the chain costs: quests and steps leaving this guide, quests leaving other guides, and, when the guide still has
 `|LVL|` gates ahead, that fewer quests means level-gated steps may open later (parking handles an under-level player; no
 filler quests are added). Only quests this character could take are named and counted. Confirm drops the quest and
-locks its dependents; cancel changes nothing. The per-step Skip (`/cr skipstep`, the step's Skip button, the right-click
-item) on the accept of a quest that is not in the quest log drops the quest: skipping only the accept would leave its
+locks its dependents; cancel changes nothing.
+
+**Skip one step** (owner, 2026-12-17; `P.SkipHere` in `Core/Progress.lua`): on a category route the Skip button, forward
+arrow, right-click item and Details button mark only that step. The list is held in its on-screen order (`P.pin`), the
+skipped line is struck through and the next number is current; the hold ends when something gets done. Steps that cannot
+be done without the skipped one are left out, not marked (`P.SkipBlocked`): all of a quest whose accept was skipped and
+is not in the log, and the turn-in while a skipped objective is unfinished. Records are in `char.skips[guide]`.
+
+On a **chosen guide** the per-step Skip (`/cr skipstep`, the Skip button, the right-click item) on the accept of a quest
+that is not in the quest log drops the quest: skipping only the accept would leave its
 objectives and turn-in with nothing to work on. On a turn-in that other quests need it gives the same warning.
 `/cr unskip <questID|all>`, `/cr skipped`.
 

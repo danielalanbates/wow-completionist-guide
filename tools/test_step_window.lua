@@ -510,22 +510,34 @@ do
         "exploration achievement step shows Explore label: " .. tostring(GF.card.title.text))
 end
 
--- Auto category routes omit "step N of M" from the header and wire Next arrow to NS.Auto.IgnoreCurrent
+-- Auto category routes omit "step N of M" from the header; the Next arrow and the Skip button skip one step
 do
-    local ignoredCalls = 0
-    local prevAuto = NS.Auto
-    NS.Auto = {
-        IgnoreCurrent = function() ignoredCalls = ignoredCalls + 1 return true end,
-        HasIgnoredUndo = function() return false end,
-    }
+    local skipped = {}
+    local realSkip = P.SkipHere
+    P.SkipHere = function(step) skipped[#skipped + 1] = step return true end
     G.Register({ id = "auto:test", name = "Quests", type = "Quests", auto = "Quests",
         text = "A Nearest Quest|QID|8881|M|50,50|Z|1429; Elwynn Forest|\nC Nearest Quest|QID|8881|M|50,50|Z|1429; Elwynn Forest|" })
     P.Load("auto:test") P.Reset()
     GF.Update()
     check(GF.stepText.text == "", "auto category hides 'step N of M' info: " .. tostring(GF.stepText.text))
     GF.forward:GetScript("OnClick")(GF.forward)
-    check(ignoredCalls == 1, "Next arrow on auto category calls NS.Auto.IgnoreCurrent")
-    NS.Auto = prevAuto
+    check(#skipped == 1 and skipped[1] == P.current, "Next arrow on auto category skips the current step")
+    GF.skip:GetScript("OnClick")(GF.skip)
+    check(#skipped == 2 and GF.skip:IsShown() and GF.skip.text == "Skip", "the card has a Skip button")
+    P.SkipHere = realSkip
+    -- a skipped step keeps its line, struck through, and the next number is current
+    G.Register({ id = "auto:test2", name = "Quests", type = "Quests", auto = "Quests",
+        text = "A First Quest|QID|8882|M|50,50|Z|1429; Elwynn Forest|\nA Second Quest|QID|8883|M|50,50|Z|1429; Elwynn Forest|" })
+    P.Load("auto:test2") P.Reset()
+    GF.Update()
+    GF.SkipStep()
+    local first, second = GF.card.rows[1], GF.card.rows[2]
+    check(GF.listMode and first.struck and first.strike:IsShown() and first.text.wrap == false and first.text.text:find("1. ", 1, true) == 1,
+        "the skipped step is struck through: " .. tostring(first.text.text))
+    check(second.struck == false and not second.strike:IsShown() and second.text.text:find("2. ", 1, true) == 1 and second.step == P.current,
+        "the next line is #2 and current: " .. tostring(second.text.text))
+    first:GetScript("OnClick")(first, "LeftButton")
+    check(not GF.card.rows[1].struck and not GF.card.rows[1].strike:IsShown(), "clicking a struck line brings the step back")
 end
 
 print(("%s: %d checks, %d failed. Pixel overlap cannot be verified offline."):format(fails == 0 and "STEP WINDOW TESTS PASSED" or "STEP WINDOW TESTS FAILED", checks, fails))

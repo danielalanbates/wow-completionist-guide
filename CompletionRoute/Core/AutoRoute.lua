@@ -550,6 +550,7 @@ end
 function A.Offer(u)
     if not u then return true end
     if A.IsIgnored(u) then return false end
+    if u.q and P and P.guide and P.SkippedAccept and P.SkippedAccept(u.q) then return false end
     -- speed leveling (Core/Speed.lua): only the group of quests being walked
     if u.cat == "Quests" and u.q and NS.Speed and NS.Speed.Excludes(u.q) then return false end
     local level = U.PlayerLevel()
@@ -1868,6 +1869,8 @@ local function open(s)
     return not P.CheckStep(s)
 end
 
+A.StillOpen = open
+
 local function spotFor(s, inst)
     if not (s and (s.coords or s.zone)) then return nil end
     local near = NS.Router.NearestCoord(s)
@@ -2202,6 +2205,16 @@ end
 local exhausted = {}
 -- the "nothing left" message is said once per route start, not on every re-pick (it was spamming chat)
 local said = {}
+-- a skipped step was brought back (P.Unskip): offer its quest or unit again
+function A.Unskipped()
+    P = P or NS.Progress
+    local g = P and P.guide
+    if not (g and g.auto) then return end
+    for k, v in pairs(doneSet(g.auto)) do if v == "blocked" then doneSet(g.auto)[k] = nil end end
+    exhausted[g.auto] = nil
+    A.gen = A.gen + 1
+end
+
 local function finishUnit(u, other)
     if not u then return end
     if u.batch then
@@ -2212,7 +2225,12 @@ local function finishUnit(u, other)
         A.gen = A.gen + 1
         return
     end
-    if not other then doneSet(u.cat)[u.key] = true end
+    -- (finished by skipping a step is not "done": Back or Start over must be able to bring it back)
+    if not other then
+        local marks, skipped = P.SkippedMarks and P.SkippedMarks(), false
+        for _, s in ipairs(marks and u.steps or {}) do if s.key and marks[s.key] then skipped = true end end
+        doneSet(u.cat)[u.key] = skipped and "blocked" or true
+    end
     if u.q then A.Store().lastQuest = u.q end
     A.gen = A.gen + 1
     NS:Fire("AUTO_UNIT_DONE", u)
@@ -2313,7 +2331,7 @@ function A.Reconsider()
     P = P or NS.Progress
     local g = P and P.guide
     if not (g and g.auto) then return end
-    A.look = nil
+    A.look, P.pin = nil, nil
     for k in pairs(exhausted) do exhausted[k] = nil end
     for k, v in pairs(doneSet(g.auto)) do if v == "blocked" then doneSet(g.auto)[k] = nil end end
     A.current, g.unit = nil, nil
