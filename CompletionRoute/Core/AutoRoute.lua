@@ -702,7 +702,8 @@ end
 function A.PickClosest(units, opts)
     opts = opts or {}
     local _, _, _, pinst, pwx, pwy = U.PlayerPos()
-    local near, far, unlocated = {}, {}, {}
+    local near, far, unlocated, held = {}, {}, {}, {}
+    local zoneFirst                        -- asked only when a quest on offer is in a far city
     local nAvail, nBlocked, nDone, nOther, nDanger = 0, 0, 0, 0, 0
     local last = A.Store().lastQuest
     local dead = 0
@@ -725,8 +726,14 @@ function A.PickClosest(units, opts)
             local bonus = (u.offSpine and not (u.holiday and NS.Events.QuestLive(u.q))) and -A.OFFSPINE_PENALTY or 0
             if u.q and U.IsOnQuest(u.q) then bonus = bonus + A.INLOG_BONUS end
             if last then for _, p in ipairs(u.pre) do if p == last then bonus = bonus + A.FOLLOWUP_BONUS break end end end
-            local e = { u = u, s = st, d = d, bonus = bonus }
-            if d then near[#near + 1] = e elseif located then far[#far + 1] = e else unlocated[#unlocated + 1] = e end
+            local e = { u = u, s = st, d = d, bonus = bonus, located = located }
+            local waits = false
+            if u.cat == "Quests" and type(st) == "table" and A.FarCity(st) then
+                if zoneFirst == nil then zoneFirst = A.ZoneWork() end
+                waits = zoneFirst
+            end
+            local to = waits and held or d and near or located and far or unlocated
+            to[#to + 1] = e
         end
     end
     local counts = { available = nAvail, blocked = nBlocked, done = nDone, other = nOther, total = #units, danger = nDanger }
@@ -740,6 +747,10 @@ function A.PickClosest(units, opts)
         counts.total = counts.total     -- totals of this pick are unchanged
     end
     if nAvail == 0 then return nil, nil, nil, counts end
+    -- nothing but the far city after all: go there (a narrowed pool says nothing instead, and the whole one is tried)
+    if #held > 0 and not opts.keep and #near + #far + #unlocated == 0 then
+        for _, e in ipairs(held) do local to = e.d and near or e.located and far or unlocated to[#to + 1] = e end
+    end
     table.sort(near, function(a, b) return a.d - a.bonus * 7 < b.d - b.bonus * 7 end)   -- ~7 yd per second of travel
     local short = {}
     for i = 1, math.min(#near, A.SHORTLIST) do short[#short + 1] = near[i] end
@@ -1382,6 +1393,82 @@ local function pointOf(s, inst)
     if ok and wx and wi == inst and s._locSource ~= "zone" then return { wx, wy } end
 end
 
+-- ---------------------------------------------------------------------------
+-- The zone before a far city
+-- ---------------------------------------------------------------------------
+-- Owner, 2026-12-17: "when the user is in a town in a zone it shouldn't point them to a far away city unless they are
+-- done with all the quests for the zone they are in, that are applicable to them".  While this character still has a
+-- quest to take, do or hand in on this map, what is in a far city waits: hand-ins (A.TurnInsFirst) and picks
+-- (A.PickClosest).
+A.CITY_FAR = 800            -- yards: a city this close (its gate, its outskirts) is not "far away"
+
+-- the zone the character is in (nil in a city); a cave or mine with its own map counts as the zone around it
+local function zoneHere()
+    local map = U.PlayerPos()
+    for _ = 1, 4 do
+        local info = map and C_Map.GetMapInfo(map)
+        if not (info and info.mapType and info.mapType > 3 and (info.parentMapID or 0) > 0) then break end
+        map = info.parentMapID
+    end
+    if map and not A.CITY_MAPS[map] then return map end
+end
+
+function A.FarCity(s)
+    if not (s and s.zone and A.CITY_MAPS[s.zone]) or not zoneHere() then return false end
+    local _, _, _, inst, px, py = U.PlayerPos()
+    if not px then return false end
+    local ok, wx, wy, wi = pcall(NS.Router.StepWorld, s)
+    if not (ok and wx and wi == inst) then return true end
+    return (wx - px) ^ 2 + (wy - py) ^ 2 > A.CITY_FAR ^ 2
+end
+
+local zoneUnits = setmetatable({}, { __mode = "k" })     -- pool -> { [map] = the units with a step on it }
+local function unitsOn(pool, map)
+    local byMap = zoneUnits[pool]
+    if not byMap then byMap = {} zoneUnits[pool] = byMap end
+    local list = byMap[map]
+    if not list or list.size > #pool then list = { size = 0 } byMap[map] = list end
+    for i = list.size + 1, #pool do
+        for _, s in ipairs(pool[i].steps or {}) do
+            if s.zone == map then list[#list + 1] = pool[i] break end
+        end
+    end
+    list.size = #pool
+    return list
+end
+
+-- is there anything for this character to take, do or hand in on the map they are on?
+function A.ZoneWork()
+    P = P or NS.Progress
+    local g, map = P and P.guide, zoneHere()
+    if not (map and g and g.auto == "Quests") then return false end
+    local pool = A.AddLogQuests(A.Pool("Quests"))
+    turnInStep(g, 0)                       -- builds the quest index
+    local idx = unitIndex[pool]
+    -- (an offer needs a known spot; a quest already in the log is work here even without one)
+    local function here(u, inLog)
+        local st = A.UnitState(u)
+        return type(st) == "table" and st.zone == map and (inLog or st.coords ~= nil) and A.Offer(u)
+            and A.SafeUnit(u) and A.SafeWay(st)
+    end
+    for _, q in ipairs(U.LogQuests()) do
+        local _, complete = U.QuestLogState(q)
+        if not A.IsQuestIgnored(q) and not (NS.Skip and NS.Skip.IsRemoved(q)) and not U.IsQuestComplete(q) and not otherDid({ q = q }) then
+            if complete then
+                local s = turnInStep(g, q)
+                if s and s.zone == map and not P.IsDone(s) and A.SafeWay(s) then return true end
+            else
+                local u = idx and idx[q]
+                if u and here(u, true) then return true end
+            end
+        end
+    end
+    for _, u in ipairs(unitsOn(pool, map)) do
+        if not u.dead and not (u.q and U.IsOnQuest(u.q)) and here(u) then return true end
+    end
+    return false
+end
+
 -- `upcoming` with the turn-ins that should be done now in front, nearest first
 function A.TurnInsFirst(upcoming, planned)
     P = P or NS.Progress
@@ -1410,27 +1497,35 @@ function A.TurnInsFirst(upcoming, planned)
     -- far turn-ins and town work wait while there is work out here, unless going back saves travel (A.Plan)
     local plan = A.Plan(g)
     A.plan = plan
+    local zoneFirst                        -- asked only when something here is in a far city
+    local function waitsForZone(s)
+        if not A.FarCity(s) then return false end
+        if zoneFirst == nil then zoneFirst = A.ZoneWork() end
+        return zoneFirst
+    end
+    local out, taken, later = {}, {}, {}      -- later: in a far city, after the zone
+    for _, r in ipairs(ready) do
+        -- an ignored quest is handed in in passing, never travelled back for
+        if r.d <= A.TURNIN_YARDS or (plan.goBack and not A.IsQuestIgnored(r.q)) then
+            -- the step on screen stays itself when it is this very turn-in
+            local keep = P.current and TURNIN[P.current.action] and P.current.qid and P.current.qid[1] == r.q and P.current
+            local to = waitsForZone(r.s) and later or out
+            to[#to + 1], taken[r.q] = keep or r.s, true
+        end
+    end
     -- said once, not on every change of the estimate (owner, 2026-12-03: "it's spamming me 'heading back to town...'")
-    if plan.goBack and plan.saves then
+    if plan.goBack and plan.saves and #later == 0 then
         local now = (GetTime and GetTime()) or 0
         if not A.saidAt or now - A.saidAt >= A.SAY_EVERY then
             A.saidAt = now
             NS:Print(("Heading back to town: the new quests there save about %d yards of walking."):format(math.floor(plan.saves)))
         end
     end
-    local out, taken = {}, {}
-    for _, r in ipairs(ready) do
-        -- an ignored quest is handed in in passing, never travelled back for
-        if r.d <= A.TURNIN_YARDS or (plan.goBack and not A.IsQuestIgnored(r.q)) then
-            -- the step on screen stays itself when it is this very turn-in
-            local keep = P.current and TURNIN[P.current.action] and P.current.qid and P.current.qid[1] == r.q and P.current
-            out[#out + 1], taken[r.q] = keep or r.s, true
-        end
-    end
     local rest, waiting = {}, {}
     for _, s in ipairs(upcoming) do
         local q = s.qid and s.qid[1]
         if TURNIN[s.action] and q and taken[q] then
+        elseif waitsForZone(s) then later[#later + 1] = s
         elseif not planned and not plan.goBack and q and ((TURNIN[s.action] and U.IsOnQuest(q)) or A.IsTownStep(s, pointOf(s, pinst), pinst))
             and (yards(s) or math.huge) > A.TURNIN_YARDS then
             waiting[#waiting + 1] = s             -- after the work out here
@@ -1440,6 +1535,9 @@ function A.TurnInsFirst(upcoming, planned)
     -- only town left in this pick while the field has work: leave it, a new pick (A.PickPool) follows
     if #out == 0 and not planned and not plan.goBack and #plan.field > 0 then return {} end
     for _, s in ipairs(waiting) do out[#out + 1] = s end
+    -- only the far city is left in this pick while the zone has work: a new pick follows (kept while one is loading)
+    if #out == 0 and #later > 0 and not P.inAuto then return {} end
+    for _, s in ipairs(later) do out[#out + 1] = s end
     return out
 end
 
