@@ -171,7 +171,19 @@ local function installClient(flavor, family)
             SelectActiveQuest = function(id) log("C_GossipInfo.SelectActiveQuest " .. id) end,
         }
     end
-    ConfirmBinder = function() log("ConfirmBinder") end
+    -- current clients have no ConfirmBinder(): the bind is confirmed through C_PlayerInteractionManager.  The "old"
+    -- dialog family keeps the old function, to cover the fallback.
+    if family == "old" then
+        C_PlayerInteractionManager, ConfirmBinder = nil, function() log("ConfirmBinder") end
+    else
+        ConfirmBinder = nil
+        Enum = Enum or {}
+        Enum.PlayerInteractionType = Enum.PlayerInteractionType or { Binder = 20 }
+        C_PlayerInteractionManager = {
+            ConfirmationInteraction = function(k) log("ConfirmationInteraction " .. k) end,
+            ClearInteraction = function(k) log("ClearInteraction " .. k) end,
+        }
+    end
     -- QUEST_GREETING (every client has it; the fake can withhold the quest ids and the "complete" flag)
     GetNumAvailableQuests = function() return #D.offers end
     GetAvailableTitle = function(i) return D.offers[i] and D.offers[i].title end
@@ -1016,7 +1028,10 @@ for _, fl in ipairs(FLAVORS) do
         D.popups = {}
         c = fire("CONFIRM_BINDER", "Goldshire")
         flush()
-        t(tag .. "confirms binder and hides popup", one(c, "ConfirmBinder") and D.popups[1] == "CONFIRM_BINDER", show(c))
+        local sent
+        if fam == "old" then sent = one(c, "ConfirmBinder")
+        else sent = #c == 2 and c[1] == "ConfirmationInteraction 20" and c[2] == "ClearInteraction 20" end
+        t(tag .. "confirms binder, ends the innkeeper interaction and hides popup", sent and D.popups[1] == "CONFIRM_BINDER", show(c))
         bindLoc = "Goldshire"
         fire("HEARTHSTONE_BOUND")
         flush()
@@ -1087,8 +1102,16 @@ do
     newNPC()
     local c = fire("GOSSIP_SHOW")
     t("AutoRoute HomeStep: GOSSIP_SHOW picks binder", one(c, "C_GossipInfo.SelectOption 77"), show(c))
+    -- no way to send the confirmation: the popup is left for the player (hiding it would strand the interaction)
+    local keepPIM = C_PlayerInteractionManager
+    C_PlayerInteractionManager, D.popups = nil, {}
     c = fire("CONFIRM_BINDER", "The Crossroads")
-    t("AutoRoute HomeStep: CONFIRM_BINDER confirms", one(c, "ConfirmBinder"), show(c))
+    flush()
+    t("AutoRoute HomeStep: with no confirm call the popup is left alone", none(c) and #D.popups == 0
+        and NS.Progress.current and NS.Progress.current.action == "h", show(c))
+    C_PlayerInteractionManager = keepPIM
+    c = fire("CONFIRM_BINDER", "The Crossroads")
+    t("AutoRoute HomeStep: CONFIRM_BINDER confirms", c[1] == "ConfirmationInteraction 20" and c[2] == "ClearInteraction 20", show(c))
     bindLoc = "The Crossroads"
     fire("HEARTHSTONE_BOUND")
     flush()

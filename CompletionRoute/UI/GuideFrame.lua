@@ -353,7 +353,7 @@ local function stepTooltip(owner, s)
     if s.zone then GameTooltip:AddLine("Zone: " .. U.MapName(s.zone) .. (s.coords and (" " .. string.format("%.1f, %.1f", s.coords[1].x * 100, s.coords[1].y * 100)) or ""), 0.6, 0.6, 0.6) end
     if s.item then GameTooltip:AddLine("Uses item: " .. U.ItemName(s.item), 0.6, 1, 0.6) end
     if P.guide and P.guide.auto then
-        GameTooltip:AddLine("|cff888888Click for details, right-click to ignore. Objectives clear automatically; click the right arrow to ignore and go to the next closest objective.|r", 1, 1, 1, true)
+        GameTooltip:AddLine("|cff888888Click for details, right-click for more. Steps complete themselves; Skip strikes this one through and moves on to the next.|r", 1, 1, 1, true)
     else
         GameTooltip:AddLine("|cff888888Click for details, right-click to skip or to start the guide over. Steps complete themselves; use the arrows to move by hand.|r", 1, 1, 1, true)
     end
@@ -375,30 +375,52 @@ local function row(i)
     r.text:SetJustifyH("LEFT"); r.text:SetWordWrap(true); r.text:SetTextColor(0.95, 0.95, 0.95)
     r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     r:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    -- the client has no struck-through text: a thin line is drawn across a skipped row
+    r.strike = r:CreateTexture(nil, "OVERLAY")
+    r.strike:SetColorTexture(0.75, 0.75, 0.75, 0.9)
+    r.strike:SetHeight(1)
+    r.strike:Hide()
     r:SetScript("OnClick", function(self, button)
         if not self.step then return end
+        if self.struck then P.Unskip(self.step) return end
         if button == "RightButton" then GF.ShowStepMenu(self.step, self) return end
         GF.ShowDetail(self.step)
     end)
-    r:SetScript("OnEnter", function(self) if self.step then stepTooltip(self, self.step) end end)
+    r:SetScript("OnEnter", function(self)
+        if not self.step then return end
+        if self.struck then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText("Skipped. Click to bring it back.", 1, 1, 1, 1, true)
+            GameTooltip:Show()
+            return
+        end
+        stepTooltip(self, self.step)
+    end)
     r:SetScript("OnLeave", function() GameTooltip:Hide() end)
     card.rows[i] = r
     return r
 end
 local function fillRows(list)
-    local n = list and math.min(#list, P.TOGETHER_MAX or 10) or 0
+    local most = P.TOGETHER_MAX or 10
+    for _, e in ipairs(list or {}) do if e.struck then most = most + 1 end end     -- struck lines cost no open line
+    local n = list and math.min(#list, most) or 0
     for i = 1, n do
         local e, r = list[i], row(i)
         local line = (e.n and (e.n .. ". ") or "- ") .. tostring(e.text) .. (e.quest and ("  |cff888888" .. e.quest .. "|r") or "")
         if e.note then line = line .. "\n   |cffaaaaaa" .. e.note .. "|r" end
-        r.step = e.step
+        r.step, r.struck = e.step, e.struck or false
+        r.text:SetWordWrap(not r.struck)      -- one line, so one stroke covers it
+        if r.struck then r.text:SetTextColor(0.55, 0.55, 0.55) r.strike:Show()
+        else r.text:SetTextColor(0.95, 0.95, 0.95) r.strike:Hide() end
         r.text:SetText(line)
         r:Show()
     end
     if list and #list > n then
         n = n + 1
         local r = row(n)
-        r.step = nil
+        r.step, r.struck = nil, false
+        r.strike:Hide()
+        r.text:SetWordWrap(true)
         r.text:SetText(("|cff888888+%d more|r"):format(#list - n + 1))
         r:Show()
     end
@@ -419,25 +441,42 @@ local function arrow(dir, tip, fn)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
     return b
 end
+-- a skipped step to bring back: any on a category route, the list just skipped from on a chosen guide
+local function canRestore()
+    return P.guide and P.CanUnskip and (P.guide.auto or P.pin) and P.CanUnskip() or false
+end
 local bBack = arrow("L", function()
+    if canRestore() then return "Bring back the skipped step" end
     return (P.guide and P.guide.auto and NS.Auto and NS.Auto.HasIgnoredUndo and NS.Auto.HasIgnoredUndo())
         and "Restore the previous ignored objective"
         or "Back one step (reopens the previous step and keeps it open)"
 end, function()
+    if canRestore() and P.Unskip() then return end
     if P.guide and P.guide.auto and NS.Auto and NS.Auto.UnignoreLast and NS.Auto.UnignoreLast() then return end
     P.Undo()
 end)
 bBack:SetPoint("RIGHT", card, "LEFT", -4, 0)     -- beside the card, so neither arrow can reach the title or travel line
+-- Skip: that one step only (Core/Progress.lua P.SkipHere).  A pet route shows another beast instead.
+function GF.SkipStep(step)
+    step = step or P.current
+    if not (P.guide and step) then return end
+    if P.guide.auto == "Pets" and NS.Auto and NS.Auto.IgnoreCurrent and NS.Auto.IgnoreCurrent(step) then return end
+    if P.guide.auto then P.SkipHere(step) return end
+    -- a chosen guide: Core/Skip.lua decides (an accept or a needed turn-in drops the quest, after a warning)
+    P.SkipHere(step, function() return NS.Skip.SkipStep(step) end)
+end
 local bFwd = arrow("R", function()
-    return (P.guide and P.guide.auto and NS.Auto and NS.Auto.IgnoreCurrent)
-        and "Ignore this objective and go to the next closest one"
-        or "Forward one step (mark this one done)"
+    return (P.guide and P.guide.auto) and "Skip this step" or "Forward one step (mark this one done)"
 end, function()
-    if P.guide and P.guide.auto and NS.Auto and NS.Auto.IgnoreCurrent and NS.Auto.IgnoreCurrent() then return end
+    if P.guide and P.guide.auto then GF.SkipStep() return end
     P.Forward()
 end)
 bFwd:SetPoint("LEFT", card, "RIGHT", 4, 0)
-GF.card, GF.back, GF.forward = card, bBack, bFwd
+local bSkip = smallButton("Skip", 50, "Skip the next step: it is struck through and the one after it becomes current. Click a struck line to bring it back.", function()
+    GF.SkipStep()
+end, card)
+bSkip:SetPoint("BOTTOMRIGHT", -L.pad, 3)
+GF.card, GF.back, GF.forward, GF.skip = card, bBack, bFwd, bSkip
 
 local function stepColor(step)
     local a = step.action
@@ -629,7 +668,8 @@ function GF.FitHeight()
         card.title:SetWidth(cardW - (2 * L.pad + L.icon + L.gap))   -- pad, icon, gap ... pad
     end
     card.note:SetWidth(cardW - 2 * L.pad)
-    card.where:SetWidth(cardW - 2 * L.pad)
+    local skipW = GF.FitButton(bSkip)
+    card.where:SetWidth(cardW - 2 * L.pad - skipW - 6)
     pathText:SetWidth(math.max(120, W - L.pathInset))
     local head = math.max(L.icon, sh(card.title) + 2)
     if listMode then head = sh(card.title) + 2 end             -- no icon beside the list's heading
@@ -645,11 +685,17 @@ function GF.FitHeight()
         r:SetSize(cardW - 2 * L.pad, h)
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", card, "TOPLEFT", L.pad, -(L.pad + head + L.gap + rowsH))
+        if r.struck then
+            r.strike:ClearAllPoints()
+            r.strike:SetPoint("LEFT", r, "LEFT", 0, 0)
+            r.strike:SetWidth(math.max(8, math.min(strW(r.text), cardW - 2 * L.pad)))
+        end
         rowsH = rowsH + h + 4
     end
     local alsoH = rowsH > 0 and (L.gap + rowsH) or 0
     local foot = math.max(26, sh(pathText) + 14)
-    local function total(n) return L.top + L.pad + head + (n > 0 and (L.gap + n) or 0) + alsoH + (where > 0 and (10 + where) or 0) + 8 + foot end
+    local bottom = math.max(where, 18)                        -- the distance line and the Skip button share it
+    local function total(n) return L.top + L.pad + head + (n > 0 and (L.gap + n) or 0) + alsoH + 10 + bottom + 8 + foot end
     GF.fitH = total(note)
     -- a window dragged taller than the text needs: the note may use the room for more lines than its usual cap
     if minH and minH > GF.fitH and note > 0 and card.note.SetMaxLines then
@@ -663,7 +709,7 @@ function GF.FitHeight()
     end
     card.note:ClearAllPoints()
     card.note:SetPoint("TOPLEFT", card, "TOPLEFT", L.pad, -(L.pad + head + L.gap))
-    local cardH = L.pad + head + (note > 0 and (L.gap + note) or 0) + alsoH + (where > 0 and (10 + where) or 0) + 8
+    local cardH = L.pad + head + (note > 0 and (L.gap + note) or 0) + alsoH + 10 + bottom + 8
     card:ClearAllPoints()
     card:SetPoint("TOPLEFT", L.side, -L.top); card:SetPoint("BOTTOMRIGHT", -L.side, foot)
     f:SetHeight(math.max(GF.BASE_H, L.top + cardH + foot, minH or 0))
@@ -727,11 +773,10 @@ local dDone = smallButton("Complete", 76, "Mark this step done", function()
 end, detail)
 dDone:SetPoint("BOTTOMLEFT", 12, 10)
 -- Skip on an accept or turn-in of a quest that other quests need warns first (Core/Skip.lua SkipStep)
-local dSkip = smallButton("Skip", 50, "Ignore this objective or skip this step", function()
+local dSkip = smallButton("Skip", 50, "Skip this step only", function()
     if detail.step then
         local st = detail.step detail:Hide()
-        if P.guide and P.guide.auto and NS.Auto and NS.Auto.IgnoreCurrent and NS.Auto.IgnoreCurrent(st) then return end
-        NS.Skip.SkipStep(st)
+        GF.SkipStep(st)
     end
 end, detail)
 dSkip:SetPoint("LEFT", dDone, "RIGHT", 4, 0)
@@ -845,13 +890,10 @@ local function popup(name, rows)
     return m
 end
 
-local menu = popup("CompletionRouteStepMenu", 5)
+local menu = popup("CompletionRouteStepMenu", 6)
 GF.stepMenu = menu
-menu.skipStep = menu.Add("Skip this step", "Ignore this objective or skip this step", function(st)
-    if st then
-        if P.guide and P.guide.auto and NS.Auto and NS.Auto.IgnoreCurrent and NS.Auto.IgnoreCurrent(st) then return end
-        NS.Skip.SkipStep(st)
-    end
+menu.skipStep = menu.Add("Skip this step", "Skip this step only", function(st)
+    if st then GF.SkipStep(st) end
 end)
 menu.skipQuest = menu.Add("Skip this quest", "Drop the whole quest from every guide; quests that need it are listed before anything changes", function(st)
     if st and st.qid then NS.Skip.SkipQuest(st.qid[1]) end
@@ -859,11 +901,16 @@ end)
 menu.details = menu.Add("Details", "Everything known about this step", function(st) if st then GF.ShowDetail(st) end end)
 menu.startOver = menu.Add("Start over", "Clear this guide's finished steps for this character and begin again at its first step (asks first)", function() GF.StartOver() end)
 menu.close = menu.Add("Cancel", "Close this menu", function() end)
+menu.skipDungeon = menu.Add("Skip this dungeon", "Leave this whole dungeon out and go to the next one", function(st)
+    if NS.Auto and NS.Auto.IgnoreCurrent then NS.Auto.IgnoreCurrent(st) end
+end)
 function GF.ShowStepMenu(step, anchor)
     if not step then return end
     menu.step = step
-    menu.skipStep:SetText((P.guide and P.guide.auto) and "Ignore this objective" or "Skip this step")
     menu.skipQuest:SetEnabled(step.qid ~= nil)
+    local dungeons = P.guide and P.guide.auto == "Dungeons" or false
+    menu.skipDungeon:SetShown(dungeons)
+    menu:SetHeight(12 + (dungeons and 6 or 5) * 20)
     menu.Fit()
     menu:ClearAllPoints()
     menu:SetPoint("TOPLEFT", anchor or f, "BOTTOMLEFT", 0, -2)
