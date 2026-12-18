@@ -54,6 +54,16 @@ check(not A.ZoneWork(), "fixture: nothing left in Ashenvale")
 check(P.current and P.current.qid and P.current.qid[1] == 962 and P.current.zone == TB,
     "with the zone done the city hand-in is #1: " .. where())
 
+-- a skipped objective leaves a hand-in that cannot be done: that is not work, and does not hold the city back
+DONE[6503], LOG[6503] = nil, "log"
+restart()
+check(A.ZoneWork() and P.current.action == "C" and P.current.zone == ASHENVALE, "fixture: an objective to do here: " .. where())
+P.SkipHere()
+check(not A.ZoneWork(), "skipped, it is no longer work in the zone")
+restart()   -- (right after a Skip the list is held as it was on screen; this is the next plan)
+check(P.current and P.current.qid and P.current.qid[1] == 962, "and the next plan goes to the city hand-in: " .. where())
+LOG[6503] = nil
+
 -- a city close by is not "far away"
 local gate = last
 local ok, gx, gy, gi = pcall(NS.Router.StepWorld, gate)
