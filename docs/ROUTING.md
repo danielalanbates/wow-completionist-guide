@@ -799,6 +799,13 @@ finishing first, far turn-ins wait behind the field work and a new pick is made 
 Town also means a capital city or within 200 yd of the home spot: work there waits like a turn-in, and while field work
 is open the arrow does not suggest the hearthstone.  Not modelled: hearthstone, bag space, quest log room, XP and level unlocks, terrain.
 
+## The zone before a far city (owner, 2026-12-17; `Core/AutoRoute.lua`)
+
+On the Quests route, outside a city, while `A.ZoneWork()` finds a quest this character can take, do or hand in on the
+current map, anything in a city more than `A.CITY_FAR` (800 yd) away waits: ready hand-ins go to the end of the list
+(`A.TurnInsFirst`) and city quests are not picked (`A.PickClosest`). It overrides town trips. Cities only
+(`A.CITY_MAPS`): a town in another zone is not held. Test: `tools/test_zone_first.lua`.
+
 ## Dangerous zones (owner, 2026-12-03)
 
 | Rule | Value |
