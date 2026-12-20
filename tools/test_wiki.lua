@@ -92,6 +92,21 @@ for _, flavor in ipairs({ "era", "tbc", "mop", "retail", "forever" }) do
             if seen.C then check(seen.C.target == "Kobold Vermin", "era quest 7 C target: " .. tostring(seen.C.target)) end
             print("era    quest 7 Kobold Camp Cleanup: A/C/T with coords OK")
         end
+        -- Quest 5842 "Welcome!" starts from the real-money Collector's Edition voucher (removed 4.0.6): it is a
+        -- legitimate pre-Cata quest on era/tbc, but nothing on Forever can ever grant the item, so a denied list
+        -- keeps it out of the Forever file.  An uncompletable step 1 pinned the whole Teldrassil guide there
+        -- (owner, 2026-12-20: Night Elf routed 350 yards back to the starter town with quests all around).
+        if flavor == "forever" then
+            check(not byQ[5842] or #byQ[5842] == 0, "forever: quest 5842 Welcome! must stay out (unobtainable CE starter)")
+            print("forever quest 5842 Welcome! absent OK")
+        end
+        if flavor == "era" then
+            local w = byQ[5842] or {}
+            local seenW = {}
+            for _, st in ipairs(w) do seenW[st.action] = true end
+            check(seenW.A and seenW.T, "era: quest 5842 Welcome! should keep its A and T steps")
+            print("era    quest 5842 Welcome! present OK")
+        end
         -- Gornek's quests, in the Valley of Trials: on the clients without that map they belong on Durotar near 43,68
         -- (the point used to land in The Barrens); with the map, on it, at the spot his Durotar row names, never at his
         -- later location in Spires of Arak

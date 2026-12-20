@@ -7823,7 +7823,6 @@ A Return to Apothecary Zinge|QID|864|PRE|654|M|51.0,27.0|Z|1446; Tanaris|FACTION
 T Return to Apothecary Zinge|QID|864|M|50.0,68.0;50.1,68.0|Z|1458; Undercity|FACTION|Horde|LVL|40|N|To Apothecary Zinge.|
 ]==] })
 R({ id="wiki:forever:1438:Alliance", name="Teldrassil Quests 1-16 (Alliance)", type="Quests", zone=1438, faction="Alliance", minlevel=1, maxlevel=16, forever=true, author="Warcraft Wiki contributors (CC BY-SA 4.0)", source="CompletionRoute", text=[==[
-A Welcome!|QID|5842|U|14648|Z|1438; Teldrassil|FACTION|Alliance|N|Starts from the item Dolanaar Gift Voucher. No coordinates on the wiki; the quest is in Teldrassil.|
 A A Troubling Breeze|QID|475|M|55.9,57.3|Z|1438; Teldrassil|FACTION|Alliance|N|From Athridas Bearmantle.|
 A Twisted Hatred|QID|932|M|55.5,56.9|Z|1438; Teldrassil|FACTION|Alliance|N|From Tallonkai Swiftroot.|
 A Denalan's Earth|QID|997|M|56.1,57.7|Z|1438; Teldrassil|FACTION|Alliance|N|From Syral Bladeleaf.|
@@ -7838,7 +7837,6 @@ T Elixirs for the Bladeleafs|QID|1581|M|56.1,57.7|Z|1438; Teldrassil|FACTION|All
 T Twisted Hatred|QID|932|M|55.5,56.9|Z|1438; Teldrassil|FACTION|Alliance|N|To Tallonkai Swiftroot.|
 T The Emerald Dreamcatcher|QID|2438|M|55.5,56.9|Z|1438; Teldrassil|FACTION|Alliance|N|To Tallonkai Swiftroot.|
 A Ferocitas the Dream Eater|QID|2459|PRE|2438|M|55.5,56.9|Z|1438; Teldrassil|FACTION|Alliance|N|From Tallonkai Swiftroot.|
-T Welcome!|QID|5842|M|58.8,44.4|Z|1438; Teldrassil|FACTION|Alliance|N|To Orenthil Whisperwind. (location: Blizzard map data for Dolanaar; Orenthil Whisperwind's own page has no point) (location: server spawn data and community quest database agree)|
 T Denalan's Earth|QID|997|M|60.9,68.4|Z|1438; Teldrassil|FACTION|Alliance|N|To Denalan.|
 A Timberling Sprouts|QID|919|PRE|997|M|60.9,68.4|Z|1438; Teldrassil|FACTION|Alliance|N|From Denalan.|
 C Timberling Sprouts|QID|919|QO|1|L|5169 10|M|55.1,69.9|Z|1438; Teldrassil|FACTION|Alliance|N|Timberling Sprout (10). No exact spot on the wiki. Timberling Sprouts can be found around Lake Al'Ameth in Teldrassil. (location: community quest database spawn of object 4608, drops item 5169)|
@@ -9749,7 +9747,7 @@ A Source of Power|QID|96988|M|46.6,74.4|Z|1458; Undercity|FACTION|Horde|LVL|24|N
 A Thundering Hearts|QID|97985|M|49.1,70.1|Z|1458; Undercity|FACTION|Horde|LVL|25|N|From Calder Gray.|
 C Going, Going, Guano!|QID|1109|QO|1|Z|1458; Undercity|FACTION|Horde|LVL|30|N|Kraul Guano. No exact spot on the wiki. Comes from Kraul Bat. Kraul Bats are bats located in Razorfen Kraul.|
 C Source of Power|QID|96988|QO|1|Z|1458; Undercity|FACTION|Horde|LVL|24|N|Cracked Sentry Core (6). No exact spot on the wiki. Collect 6 Cracked Sentry Cores in the City of Dalaran for Doctor Martin Felben in Undercity.|
-C Thundering Hearts|QID|97985|QO|1|Z|1458; Undercity|FACTION|Horde|LVL|25|N|Stormheart's Still-beating Heart. No exact spot on the wiki. Slay Stormheart in Thousand Needles and acquire its heart.|
+C Thundering Hearts|QID|97985|QO|1|M|54.6,54.0|Z|1441; Thousand Needles|FACTION|Horde|LVL|25|N|Stormheart's Still-beating Heart. Slay Stormheart just east of Freewind Post and acquire its heart. (location: the wiki's Stormheart page)|
 T Thundering Hearts|QID|97985|M|49.1,70.1|Z|1458; Undercity|FACTION|Horde|LVL|25|N|To Calder Gray.|
 T Going, Going, Guano!|QID|1109|M|48.6,69.6|Z|1458; Undercity|FACTION|Horde|LVL|30|N|To Master Apothecary Faranell.|
 A Hearts of Zeal|QID|1113|PRE|1109|M|48.6,69.6|Z|1458; Undercity|FACTION|Horde|LVL|30|N|From Master Apothecary Faranell.|

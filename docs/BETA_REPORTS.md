@@ -108,6 +108,22 @@ being read. Rows go into `beta_reports` in `docs/verification.sqlite` (or `--db`
 
 It prints a short summary and the new reports, newest first.
 
+## To GitHub
+
+WoW addons cannot reach the network, so the in-game button only queues. The automatic leg runs on the Mac:
+
+```
+python3 tools/ingest_beta_reports.py   # SavedVariables -> beta_reports (status 'new')
+python3 tools/file_step_issues.py      # new reports -> one GitHub issue each, marked 'filed'
+```
+
+`file_step_issues.py` (needs `gh` authenticated) creates one issue per `new` report in
+`danielalanbates/wow-completionist-guide` with label `beta-report`: guide, step index/action/title,
+quest, location source, map position, client flavor/build, addon version, player note, last error, and the
+`vplayer --repro <id>` command. Filed reports store the issue URL and are never duplicated; `--dry-run`
+prints titles without filing. The step the player saw is the issue: a "this step is wrong" report needs no
+extra typing beyond the optional note box (Enter saves, Escape skips).
+
 ## Replay
 
 ```

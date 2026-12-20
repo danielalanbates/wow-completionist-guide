@@ -138,6 +138,11 @@ CO_KEY = {"era": ("wow", "classic", "vanilla", "era"), "tbc": ("tbc", "bc"), "mo
 # reshaped maps are converted, see Gen.era_to_forever / Core/Util.lua).
 FALLBACK_OF = {"forever": "era"}
 SKIP_TYPES = re.compile(r"world quest|calling|emissary", re.I)
+# Quests the client lists but no player of that flavor can ever do, quest id -> reason.  They would otherwise sit
+# at guide position 1 forever: their first step never completes, so the arrow keeps pointing at them.
+#   forever 5842 "Welcome!": starts from the real-money Collector's Edition Dolanaar Gift Voucher (item 14648,
+#     removed from the game in 4.0.6); nothing on Forever grants the item, so the step can never tick.
+DENY_QUESTS = {"forever": {5842: "Collector's Edition promo starter, unobtainable on Forever (item removed 4.0.6)"}}
 DELIVERY = re.compile(r"^(speak|talk|report|return|bring|take|deliver|go|travel|meet|seek|find|visit|"
                       r"give|hand|show|tell|carry|ask)\b", re.I)
 # player contributions (docs/CONTRIBUTE.md): the merged areas of the open data repository
@@ -1188,6 +1193,10 @@ class Gen:
         for qid, r in list(chosen.items()):
             if SKIP_TYPES.search(r["qtype"] or ""):
                 skip.append((fl, qid, r["page_title"], f"type {r['qtype']}"))
+                del chosen[qid]
+        for qid, why in DENY_QUESTS.get(fl, {}).items():
+            if qid in chosen:
+                skip.append((fl, qid, chosen[qid]["page_title"], f"denied: {why}"))
                 del chosen[qid]
         st["assigned"] = len(chosen)
         gaps = sorted(self.qv2[fl] - all_ids)
