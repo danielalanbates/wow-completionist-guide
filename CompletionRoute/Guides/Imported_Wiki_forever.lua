@@ -9747,7 +9747,7 @@ A Source of Power|QID|96988|M|46.6,74.4|Z|1458; Undercity|FACTION|Horde|LVL|24|N
 A Thundering Hearts|QID|97985|M|49.1,70.1|Z|1458; Undercity|FACTION|Horde|LVL|25|N|From Calder Gray.|
 C Going, Going, Guano!|QID|1109|QO|1|Z|1458; Undercity|FACTION|Horde|LVL|30|N|Kraul Guano. No exact spot on the wiki. Comes from Kraul Bat. Kraul Bats are bats located in Razorfen Kraul.|
 C Source of Power|QID|96988|QO|1|Z|1458; Undercity|FACTION|Horde|LVL|24|N|Cracked Sentry Core (6). No exact spot on the wiki. Collect 6 Cracked Sentry Cores in the City of Dalaran for Doctor Martin Felben in Undercity.|
-C Thundering Hearts|QID|97985|QO|1|Z|1458; Undercity|FACTION|Horde|LVL|25|N|Stormheart's Still-beating Heart. No exact spot on the wiki. Slay Stormheart in Thousand Needles and acquire its heart.|
+C Thundering Hearts|QID|97985|QO|1|M|54.6,54.0|Z|1441; Thousand Needles|FACTION|Horde|LVL|25|N|Stormheart's Still-beating Heart. Slay Stormheart just east of Freewind Post and acquire its heart. (location: the wiki's Stormheart page)|
 T Thundering Hearts|QID|97985|M|49.1,70.1|Z|1458; Undercity|FACTION|Horde|LVL|25|N|To Calder Gray.|
 T Going, Going, Guano!|QID|1109|M|48.6,69.6|Z|1458; Undercity|FACTION|Horde|LVL|30|N|To Master Apothecary Faranell.|
 A Hearts of Zeal|QID|1113|PRE|1109|M|48.6,69.6|Z|1458; Undercity|FACTION|Horde|LVL|30|N|From Master Apothecary Faranell.|
