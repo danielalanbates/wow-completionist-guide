@@ -1,5 +1,12 @@
 # Routing engine
 
+## Event quests
+
+The Events category's "Quest auto" route picks quest by quest from the Quests pool (`A.EventPool`), with the same
+level, prerequisite, side and dangerous-zone checks. `tools/events/gen_events.py` lists a spot found on both sides once
+per side, so neither side is sent into the other's land (the Darkmoon Faire is not split). The dangerous-zone check
+covers walking on both the starting and the destination continent.
+
 ## Travel graph (`Routing/TravelGraph.lua`)
 * **Nodes**: taxi nodes for the current flavor/faction (`Data/Taxi_<flavor>.lua`, generated from wago.tools
   `TaxiNodes/TaxiPath/TaxiPathNode` — world coordinates + real polyline flight lengths), transit endpoints

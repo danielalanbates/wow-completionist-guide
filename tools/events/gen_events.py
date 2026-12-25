@@ -39,6 +39,13 @@ NO_GIVER = {7022, 7023}
 FROM = {q: (12, 25) for q in (8744, 8767, 8768, 8769, 8788, 8803, 8827, 8828)}
 
 
+# each side's own maps, the preferred first: its capital of the holidays, its other cities, its starter zones.  A quest,
+# vendor or object found on both sides is listed once per side, so nobody is sent into the other side's city
+HOME = {"Alliance": [1455, 1453, 1457, 1426, 1429, 1438], "Horde": [1454, 1456, 1458, 1411, 1412, 1420]}
+# the Darkmoon Faire moves between Elwynn and Mulgore by month and both sides go there: not split by side
+ONE_PLACE = {"darkmoon-faire"}
+
+
 def faction_tag(races):
     mask = int(races or 0)
     a, h = mask & ALLIANCE_RACES, mask & HORDE_RACES
@@ -117,14 +124,31 @@ def main():
     for kind, entry, m, x, y in con.execute("select kind, entry, map, x, y from spawn"):
         spawns[(kind, entry)].append((m, x, y))
 
-    def place(kind_entries):
-        """The main spot of a group of NPCs or objects: the map with the most spawns, then the first spot in it."""
+    def place(kind_entries, side=None):
+        """The main spot of a group of NPCs or objects: the map with the most spawns, then the first spot in it.
+        For a side: never the other side's map when there is another, and its own map on a tie."""
         spots = [s for kind, e in kind_entries for s in spawns.get((kind, e), [])]
         if not spots:
             return None
-        main = Counter(m for m, _, _ in spots).most_common(1)[0][0]
+        if side:
+            other = HOME["Horde" if side == "Alliance" else "Alliance"]
+            spots = [s for s in spots if s[0] not in other] or spots
+            count = Counter(m for m, _, _ in spots)
+            rank = {m: i for i, m in enumerate(HOME[side])}
+            main = max(count, key=lambda m: (count[m], -rank.get(m, len(rank))))
+        else:
+            main = Counter(m for m, _, _ in spots).most_common(1)[0][0]
         m, x, y = sorted(s for s in spots if s[0] == main)[0]
         return m, x, y
+
+    def by_side(tag, key, spot_for):
+        """[(faction tag, value)]: one entry when both sides get the same value, else one per side."""
+        if key in ONE_PLACE:
+            return [(tag, spot_for(None))]
+        if tag:
+            return [(tag, spot_for(tag.split("|")[1]))]
+        a, h = spot_for("Alliance"), spot_for("Horde")
+        return [("", a)] if a == h else [("FACTION|Alliance|", a), ("FACTION|Horde|", h)]
 
     quests = {}
     with open(QUESTIE / "quests.tsv", encoding="utf-8") as f:
@@ -195,37 +219,45 @@ def main():
             npcs.update(sc + ec)
             objs.update(ints(r["objectiveItems"]) + ints(r["requiredSourceItems"]))
             lvl = int(r["requiredLevel"] or 0) or int(r["questLevel"] or 0) or 1
-            start = place([("c", e) for e in sc]) or place([("g", e) for e in so])
-            end = place([("c", e) for e in ec]) or place([("g", e) for e in eo])
             title = clean(r.get("name") or f"{holiday} quest {q}")
             side = faction_tag(r.get("requiredRaces"))
             pre = ints(r.get("preQuest"))
             after = ("PRE|" + ";".join(str(x) for x in pre) + "|") if pre else ""
+
+            def ends(who):
+                return (place([("c", e) for e in sc], who) or place([("g", e) for e in so], who),
+                        place([("c", e) for e in ec], who) or place([("g", e) for e in eo], who))
+
+            def at(spot):
+                m, x, y = spot
+                return f"M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|"
+
+            versions = by_side(side, key, ends)
             if int(r.get("specialFlags") or 0) & 1:
                 # a repeatable quest is not on the event's route: the auto route picks the most valuable one at run time
-                if start and end:
-                    m, x, y = start
-                    m2, x2, y2 = end
-                    names = [clean(item_name.get(str(i)) or f"Item {i}") for i in rewards.get(q, [])]
-                    note = "Repeatable. Rewards: " + (", ".join(names) if names else "none listed") + "."
-                    repeatable.append((q, rewards.get(q, []), [
-                        f"A {title}|QID|{q}|{after}M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|{side}LVL|{lvl}|N|{note}|",
-                        f"T {title}|QID|{q}|M|{x2:.1f},{y2:.1f}|Z|{m2}; {clean(map_name.get(str(m2), m2))}|{side}N|Turn it in at the marked spot.|"]))
+                lines = []
+                for tag, (start, end) in versions:
+                    if start and end:
+                        names = [clean(item_name.get(str(i)) or f"Item {i}") for i in rewards.get(q, [])]
+                        note = "Repeatable. Rewards: " + (", ".join(names) if names else "none listed") + "."
+                        lines += [f"A {title}|QID|{q}|{after}{at(start)}{tag}LVL|{lvl}|N|{note}|",
+                                  f"T {title}|QID|{q}|{at(end)}{tag}N|Turn it in at the marked spot.|"]
+                if lines:
+                    repeatable.append((q, rewards.get(q, []), lines))
                 else:
                     rep_skipped += 1
                 continue
             ids.append(q)
-            if start:
-                m, x, y = start
-                steps.append(f"A {title}|QID|{q}|{after}M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|{side}LVL|{lvl}|N|Accept it from the marked spot.|")
-            else:
-                nostart += 1
-                steps.append(f"N {title}|QID|{q}|{side}LVL|{lvl}|N|No position for its giver in the data; find the quest's NPC.|")
-            if end:
-                m, x, y = end
-                steps.append(f"T {title}|QID|{q}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|{side}N|Turn it in at the marked spot.|")
-            else:
-                noend += 1
+            for tag, (start, end) in versions:
+                if start:
+                    steps.append(f"A {title}|QID|{q}|{after}{at(start)}{tag}LVL|{lvl}|N|Accept it from the marked spot.|")
+                else:
+                    nostart += 1
+                    steps.append(f"N {title}|QID|{q}|{tag}LVL|{lvl}|N|No position for its giver in the data; find the quest's NPC.|")
+                if end:
+                    steps.append(f"T {title}|QID|{q}|{at(end)}{tag}N|Turn it in at the marked spot.|")
+                else:
+                    noend += 1
         qtext = "\n".join(steps)
         for q in ids:
             event_of.append((q, key))
@@ -245,18 +277,23 @@ def main():
         for iid in sorted(item_ids, key=lambda i: (item_name.get(str(i)) or "", i)):
             r = items.get(iid)
             name = clean(item_name.get(str(iid)) or f"Item {iid}")
-            vspot = place([("c", v) for v in ints(r["vendors"])]) if r else None
-            dspot = place([("g", o) for o in ints(r["objectDrops"])]) if r else None
-            cspot = place([("c", c) for c in ints(r["npcDrops"])]) if r else None
-            if vspot:
-                m, x, y = vspot
-                isteps.append(f"B {name}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|N|Sold by an NPC here.|")
-            elif dspot:
-                m, x, y = dspot
-                isteps.append(f"G {name}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|N|Gathered from an object here.|")
-            elif cspot:
-                m, x, y = cspot
-                isteps.append(f"G {name}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|N|Dropped by a creature here.|")
+            def source(who):
+                if not r:
+                    return None
+                for verb, kind, field, note in (("B", "c", "vendors", "Sold by an NPC here."),
+                                                ("G", "g", "objectDrops", "Gathered from an object here."),
+                                                ("G", "c", "npcDrops", "Dropped by a creature here.")):
+                    spot = place([(kind, e) for e in ints(r[field])], who)
+                    if spot:
+                        return verb, spot, note
+                return None
+
+            versions = by_side("", key, source)
+            if any(v for _, v in versions):
+                for tag, v in versions:
+                    if v:
+                        verb, (m, x, y), note = v
+                        isteps.append(f"{verb} {name}|M|{x:.1f},{y:.1f}|Z|{m}; {clean(map_name.get(str(m), m))}|{tag}N|{note}|")
             elif r and ints(r["questRewards"]):
                 isteps.append(f"N {name}|N|A reward of quest {ints(r['questRewards'])[0]}.|")
             else:

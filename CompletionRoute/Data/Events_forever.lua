@@ -198,22 +198,26 @@ A Festive Lunar Pant Suits|QID|8865|M|53.6,35.3|Z|1450; Moonglade|LVL|1|N|Accept
 T Festive Lunar Pant Suits|QID|8865|M|53.6,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
 A Bronzebeard the Elder|QID|8866|M|29.2,17.1|Z|1455; Ironforge|LVL|1|N|Accept it from the marked spot.|
 T Bronzebeard the Elder|QID|8866|M|29.2,17.1|Z|1455; Ironforge|N|Turn it in at the marked spot.|
-A Lunar Fireworks|QID|8867|M|37.6,65.6|Z|1453; Stormwind City|LVL|1|N|Accept it from the marked spot.|
-T Lunar Fireworks|QID|8867|M|37.6,65.6|Z|1453; Stormwind City|N|Turn it in at the marked spot.|
-A The Lunar Festival|QID|8870|M|61.7,75.7|Z|1453; Stormwind City|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
-T The Lunar Festival|QID|8870|M|37.6,65.6|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
-A The Lunar Festival|QID|8871|M|61.7,75.7|Z|1453; Stormwind City|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
-T The Lunar Festival|QID|8871|M|37.6,65.6|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
-A The Lunar Festival|QID|8872|M|61.7,75.7|Z|1453; Stormwind City|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
-T The Lunar Festival|QID|8872|M|37.6,65.6|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Lunar Fireworks|QID|8867|M|28.9,16.2|Z|1455; Ironforge|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T Lunar Fireworks|QID|8867|M|28.9,16.2|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Lunar Fireworks|QID|8867|M|41.7,32.0|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T Lunar Fireworks|QID|8867|M|41.7,32.0|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A The Lunar Festival|QID|8870|M|30.9,61.6|Z|1455; Ironforge|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T The Lunar Festival|QID|8870|M|28.9,16.2|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A The Lunar Festival|QID|8871|M|30.9,61.6|Z|1455; Ironforge|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T The Lunar Festival|QID|8871|M|28.9,16.2|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A The Lunar Festival|QID|8872|M|30.9,61.6|Z|1455; Ironforge|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T The Lunar Festival|QID|8872|M|28.9,16.2|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
 A The Lunar Festival|QID|8873|M|51.0,70.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
-T The Lunar Festival|QID|8873|M|37.6,65.6|Z|1453; Stormwind City|FACTION|Horde|N|Turn it in at the marked spot.|
+T The Lunar Festival|QID|8873|M|41.7,32.0|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
 A The Lunar Festival|QID|8874|M|51.0,70.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
-T The Lunar Festival|QID|8874|M|37.6,65.6|Z|1453; Stormwind City|FACTION|Horde|N|Turn it in at the marked spot.|
+T The Lunar Festival|QID|8874|M|41.7,32.0|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
 A The Lunar Festival|QID|8875|M|51.0,70.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
-T The Lunar Festival|QID|8875|M|37.6,65.6|Z|1453; Stormwind City|FACTION|Horde|N|Turn it in at the marked spot.|
-A Valadar Starsong|QID|8883|PRE|8867|M|37.6,65.6|Z|1453; Stormwind City|LVL|1|N|Accept it from the marked spot.|
-T Valadar Starsong|QID|8883|M|53.6,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
+T The Lunar Festival|QID|8875|M|41.7,32.0|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A Valadar Starsong|QID|8883|PRE|8867|M|28.9,16.2|Z|1455; Ironforge|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T Valadar Starsong|QID|8883|M|53.6,35.3|Z|1450; Moonglade|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Valadar Starsong|QID|8883|PRE|8867|M|41.7,32.0|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T Valadar Starsong|QID|8883|M|53.6,35.3|Z|1450; Moonglade|FACTION|Horde|N|Turn it in at the marked spot.|
 A Elune's Candle|QID|8862|M|53.6,35.3|Z|1450; Moonglade|LVL|10|N|Accept it from the marked spot.|
 T Elune's Candle|QID|8862|M|53.6,35.3|Z|1450; Moonglade|N|Turn it in at the marked spot.|
 A Small Rockets|QID|8876|M|53.8,35.3|Z|1450; Moonglade|LVL|25|N|Accept it from the marked spot.|
@@ -243,28 +247,36 @@ NS.EventRepeatable["midsummer-fire-festival"] = {
 NS.Guide.Register({ id = "event:forever:midsummer-fire-festival:quests", name = "Midsummer Fire Festival: quests", type = "Events",
     eventKey = "midsummer-fire-festival", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
-A Flickering Flames in Kalimdor|QID|9388|M|56.5,92.2|Z|1438; Teldrassil|LVL|1|N|Accept it from the marked spot.|
-T Flickering Flames in Kalimdor|QID|9388|M|56.6,91.9|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
-A Flickering Flames in the Eastern Kingdoms|QID|9389|M|56.5,92.2|Z|1438; Teldrassil|LVL|1|N|Accept it from the marked spot.|
-T Flickering Flames in the Eastern Kingdoms|QID|9389|M|56.6,91.9|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
-A The Festival of Fire|QID|9367|M|56.5,92.2|Z|1438; Teldrassil|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
-T The Festival of Fire|QID|9367|M|56.5,92.2|Z|1438; Teldrassil|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Flickering Flames in Kalimdor|QID|9388|M|63.8,25.3|Z|1455; Ironforge|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T Flickering Flames in Kalimdor|QID|9388|M|63.5,24.7|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Flickering Flames in Kalimdor|QID|9388|M|42.8,35.0|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T Flickering Flames in Kalimdor|QID|9388|M|42.6,34.2|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A Flickering Flames in the Eastern Kingdoms|QID|9389|M|63.8,25.3|Z|1455; Ironforge|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T Flickering Flames in the Eastern Kingdoms|QID|9389|M|63.5,24.7|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Flickering Flames in the Eastern Kingdoms|QID|9389|M|42.8,35.0|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T Flickering Flames in the Eastern Kingdoms|QID|9389|M|42.6,34.2|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A The Festival of Fire|QID|9367|M|63.8,25.3|Z|1455; Ironforge|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T The Festival of Fire|QID|9367|M|63.8,25.3|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
 A The Festival of Fire|QID|9368|M|42.8,35.0|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
 T The Festival of Fire|QID|9368|M|42.8,35.0|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
 A Crashing the Wickerman Festival (PvP)|QID|1658|M|50.0,57.4|Z|1424; Hillsbrad Foothills|FACTION|Alliance|LVL|25|N|Accept it from the marked spot.|
 T Crashing the Wickerman Festival (PvP)|QID|1658|M|50.0,57.4|Z|1424; Hillsbrad Foothills|FACTION|Alliance|N|Turn it in at the marked spot.|
-A A Light in Dark Places|QID|9319|M|56.6,91.9|Z|1438; Teldrassil|FACTION|Alliance|LVL|50|N|Accept it from the marked spot.|
-T A Light in Dark Places|QID|9319|M|56.6,91.9|Z|1438; Teldrassil|FACTION|Alliance|N|Turn it in at the marked spot.|
-A Wild Fires in Kalimdor|QID|9322|M|56.6,91.9|Z|1438; Teldrassil|LVL|50|N|Accept it from the marked spot.|
-T Wild Fires in Kalimdor|QID|9322|M|56.6,91.9|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
-A Wild Fires in the Eastern Kingdoms|QID|9323|M|56.6,91.9|Z|1438; Teldrassil|LVL|50|N|Accept it from the marked spot.|
-T Wild Fires in the Eastern Kingdoms|QID|9323|M|56.6,91.9|Z|1438; Teldrassil|N|Turn it in at the marked spot.|
+A A Light in Dark Places|QID|9319|M|63.5,24.7|Z|1455; Ironforge|FACTION|Alliance|LVL|50|N|Accept it from the marked spot.|
+T A Light in Dark Places|QID|9319|M|63.5,24.7|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Wild Fires in Kalimdor|QID|9322|M|63.5,24.7|Z|1455; Ironforge|FACTION|Alliance|LVL|50|N|Accept it from the marked spot.|
+T Wild Fires in Kalimdor|QID|9322|M|63.5,24.7|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Wild Fires in Kalimdor|QID|9322|M|42.6,34.2|Z|1454; Orgrimmar|FACTION|Horde|LVL|50|N|Accept it from the marked spot.|
+T Wild Fires in Kalimdor|QID|9322|M|42.6,34.2|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A Wild Fires in the Eastern Kingdoms|QID|9323|M|63.5,24.7|Z|1455; Ironforge|FACTION|Alliance|LVL|50|N|Accept it from the marked spot.|
+T Wild Fires in the Eastern Kingdoms|QID|9323|M|63.5,24.7|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A Wild Fires in the Eastern Kingdoms|QID|9323|M|42.6,34.2|Z|1454; Orgrimmar|FACTION|Horde|LVL|50|N|Accept it from the marked spot.|
+T Wild Fires in the Eastern Kingdoms|QID|9323|M|42.6,34.2|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
 N Stealing Orgrimmar's Flame|QID|9324|FACTION|Alliance|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
-T Stealing Orgrimmar's Flame|QID|9324|M|56.5,92.2|Z|1438; Teldrassil|FACTION|Alliance|N|Turn it in at the marked spot.|
+T Stealing Orgrimmar's Flame|QID|9324|M|63.8,25.3|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
 N Stealing Thunder Bluff's Flame|QID|9325|FACTION|Alliance|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
-T Stealing Thunder Bluff's Flame|QID|9325|M|56.5,92.2|Z|1438; Teldrassil|FACTION|Alliance|N|Turn it in at the marked spot.|
+T Stealing Thunder Bluff's Flame|QID|9325|M|63.8,25.3|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
 N Stealing the Undercity's Flame|QID|9326|FACTION|Alliance|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
-T Stealing the Undercity's Flame|QID|9326|M|56.5,92.2|Z|1438; Teldrassil|FACTION|Alliance|N|Turn it in at the marked spot.|
+T Stealing the Undercity's Flame|QID|9326|M|63.8,25.3|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
 N Stealing Stormwind's Flame|QID|9330|FACTION|Horde|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
 T Stealing Stormwind's Flame|QID|9330|M|42.8,35.0|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
 N Stealing Ironforge's Flame|QID|9331|FACTION|Horde|LVL|50|N|No position for its giver in the data; find the quest's NPC.|
@@ -273,10 +285,10 @@ N Stealing Darnassus's Flame|QID|9332|FACTION|Horde|LVL|50|N|No position for its
 T Stealing Darnassus's Flame|QID|9332|M|42.8,35.0|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
 A A Thief's Reward|QID|9339|M|42.8,35.0|Z|1454; Orgrimmar|FACTION|Horde|LVL|50|N|Accept it from the marked spot.|
 T A Thief's Reward|QID|9339|M|42.8,35.0|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
-A A Thief's Reward|QID|9365|M|56.5,92.2|Z|1438; Teldrassil|FACTION|Alliance|LVL|50|N|Accept it from the marked spot.|
-T A Thief's Reward|QID|9365|M|56.5,92.2|Z|1438; Teldrassil|FACTION|Alliance|N|Turn it in at the marked spot.|
-A A Light in Dark Places|QID|9386|M|56.6,91.9|Z|1438; Teldrassil|FACTION|Horde|LVL|50|N|Accept it from the marked spot.|
-T A Light in Dark Places|QID|9386|M|56.6,91.9|Z|1438; Teldrassil|FACTION|Horde|N|Turn it in at the marked spot.|
+A A Thief's Reward|QID|9365|M|63.8,25.3|Z|1455; Ironforge|FACTION|Alliance|LVL|50|N|Accept it from the marked spot.|
+T A Thief's Reward|QID|9365|M|63.8,25.3|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A A Light in Dark Places|QID|9386|M|42.6,34.2|Z|1454; Orgrimmar|FACTION|Horde|LVL|50|N|Accept it from the marked spot.|
+T A Light in Dark Places|QID|9386|M|42.6,34.2|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
 ]==] })
 NS.Guide.Register({ id = "event:forever:midsummer-fire-festival:items", name = "Midsummer Fire Festival: items", type = "Events",
     eventKey = "midsummer-fire-festival", eventKind = "item", minlevel = 1, maxlevel = 60, forever = true,
@@ -326,18 +338,26 @@ NS.EventRepeatable["feast-of-winter-veil"] = {
 NS.Guide.Register({ id = "event:forever:feast-of-winter-veil:quests", name = "Feast of Winter Veil: quests", type = "Events",
     eventKey = "feast-of-winter-veil", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
     text = [==[
-A A Carefully Wrapped Present|QID|8744|M|52.4,69.5|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
-T A Carefully Wrapped Present|QID|8744|M|52.4,69.5|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A A Gently Shaken Gift|QID|8767|M|52.3,69.4|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
-T A Gently Shaken Gift|QID|8767|M|52.3,69.4|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A A Gently Shaken Gift|QID|8788|M|52.3,69.4|Z|1454; Orgrimmar|LVL|1|N|Accept it from the marked spot.|
-T A Gently Shaken Gift|QID|8788|M|52.3,69.4|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
-A Winter's Presents|QID|8827|M|50.0,13.6|Z|1411; Durotar|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+A A Carefully Wrapped Present|QID|8744|M|33.9,65.7|Z|1455; Ironforge|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T A Carefully Wrapped Present|QID|8744|M|33.9,65.7|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A A Carefully Wrapped Present|QID|8744|M|52.4,69.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T A Carefully Wrapped Present|QID|8744|M|52.4,69.5|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A A Gently Shaken Gift|QID|8767|M|33.5,65.6|Z|1455; Ironforge|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T A Gently Shaken Gift|QID|8767|M|33.5,65.6|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A A Gently Shaken Gift|QID|8767|M|52.3,69.4|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T A Gently Shaken Gift|QID|8767|M|52.3,69.4|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A A Gently Shaken Gift|QID|8788|M|33.5,65.6|Z|1455; Ironforge|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
+T A Gently Shaken Gift|QID|8788|M|33.5,65.6|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A A Gently Shaken Gift|QID|8788|M|52.3,69.4|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
+T A Gently Shaken Gift|QID|8788|M|52.3,69.4|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A Winter's Presents|QID|8827|M|67.9,71.4|Z|1453; Stormwind City|FACTION|Alliance|LVL|1|N|Accept it from the marked spot.|
 T Winter's Presents|QID|8827|M|33.2,65.4|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
 A Winter's Presents|QID|8828|M|50.0,13.6|Z|1411; Durotar|FACTION|Horde|LVL|1|N|Accept it from the marked spot.|
 T Winter's Presents|QID|8828|M|52.5,69.2|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
-A A Festive Gift|QID|8803|M|52.4,69.3|Z|1454; Orgrimmar|LVL|10|N|Accept it from the marked spot.|
-T A Festive Gift|QID|8803|M|52.4,69.3|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
+A A Festive Gift|QID|8803|M|34.0,65.9|Z|1455; Ironforge|FACTION|Alliance|LVL|10|N|Accept it from the marked spot.|
+T A Festive Gift|QID|8803|M|34.0,65.9|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A A Festive Gift|QID|8803|M|52.4,69.3|Z|1454; Orgrimmar|FACTION|Horde|LVL|10|N|Accept it from the marked spot.|
+T A Festive Gift|QID|8803|M|52.4,69.3|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
 A Great-father Winter is Here!|QID|6961|M|53.3,66.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|10|N|Accept it from the marked spot.|
 T Great-father Winter is Here!|QID|6961|M|52.5,69.2|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
 A Treats for Great-father Winter|QID|6962|M|52.5,69.2|Z|1454; Orgrimmar|FACTION|Horde|LVL|10|N|Accept it from the marked spot.|
@@ -360,8 +380,10 @@ A The Reason for the Season|QID|7062|M|30.3,59.4|Z|1455; Ironforge|FACTION|Allia
 T The Reason for the Season|QID|7062|M|77.5,11.8|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
 A The Feast of Winter Veil|QID|7063|PRE|7062|M|77.5,11.8|Z|1455; Ironforge|FACTION|Alliance|LVL|10|N|Accept it from the marked spot.|
 T The Feast of Winter Veil|QID|7063|M|39.1,56.2|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
-A A Gaily Wrapped Present|QID|8768|M|52.3,69.2|Z|1454; Orgrimmar|LVL|20|N|Accept it from the marked spot.|
-T A Gaily Wrapped Present|QID|8768|M|52.3,69.2|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
+A A Gaily Wrapped Present|QID|8768|M|33.8,66.4|Z|1455; Ironforge|FACTION|Alliance|LVL|20|N|Accept it from the marked spot.|
+T A Gaily Wrapped Present|QID|8768|M|33.8,66.4|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A A Gaily Wrapped Present|QID|8768|M|52.3,69.2|Z|1454; Orgrimmar|FACTION|Horde|LVL|20|N|Accept it from the marked spot.|
+T A Gaily Wrapped Present|QID|8768|M|52.3,69.2|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
 A The Power of Pine|QID|8373|M|50.0,57.4|Z|1424; Hillsbrad Foothills|FACTION|Alliance|LVL|25|N|Accept it from the marked spot.|
 T The Power of Pine|QID|8373|M|50.0,57.4|Z|1424; Hillsbrad Foothills|FACTION|Alliance|N|Turn it in at the marked spot.|
 A You're a Mean One...|QID|6983|PRE|6963|M|35.4,72.5|Z|1416; Alterac Mountains|FACTION|Horde|LVL|30|N|Accept it from the marked spot.|
@@ -370,19 +392,25 @@ A You're a Mean One...|QID|7043|PRE|7042|M|35.4,72.5|Z|1416; Alterac Mountains|F
 T You're a Mean One...|QID|7043|M|33.7,67.2|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
 A Stolen Winter Veil Treats|QID|6963|M|53.3,66.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|30|N|Accept it from the marked spot.|
 T Stolen Winter Veil Treats|QID|6963|M|35.4,72.5|Z|1416; Alterac Mountains|FACTION|Horde|N|Turn it in at the marked spot.|
+A A Smokywood Pastures Thank You!|QID|6984|PRE|6983|M|53.3,66.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|30|N|Accept it from the marked spot.|
+T A Smokywood Pastures Thank You!|QID|6984|M|52.5,69.2|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
 A Stolen Winter Veil Treats|QID|7042|M|33.7,67.2|Z|1455; Ironforge|FACTION|Alliance|LVL|30|N|Accept it from the marked spot.|
 T Stolen Winter Veil Treats|QID|7042|M|29.9,61.0|Z|1416; Alterac Mountains|FACTION|Alliance|N|Turn it in at the marked spot.|
-A A Ticking Present|QID|8769|M|52.3,69.3|Z|1454; Orgrimmar|LVL|40|N|Accept it from the marked spot.|
-T A Ticking Present|QID|8769|M|52.3,69.3|Z|1454; Orgrimmar|N|Turn it in at the marked spot.|
+A A Smokywood Pastures Thank You!|QID|7045|PRE|7043|M|33.7,67.2|Z|1455; Ironforge|FACTION|Alliance|LVL|30|N|Accept it from the marked spot.|
+T A Smokywood Pastures Thank You!|QID|7045|M|33.2,65.4|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A A Ticking Present|QID|8769|M|33.9,66.7|Z|1455; Ironforge|FACTION|Alliance|LVL|40|N|Accept it from the marked spot.|
+T A Ticking Present|QID|8769|M|33.9,66.7|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
+A A Ticking Present|QID|8769|M|52.3,69.3|Z|1454; Orgrimmar|FACTION|Horde|LVL|40|N|Accept it from the marked spot.|
+T A Ticking Present|QID|8769|M|52.3,69.3|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
 A Metzen the Reindeer|QID|8746|M|53.3,66.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|40|N|Accept it from the marked spot.|
 T Metzen the Reindeer|QID|8746|M|53.3,66.5|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
 A Metzen the Reindeer|QID|8762|M|33.7,67.2|Z|1455; Ironforge|FACTION|Alliance|LVL|40|N|Accept it from the marked spot.|
 T Metzen the Reindeer|QID|8762|M|33.7,67.2|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
 A The Hero of the Day|QID|8763|PRE|8762|M|33.7,67.2|Z|1455; Ironforge|FACTION|Alliance|LVL|40|N|Accept it from the marked spot.|
-T The Hero of the Day|QID|8763|M|62.1,69.5|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
+T The Hero of the Day|QID|8763|M|35.0,68.2|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|
 A The Hero of the Day|QID|8799|PRE|8746|M|53.3,66.5|Z|1454; Orgrimmar|FACTION|Horde|LVL|40|N|Accept it from the marked spot.|
-T The Hero of the Day|QID|8799|M|62.1,69.5|Z|1453; Stormwind City|FACTION|Horde|N|Turn it in at the marked spot.|
-A New Year Celebrations!|QID|8860|M|50.0,13.6|Z|1411; Durotar|FACTION|Alliance|LVL|60|N|Accept it from the marked spot.|
+T The Hero of the Day|QID|8799|M|53.6,67.2|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|
+A New Year Celebrations!|QID|8860|M|67.9,71.4|Z|1453; Stormwind City|FACTION|Alliance|LVL|60|N|Accept it from the marked spot.|
 T New Year Celebrations!|QID|8860|M|60.4,75.3|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|
 A New Year Celebrations!|QID|8861|M|50.0,13.6|Z|1411; Durotar|FACTION|Horde|LVL|60|N|Accept it from the marked spot.|
 T New Year Celebrations!|QID|8861|M|45.8,64.7|Z|1456; Thunder Bluff|FACTION|Horde|N|Turn it in at the marked spot.|
@@ -397,8 +425,8 @@ G Pouch of Reindeer Dust|M|43.8,10.8|Z|1418; Badlands|N|Dropped by a creature he
 G Stolen Treats|M|29.9,61.0|Z|1416; Alterac Mountains|N|Dropped by a creature here.|
 ]==] })
 NS.EventRepeatable["love-is-in-the-air"] = {
-  { qid = 8981, rewards = {22218, 22200, 21812}, lines = {"A Gift Giving|QID|8981|M|80.5,37.9|Z|1453; Stormwind City|FACTION|Horde|LVL|1|N|Repeatable. Rewards: Handful of Rose Petals, Silver Shafted Arrow, Box of Chocolates.|", "T Gift Giving|QID|8981|M|80.5,37.9|Z|1453; Stormwind City|FACTION|Horde|N|Turn it in at the marked spot.|"} },
-  { qid = 8993, rewards = {22218, 22200, 21812}, lines = {"A Gift Giving|QID|8993|M|80.5,37.9|Z|1453; Stormwind City|FACTION|Alliance|LVL|1|N|Repeatable. Rewards: Handful of Rose Petals, Silver Shafted Arrow, Box of Chocolates.|", "T Gift Giving|QID|8993|M|80.5,37.9|Z|1453; Stormwind City|FACTION|Alliance|N|Turn it in at the marked spot.|"} },
+  { qid = 8981, rewards = {22218, 22200, 21812}, lines = {"A Gift Giving|QID|8981|M|32.6,36.8|Z|1454; Orgrimmar|FACTION|Horde|LVL|1|N|Repeatable. Rewards: Handful of Rose Petals, Silver Shafted Arrow, Box of Chocolates.|", "T Gift Giving|QID|8981|M|32.6,36.8|Z|1454; Orgrimmar|FACTION|Horde|N|Turn it in at the marked spot.|"} },
+  { qid = 8993, rewards = {22218, 22200, 21812}, lines = {"A Gift Giving|QID|8993|M|40.3,56.6|Z|1455; Ironforge|FACTION|Alliance|LVL|1|N|Repeatable. Rewards: Handful of Rose Petals, Silver Shafted Arrow, Box of Chocolates.|", "T Gift Giving|QID|8993|M|40.3,56.6|Z|1455; Ironforge|FACTION|Alliance|N|Turn it in at the marked spot.|"} },
 }
 NS.Guide.Register({ id = "event:forever:love-is-in-the-air:quests", name = "Love is in the Air: quests", type = "Events",
     eventKey = "love-is-in-the-air", eventKind = "quest", minlevel = 1, maxlevel = 60, forever = true,
@@ -449,6 +477,7 @@ NS.EventQuests = {
   [6963] = "feast-of-winter-veil",
   [6964] = "feast-of-winter-veil",
   [6983] = "feast-of-winter-veil",
+  [6984] = "feast-of-winter-veil",
   [7021] = "feast-of-winter-veil",
   [7022] = "feast-of-winter-veil",
   [7023] = "feast-of-winter-veil",
@@ -456,6 +485,7 @@ NS.EventQuests = {
   [7025] = "feast-of-winter-veil",
   [7042] = "feast-of-winter-veil",
   [7043] = "feast-of-winter-veil",
+  [7045] = "feast-of-winter-veil",
   [7061] = "feast-of-winter-veil",
   [7062] = "feast-of-winter-veil",
   [7063] = "feast-of-winter-veil",
