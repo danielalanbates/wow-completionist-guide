@@ -20,4 +20,5 @@ Hard rules:
   skip the release gate). Releases are built by `tools/release.sh` on the owner's Mac or the owner's Muse computer.
 - Upload only when the owner has asked, and only alpha or beta files. The owner alone promotes a file to Release.
 - Keep personal data (account, character, e-mail, local paths) and tokens out of git.
+- The game has no `os` or `io` library: use `time()` and `date()`. `tools/stubs.lua` hides both from add-on code, so a test fails where the client would.
 - GitHub `master` is the source of truth. Google Drive plays no part in building or releasing.
