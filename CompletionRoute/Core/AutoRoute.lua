@@ -610,11 +610,13 @@ function A.Offer(u)
         or (gkey and observedGrey[gkey] and observedGrey[gkey] <= level))
     -- a running holiday's quests are done for the holiday, not for experience
     local xpTooOld = (grey or mobGrey) and A.XPOnly() and not live
+    -- the mobs it needs count like its own level: a yellow quest can stand in a camp of red ones
+    local mobHigh = not scaled and level < levelCap() and mob ~= nil and mob > level + A.LEVEL_ABOVE
     if U.IsOnQuest(q) then
         local _, complete = U.QuestLogState(q)
         if complete then return true end
         if isGroup and not A.GroupContentOn() then return false end
-        if quest > level + A.LEVEL_ABOVE then return false end
+        if mobHigh or quest > level + A.LEVEL_ABOVE then return false end
         return not xpTooOld
     end
     if holiday then
@@ -622,7 +624,7 @@ function A.Offer(u)
     elseif NS.QuestEvent and NS.QuestEvent[q] then return false end
     if isGroup and not A.GroupContentOn() then return false end
     if NS.Cond and NS.Cond.NeedsRareItem(q) then return false end
-    if required > level or quest > level + A.LEVEL_ABOVE then return false end
+    if mobHigh or required > level or quest > level + A.LEVEL_ABOVE then return false end
     return not xpTooOld
 end
 

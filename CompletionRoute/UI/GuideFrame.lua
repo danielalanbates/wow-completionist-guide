@@ -344,19 +344,60 @@ card:SetScript("OnClick", function(self, button)
     if button == "RightButton" then GF.ShowStepMenu(self.step, self) return end
     GF.ShowDetail(self.step)
 end)
-local function stepTooltip(owner, s)
+-- Hovering a quest tells about the quest: its level and its enemies', who, what there is to do and where.  It says
+-- nothing about working this window.
+local OBJECTIVE = { C = true, K = true, l = true, U = true }
+local function questObjectives(q)
+    local out, seen = {}, {}
+    if U.IsOnQuest(q) and C_QuestLog and C_QuestLog.GetQuestObjectives then
+        local ok, objs = pcall(C_QuestLog.GetQuestObjectives, q)
+        for _, o in ipairs(ok and objs or {}) do
+            if o.text and o.text ~= "" then out[#out + 1] = (o.finished and "|cff00ff00" or "|cffffffff") .. o.text .. "|r" end
+        end
+    end
+    if #out > 0 then return out end
+    -- not picked up yet: what the route's own steps for this quest say
+    for _, st in ipairs(P.steps or {}) do
+        if OBJECTIVE[st.action] and st.qid and st.qid[1] == q then
+            local line = G.CardNote(st)
+            if line == "" then line = G.StepTitle(st) end
+            if not seen[line] then seen[line] = true out[#out + 1] = line end
+        end
+    end
+    return out
+end
+local function questLevels(q)
+    local data = NS.QuestLevel and NS.QuestLevel[q]
+    local parts = {}
+    local required, level = math.floor((data or 0) / 1000), (data or 0) % 1000
+    if level > 0 then parts[#parts + 1] = "Level " .. level .. " quest" end
+    if required > 0 then parts[#parts + 1] = "from level " .. required end
+    local mob = NS.QuestMobLevel and NS.QuestMobLevel[q]
+    if mob then parts[#parts + 1] = "enemies up to level " .. mob end
+    return table.concat(parts, ", ")
+end
+local function stepTooltip(owner, s, struck)
+    local q = s.qid and s.qid[1]
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:SetText(G.StepActionLabel(s) .. ": " .. G.StepTitle(s), 1, 0.82, 0, 1, true)
-    if G.EscortWhy(s) then GameTooltip:AddLine(G.EscortWhy(s), 1, 0.6, 0.2, true) end
-    if s.note then GameTooltip:AddLine(s.note, 1, 1, 1, true) end
-    if s.qid then GameTooltip:AddLine("Quest ID: " .. table.concat(s.qid, ", "), 0.6, 0.6, 0.6) end
-    if s.zone then GameTooltip:AddLine("Zone: " .. U.MapName(s.zone) .. (s.coords and (" " .. string.format("%.1f, %.1f", s.coords[1].x * 100, s.coords[1].y * 100)) or ""), 0.6, 0.6, 0.6) end
-    if s.item then GameTooltip:AddLine("Uses item: " .. U.ItemName(s.item), 0.6, 1, 0.6) end
-    if P.guide and P.guide.auto then
-        GameTooltip:AddLine("|cff888888Click for details, right-click for more. Steps complete themselves; Skip strikes this one through and moves on to the next.|r", 1, 1, 1, true)
-    else
-        GameTooltip:AddLine("|cff888888Click for details, right-click to skip or to start the guide over. Steps complete themselves; use the arrows to move by hand.|r", 1, 1, 1, true)
+    if struck then GameTooltip:AddLine("Skipped", 0.6, 0.6, 0.6) end
+    if q then
+        local levels = questLevels(q)
+        if levels ~= "" then GameTooltip:AddLine(levels, 0.6, 0.85, 1, true) end
     end
+    if G.EscortWhy(s) then GameTooltip:AddLine(G.EscortWhy(s), 1, 0.6, 0.2, true) end
+    if s.target then GameTooltip:AddLine(tostring(s.target), 0.5, 1, 0.6, true) end
+    local note = G.CardNote(s)
+    if note ~= "" then GameTooltip:AddLine(note, 1, 1, 1, true) end
+    if q then
+        local how = P.QuestHow and P.QuestHow(q)
+        if how then GameTooltip:AddLine(how, 1, 1, 1, true) end
+        for _, line in ipairs(questObjectives(q)) do
+            if line ~= note then GameTooltip:AddLine("- " .. line, 1, 1, 1, true) end
+        end
+    end
+    if s.item then GameTooltip:AddLine("Uses item: " .. U.ItemName(s.item), 0.6, 1, 0.6) end
+    if s.zone then GameTooltip:AddLine(U.MapName(s.zone) .. (s.coords and (" " .. string.format("%.1f, %.1f", s.coords[1].x * 100, s.coords[1].y * 100)) or ""), 0.6, 0.6, 0.6) end
     GameTooltip:Show()
 end
 card:SetScript("OnEnter", function(self)
@@ -388,13 +429,7 @@ local function row(i)
     end)
     r:SetScript("OnEnter", function(self)
         if not self.step then return end
-        if self.struck then
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText("Skipped. Click to bring it back.", 1, 1, 1, 1, true)
-            GameTooltip:Show()
-            return
-        end
-        stepTooltip(self, self.step)
+        stepTooltip(self, self.step, self.struck)
     end)
     r:SetScript("OnLeave", function() GameTooltip:Hide() end)
     card.rows[i] = r
@@ -793,6 +828,7 @@ local dTrack = smallButton("Show on map", 96, "Open the world map at this step",
     elseif s2 and s2.zone and WorldMapFrame then pcall(function() WorldMapFrame:SetMapID(s2.zone) ShowUIPanel(WorldMapFrame) end) end
 end, detail)
 dTrack:SetPoint("LEFT", dSkipQ, "RIGHT", 4, 0)
+GF._stepTooltip = stepTooltip                              -- for tools/test_step_window.lua
 GF._detailButtons = { dDone, dSkip, dSkipQ, dTrack }      -- for tools/test_step_window.lua
 
 function GF.ShowDetail(step)

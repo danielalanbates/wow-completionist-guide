@@ -217,29 +217,31 @@ local function mobMaxLevel(r, ob)
     local ql = tonumber(r[qk.questLevel]) or 0
     if ql <= 0 or type(ob) ~= "table" then return nil end
     local worst = nil
+    local function need(ml) worst = worst and math.max(worst, ml) or ml end
     for _, x in ipairs(list(ob[1])) do
         local n = type(x) == "table" and x[1] and data.npc[x[1]]
         local ml = n and tonumber(n[nk.maxLevel]) or 0
-        if ml > 0 and ml >= ql - 8 and ml <= ql + 8 then
-            worst = worst and math.min(worst, ml) or ml
-        end
+        if ml > 0 and ml >= ql - 8 and ml <= ql + 8 then need(ml) end
     end
     for _, x in ipairs(list(ob[3])) do
         local it = type(x) == "table" and x[1] and data.item[x[1]]
         if it and it[ik.class] == 12 and #list(it[ik.objectDrops]) == 0 and #list(it[ik.vendors]) == 0 then
-            local bestN, bestS = nil, -1
+            -- a dropped item: the highest of its common sources (a quarter of the most common one's spawns or more),
+            -- which stand in the same camps and are fought on the way
+            local found, most = {}, 0
             for _, nid in ipairs(list(it[ik.npcDrops])) do
                 local n = data.npc[nid]
                 local ml = n and tonumber(n[nk.maxLevel]) or 0
                 local rk = n and tonumber(n[nk.rank]) or 0
                 if ml > 0 and rk == 0 and ml >= ql - 6 and ml <= ql + 6 then
                     local sc = npcSpawnsCount(n[nk.spawns])
-                    if sc > 0 and (sc > bestS or (sc == bestS and (not bestN or ml > bestN))) then
-                        bestN, bestS = ml, sc
+                    if sc > 0 then
+                        found[#found + 1] = { ml = ml, sc = sc }
+                        most = math.max(most, sc)
                     end
                 end
             end
-            if bestN then worst = worst and math.min(worst, bestN) or bestN end
+            for _, f in ipairs(found) do if f.sc * 4 >= most then need(f.ml) end end
         end
     end
     return worst

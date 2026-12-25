@@ -1343,6 +1343,18 @@ do
     t("yellow gate: red (+5) quest is held back", not A.Offer(q(9601)))
     t("yellow gate: orange (+3) quest waits until yellow", not A.Offer(q(9602)))
     t("yellow gate: yellow (+2) quest is offered", A.Offer(q(9603)))
+    -- the mobs a quest needs count like its level (a yellow quest in a camp of red ones waits)
+    local qmob = NS.QuestMobLevel
+    NS.QuestMobLevel = { [9603] = 15 }
+    t("mob gate: a yellow quest with mobs 3 levels up waits", not A.Offer(q(9603)))
+    LOG[9603] = "log"
+    t("mob gate: ...also when it is already in the log", not A.Offer(q(9603)))
+    LOG[9603] = "complete"
+    t("mob gate: ...but a finished one is handed in", A.Offer(q(9603)))
+    LOG[9603] = nil
+    NS.QuestMobLevel = { [9603] = 14 }
+    t("mob gate: mobs 2 levels up are fine", A.Offer(q(9603)))
+    NS.QuestMobLevel = qmob
     t("group content: off by default hides NS.QuestGroup elite quest", not A.Offer(q(9604)))
     t("group content: off by default hides live QuestTag group quest", not A.Offer(q(9605)))
     LOG[9604] = "complete"

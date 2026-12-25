@@ -7,6 +7,12 @@ level, prerequisite, side and dangerous-zone checks. `tools/events/gen_events.py
 per side, so neither side is sent into the other's land (the Darkmoon Faire is not split). The dangerous-zone check
 covers walking on both the starting and the destination continent.
 
+## Too-high quests (`Core/AutoRoute.lua` A.Offer)
+
+A quest waits while its level, or the level of the mobs it needs (`NS.QuestMobLevel`), is more than 2 above the
+character; the mob rule ends at the level cap. A needed mob's level is the highest over the objectives; a dropped item
+counts its common drop sources (`tools/questie/extract_questie.lua`).
+
 ## Travel graph (`Routing/TravelGraph.lua`)
 * **Nodes**: taxi nodes for the current flavor/faction (`Data/Taxi_<flavor>.lua`, generated from wago.tools
   `TaxiNodes/TaxiPath/TaxiPathNode` — world coordinates + real polyline flight lengths), transit endpoints
