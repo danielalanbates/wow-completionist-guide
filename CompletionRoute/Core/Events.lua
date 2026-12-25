@@ -20,15 +20,13 @@ for i, key in ipairs(ORDER) do rank[key] = i end
 -- set when the game has sent the calendar's event list (CALENDAR_UPDATE_EVENT_LIST)
 EV.calendarLoaded = false
 
-local function nowEpoch()
-    if type(time) == "function" then return time() end
-    return os.time()
-end
+-- the client has time() in place of the os library
+local function nowEpoch() return time() end
 
 -- the windows of one event that cover epoch t: a window starts at 00:00 on its day and lasts its hours
 local function windowOn(w, t, year)
     local y = w[3] or year
-    local start = os.time({ year = y, month = w[1], day = w[2], hour = 0 })
+    local start = time({ year = y, month = w[1], day = w[2], hour = 0 })
     return t >= start and t < start + w[4] * 3600
 end
 local function dataActive(t)

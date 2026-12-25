@@ -18,7 +18,7 @@ end
 -- the clock: time() is the test's clock
 local NOW
 local realTime = os.time
-time = function() return NOW or realTime() end
+time = function(t) if t then return realTime(t) end return NOW or realTime() end
 local function at(y, m, d, h) return realTime({ year = y, month = m, day = d, hour = h or 12 }) end
 local function has(list, key) for _, k in ipairs(list) do if k == key then return true end end return false end
 

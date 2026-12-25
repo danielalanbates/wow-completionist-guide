@@ -14,7 +14,7 @@ local function check(ok, what)
     if ok then print("ok   " .. what) else fails = fails + 1; print("FAIL " .. what) end
 end
 local NOW
-time = function() return NOW end
+time = function(t) if t then return os.time(t) end return NOW end
 local function at(m, d) NOW = os.time({ year = 2026, month = m, day = d, hour = 12 }) end
 EV.calendarLoaded = false
 C_Calendar = nil

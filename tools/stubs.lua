@@ -22,6 +22,22 @@ strtrim = function(s) return s:match("^%s*(.-)%s*$") end
 C_Timer = { After = function(_, fn) fn() end }
 function GetTime() return os.clock() end
 date = os.date
+-- Add-on files run here as they do in the client, which has no os or io library (it has time() and date() instead).
+time = time or os.time
+do
+    local realLoadfile = loadfile
+    local client = setmetatable({}, {
+        __index = function(_, k) if k == "os" or k == "io" then return nil end return _G[k] end,
+        __newindex = _G,
+    })
+    function loadfile(path, ...)
+        local chunk, err = realLoadfile(path, ...)
+        if chunk and path and path:find("CompletionRoute/", 1, true) and not path:find("CompletionRoute/Libs/", 1, true) then
+            setfenv(chunk, client)
+        end
+        return chunk, err
+    end
+end
 function debugprofilestop() return os.clock() * 1000 end
 function UnitFactionGroup() return "Alliance" end
 function UnitClass() return "Warrior", "WARRIOR" end
