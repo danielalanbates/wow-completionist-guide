@@ -540,5 +540,30 @@ do
     check(not GF.card.rows[1].struck and not GF.card.rows[1].strike:IsShown(), "clicking a struck line brings the step back")
 end
 
+-- hovering a step tells about the quest, not about the window
+do
+    local lines = {}
+    GameTooltip.SetOwner = function() lines = {} end
+    GameTooltip.SetText = function(_, t) lines[#lines + 1] = t end
+    GameTooltip.AddLine = function(_, t) lines[#lines + 1] = t end
+    local qlvl, qmob, keep = NS.QuestLevel, NS.QuestMobLevel, NS.Progress.steps
+    NS.QuestLevel, NS.QuestMobLevel = { [556] = 30032 }, { [556] = 35 }
+    local steps = {
+        { action = "A", title = "Stone Tokens", qid = { 556 }, zone = 1429, coords = { { x = 0.611, y = 0.258 } },
+          note = "From Keeper Bel'varil. (location: Blizzard map data for Tarren Mill; the page has no point)" },
+        { action = "C", title = "Stone Tokens", qid = { 556 }, zone = 1429, note = "Worn Stone Token (10)" },
+    }
+    NS.Progress.steps = steps
+    for _, struck in ipairs({ false, true }) do
+        GF._stepTooltip(GF.card, steps[1], struck)
+        local text = table.concat(lines, "\n")
+        check(text:find("Level 32 quest, from level 30, enemies up to level 35", 1, true) ~= nil, "tooltip: the quest's and its enemies' levels")
+        check(text:find("From Keeper Bel'varil.", 1, true) ~= nil and not text:find("location:", 1, true), "tooltip: who, without where the data came from")
+        check(text:find("Worn Stone Token (10)", 1, true) ~= nil, "tooltip: what there is to do")
+        check(not text:lower():find("click") and not text:find("Skip strikes"), "tooltip: nothing about working the window")
+    end
+    NS.QuestLevel, NS.QuestMobLevel, NS.Progress.steps = qlvl, qmob, keep
+end
+
 print(("%s: %d checks, %d failed. Pixel overlap cannot be verified offline."):format(fails == 0 and "STEP WINDOW TESTS PASSED" or "STEP WINDOW TESTS FAILED", checks, fails))
 os.exit(fails == 0 and 0 or 1)
