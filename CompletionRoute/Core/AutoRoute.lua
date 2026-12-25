@@ -158,13 +158,14 @@ end
 -- They are offered only while the holiday runs (A.Offer), so they are in the pool all year.
 local function addHolidayUnits(units)
     if not NS.EventQuests then return end
-    local hol, seen = {}, {}
+    local hol, seen, listed = {}, {}, {}
     for _, id in ipairs(G.list) do
         local g = G.registry[id]
         if g and g.type == "Events" and g.eventKind == "quest" then
             local ok, steps = pcall(G.Steps, g.id)
             local mine = {}
             for _, s in ipairs(ok and steps or {}) do
+                if s.qid then listed[s.qid[1]] = true end
                 if Cond.FactionMatch(s.faction) then mine[#mine + 1] = s end
             end
             addUnits(hol, seen, mine, g, "Quests", false)
@@ -172,6 +173,8 @@ local function addHolidayUnits(units)
     end
     local at = {}
     for i, u in ipairs(units) do if u.q then at[u.q] = i end end
+    -- an event quest its guide lists only for the other side: a quest guide with no side of its own must not offer it
+    for q, i in pairs(at) do if listed[q] and not seen[q] then units[i].otherSide = true end end
     for _, h in ipairs(hol) do
         if NS.EventQuests[h.q] then
             local hasA = false
@@ -404,7 +407,7 @@ function A.UnitState(u)
             return P.Shown(s)
         end
     end
-    if not left then return "done" end
+    if not left and not u.held then return "done" end
     return "blocked"
 end
 
@@ -593,7 +596,8 @@ function A.Offer(u)
     if liveLvl > quest then quest = liveLvl end
     if quest == 0 and u.lvlExact and u.lvl and u.lvl > 0 then quest = u.lvl end
     -- a holiday quest that opens low scales with the character: the data calls it level 60
-    local holiday = NS.EventQuests and NS.EventQuests[q]
+    local holiday = u.eventKey or (NS.EventQuests and NS.EventQuests[q])
+    local live = holiday and NS.Events and ((u.eventKey and NS.Events.IsActive(u.eventKey)) or NS.Events.QuestLive(q))
     local scaled = holiday and data and data % 1000 >= 60 and required < 60
     if scaled then quest = 0 end
     local isGroup = ((NS.QuestGroup and NS.QuestGroup[q]) or liveGroup or dungeonInsideQuests()[q]) and true or false
@@ -605,7 +609,7 @@ function A.Offer(u)
     local mobGrey = not scaled and level < levelCap() and ((mob and mob > 0 and mob <= A.GreyMobLevel(level))
         or (gkey and observedGrey[gkey] and observedGrey[gkey] <= level))
     -- a running holiday's quests are done for the holiday, not for experience
-    local xpTooOld = (grey or mobGrey) and A.XPOnly() and not (holiday and NS.Events and NS.Events.QuestLive(q))
+    local xpTooOld = (grey or mobGrey) and A.XPOnly() and not live
     if U.IsOnQuest(q) then
         local _, complete = U.QuestLogState(q)
         if complete then return true end
@@ -614,7 +618,7 @@ function A.Offer(u)
         return not xpTooOld
     end
     if holiday then
-        if u.noGiver or not (NS.Events and NS.Events.QuestLive(q)) then return false end
+        if u.noGiver or u.otherSide or not live then return false end
     elseif NS.QuestEvent and NS.QuestEvent[q] then return false end
     if isGroup and not A.GroupContentOn() then return false end
     if NS.Cond and NS.Cond.NeedsRareItem(q) then return false end
@@ -675,8 +679,12 @@ function A.SafeWay(s)
     local ok, tx, ty, ti = pcall(NS.Router.StepWorld, s)
     local found, path
     if ok and tx then found, path = pcall(NS.TravelGraph.FindPath, px, py, inst, tx, ty, ti, { hearth = false }) end
+    -- the walking after a boat or portal counts as much as the walking here (a low Night Elf landing in the Wetlands)
+    local there = ok and ti ~= inst and continentOf(s.zone) or nil
     for _, leg in ipairs(found and path and path.legs or {}) do
-        if safe and leg.mode == "walk" and leg.from.inst == inst then
+        local li = leg.from.inst
+        local land = (li == inst and continent) or (ok and li == ti and there) or nil
+        if safe and leg.mode == "walk" and land then
             local points = { leg.from }
             for _, v in ipairs(leg.via or {}) do points[#points + 1] = v end
             points[#points + 1] = leg.to
@@ -685,8 +693,8 @@ function A.SafeWay(s)
                 local a, b = points[i - 1], points[i]
                 local n = math.max(1, math.ceil(math.sqrt((b.wx - a.wx) ^ 2 + (b.wy - a.wy) ^ 2) / A.WAY_STEP))
                 for k = 1, n do
-                    local x, y = U.ZoneFromWorld(a.wx + (b.wx - a.wx) * k / n, a.wy + (b.wy - a.wy) * k / n, inst, continent)
-                    local info = x and y and C_Map.GetMapInfoAtPosition(continent, x, y)
+                    local x, y = U.ZoneFromWorld(a.wx + (b.wx - a.wx) * k / n, a.wy + (b.wy - a.wy) * k / n, li, land)
+                    local info = x and y and C_Map.GetMapInfoAtPosition(land, x, y)
                     hits = (info and A.DangerZone(info.mapID)) and hits + 1 or 0
                     if hits >= A.WAY_HITS then safe = false break end
                 end
@@ -988,18 +996,47 @@ end
 
 local function guideUnit(cat, g)
     local steps = G.Steps(g.id) or {}
+    local held
     if cat == "Events" then
-        -- an event's guide lists both sides' quests, and some open later than the event: a whole-guide unit waits on
-        -- its first step, so only what this character can get now is in it
+        -- an event's item guide lists both sides' places: keep this side's, and none in a zone too high to walk into
         local mine = {}
         for _, s in ipairs(steps) do
-            local q = s.qid and s.qid[1]
-            local early = q and NS.EventFrom and NS.EventFrom[q] and not U.IsOnQuest(q) and not NS.Events.QuestLive(q)
-            if Cond.FactionMatch(s.faction) and not early then mine[#mine + 1] = s end
+            if Cond.FactionMatch(s.faction) then
+                if s.zone and A.DangerZone(s.zone) then held = true else mine[#mine + 1] = s end
+            end
         end
         steps = mine
     end
-    return { key = "g" .. g.id, cat = cat, steps = steps, guide = g, pre = {}, whole = true }
+    -- held: finishing what is left does not finish the guide, the rest opens with levels
+    return { key = "g" .. g.id, cat = cat, steps = steps, guide = g, pre = {}, whole = true, held = held }
+end
+
+-- The running event's quest route is picked quest by quest, like the Quests route, so a quest closed to this character
+-- holds back no other and the level, side and zone checks apply to each.  The units are the Quests pool's own, so done,
+-- skipped and ignored marks are shared; an event quest in the log is routed even out of season.
+function A.EventPool()
+    local EV = NS.Events
+    local out, have = {}, {}
+    if not EV then return out end
+    for _, u in ipairs(A.AddLogQuests(A.Pool("Quests"))) do
+        local q = u.q
+        if q and NS.EventQuests and NS.EventQuests[q] and (U.IsOnQuest(q) or (not u.otherSide and EV.QuestLive(q))) then
+            out[#out + 1], have[q] = u, true
+        end
+    end
+    -- the running event's best repeatable quest (Core/Events.lua)
+    local best = EV.Prepare()
+    local g = best and G.registry[("event:forever:%s:quests"):format(EV.Active()[1])]
+    if g then
+        local mine = {}
+        for _, s in ipairs(G.Steps(g.id) or {}) do
+            if s.qid and s.qid[1] == best.qid and Cond.FactionMatch(s.faction) then mine[#mine + 1] = s end
+        end
+        local n = #out
+        addUnits(out, have, mine, g, "Quests", false, "rep")
+        if out[n + 1] then out[n + 1].eventKey = g.eventKey end
+    end
+    return out
 end
 -- Whole guides (Gold): the closest one that fits the level and is not done.  One unit per guide (never per step), priced
 -- like the other categories' units; batching does not apply to whole guides.
@@ -1093,8 +1130,6 @@ local function kindOfGuide(cat, g)
 end
 local function nextGuide(cat, kind)
     if not kind then return nil end
-    -- the running event's quest route gets its best repeatable quest first (Core/Events.lua)
-    if cat == "Events" and kind == "quest" and NS.Events and NS.Events.Prepare then NS.Events.Prepare() end
     -- a pet route's one step names the beast to tame (Core/PetPick.lua)
     if cat == "Pets" and NS.PetPick then NS.PetPick.Prepare(kind) end
     local units = {}
@@ -1650,7 +1685,8 @@ function A.NotePick()
     A.pickedAt = wx and { inst = inst, x = wx, y = wy } or nil
     A.logChanged = nil
 end
-if NS.RegisterEvent then NS:RegisterEvent("QUEST_ACCEPTED", function() A.logChanged = true end) end
+-- a quest just taken also wakes a route that had nothing left (A.gen is part of that memo)
+if NS.RegisterEvent then NS:RegisterEvent("QUEST_ACCEPTED", function() A.logChanged, A.gen = true, A.gen + 1 end) end
 local function unitForStep(u, step)
     if not step then return nil end
     if step.action == "h" or step.homeInn then return nil end
@@ -2301,6 +2337,12 @@ local function setUnit(g, u)
 end
 
 local exhausted = {}
+-- "blocked" marks last one sitting; the Events route keeps its quests' marks with the Quests route's
+local function clearBlocked(cat)
+    for _, c in ipairs({ cat, cat == "Events" and "Quests" or nil }) do
+        for k, v in pairs(doneSet(c)) do if v == "blocked" then doneSet(c)[k] = nil end end
+    end
+end
 -- the "nothing left" message is said once per route start, not on every re-pick (it was spamming chat)
 local said = {}
 -- a skipped step was brought back (P.Unskip): offer its quest or unit again
@@ -2308,7 +2350,7 @@ function A.Unskipped()
     P = P or NS.Progress
     local g = P and P.guide
     if not (g and g.auto) then return end
-    for k, v in pairs(doneSet(g.auto)) do if v == "blocked" then doneSet(g.auto)[k] = nil end end
+    clearBlocked(g.auto)
     exhausted[g.auto] = nil
     A.gen = A.gen + 1
 end
@@ -2368,9 +2410,9 @@ function A.Advance()
         local u, s, secs, counts
         if cat == "Dungeons" then u, s = nextDungeon()
         elseif cat == "Professions" then u, s = nextProfession(A.KindOf(cat))
-        elseif cat == "Gold" or cat == "Pets" or cat == "Events" then u, s = nextGuide(cat, A.KindOf(cat))
+        elseif cat == "Gold" or cat == "Pets" or (cat == "Events" and A.KindOf(cat) ~= "quest") then u, s = nextGuide(cat, A.KindOf(cat))
         else
-            local pool = A.Pool(cat)
+            local pool = cat == "Events" and A.EventPool() or A.Pool(cat)
             if cat == "Quests" then pool = A.AddLogQuests(pool) end
             if cat == "Items" then u, s, secs, counts = A.PickClosestItems(pool)
             else
@@ -2395,8 +2437,10 @@ function A.Advance()
                     NS:Print("No quests available: none at your level that you can reach without going through a zone too high for you"
                         .. (danger > 0 and (" (%d are in or past one)."):format(danger) or "."))
                 else
-                    NS:Print(("%s: nothing left you can do right now%s."):format(cat,
-                        wait > 0 and (" (%d more open up with level or prerequisites)"):format(wait) or ""))
+                    local danger = counts and counts.danger or 0
+                    NS:Print(("%s: nothing left you can do right now%s%s."):format(cat,
+                        wait > 0 and (" (%d more open up with level or prerequisites)"):format(wait) or "",
+                        danger > 0 and ("; %d are in or past a zone too high for you"):format(danger) or ""))
                 end
             end
             if cat == "Quests" and A.XPOnly() and wait > 0 and not said[cat .. " xp"] then
@@ -2418,8 +2462,8 @@ function A.Advance()
         -- everything in it was already done (or not doable after all): note it and pick again
         local ust, uother = A.UnitState(u)
         if ust == "done" then finishUnit(u, uother)
-        elseif u.batch then for _, b in ipairs(u.batch) do doneSet(cat)[b.key] = "blocked" end A.gen = A.gen + 1
-        else doneSet(cat)[u.key] = "blocked" A.gen = A.gen + 1 end
+        elseif u.batch then for _, b in ipairs(u.batch) do doneSet(b.cat or cat)[b.key] = "blocked" end A.gen = A.gen + 1
+        else doneSet(u.cat or cat)[u.key] = "blocked" A.gen = A.gen + 1 end
     end
     return false
 end
@@ -2431,7 +2475,7 @@ function A.Reconsider()
     if not (g and g.auto) then return end
     A.look, P.pin = nil, nil
     for k in pairs(exhausted) do exhausted[k] = nil end
-    for k, v in pairs(doneSet(g.auto)) do if v == "blocked" then doneSet(g.auto)[k] = nil end end
+    clearBlocked(g.auto)
     A.current, g.unit = nil, nil
     A.Advance()
 end
@@ -2528,7 +2572,7 @@ function A.Start(cat, opts)
     -- choosing the Quests route itself ends speed leveling (NS.Speed.Start passes opts.speed)
     if NS.Speed and not (type(opts) == "table" and opts.speed) then NS.Speed.Stop() end
     -- blocked marks are only for one sitting: a new start looks at everything again
-    for k, v in pairs(doneSet(cat)) do if v == "blocked" then doneSet(cat)[k] = nil end end
+    clearBlocked(cat)
     exhausted[cat] = nil
     said[cat], said[cat .. " xp"] = nil, nil
     -- choosing a pet route again forgets what was skipped or ticked on it, so it is never empty (Core/PetPick.lua)

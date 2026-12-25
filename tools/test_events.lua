@@ -49,9 +49,9 @@ C_Calendar = {
 EV.calendarLoaded = true
 local on = EV.Active(at(2026, 10, 20))
 check(#on == 1 and on[1] == "hallows-end", "the game calendar's holiday on October 20 is Hallow's End")
-check(#EV.Active(at(2026, 10, 21)) == 0, "the game calendar says nothing on October 21, so the client window does not count")
+check(has(EV.Active(at(2026, 10, 21)), "hallows-end"), "a calendar that lists no holiday does not hide the client window's")
 C_Calendar.GetDayEvent = function() return { title = "Some other event" } end
-check(#EV.Active(at(2026, 10, 20)) == 0, "a calendar event with no route is not an event here")
+check(#EV.Active(at(2026, 6, 1)) == 0, "a calendar event with no route is not an event here")
 C_Calendar.GetDayEvent = function() return { title = "Hallow's End" } end
 
 -- with no game calendar loaded, the client's windows again
@@ -144,6 +144,61 @@ check(dg.text:find("QID|" .. pick.qid .. "|", 1, true) ~= nil and dg.text:find("
 NS.AuctionProfit.Quote = function() return nil end
 check(EV.Prepare() == nil and not dg.text:find("QID|" .. pick.qid .. "|", 1, true), "with no prices, no repeatable quest is added")
 NS.AuctionProfit.Quote = realQuote
+
+-- Winter Veil: the quest route picks quest by quest, so a closed quest listed before an open one (6983 needs 6963,
+-- listed after it) does not hide it
+C_Calendar, EV.calendarLoaded = nil, false
+NOW = at(2026, 12, 25)
+local realLevel = UnitLevel
+UnitLevel = function() return 30 end
+for _, q in ipairs({ 8744, 8767, 8788, 8828, 8803, 6961, 6962, 6964, 7021, 7024, 7061, 8768 }) do R.DONE[q] = true end
+A.Invalidate()
+A.Start("Events", "quest")
+A.Advance()
+check(A.current and A.current.q == 6963, "a quest waiting on its prerequisite does not hide the open one: " .. tostring(A.current and A.current.q))
+local high = {}
+for _, u in ipairs(A.EventPool()) do
+    -- what can be picked: the next step is open to this character and the quest is on offer
+    local st = A.UnitState(u)
+    if type(st) == "table" and A.Offer(u) and (st.minlevel or 0) > 30 then high[#high + 1] = u.q end
+end
+check(#high == 0, "no offered event quest needs a higher level (" .. table.concat(high, ",") .. ")")
+-- a finished winter quest in the log is handed in
+R.LOG[7061] = "complete"
+R.DONE[7061] = nil
+A.Invalidate()
+A.Start("Events", "quest")
+A.Advance()
+local listed = false
+for _, u in ipairs(A.EventPool()) do if u.q == 7061 and A.Offer(u) then listed = true end end
+check(listed and A.current ~= nil, "a winter quest in the log is on the route")
+-- a route that ran out wakes when a quest is taken
+R.LOG[7061] = nil
+for q, key in pairs(NS.EventQuests) do if key == "feast-of-winter-veil" then R.DONE[q] = true end end
+A.Invalidate()
+A.Start("Events", "quest")
+check(A.current == nil, "every winter quest done: the route is empty")
+R.DONE[7061] = nil
+R.LOG[7061] = "complete"
+A.Invalidate()          -- the test took a quest back from "done", which no client does: read the pool afresh
+for _, h in ipairs(NS.wowHandlers.QUEST_ACCEPTED or {}) do h("QUEST_ACCEPTED", 7061) end
+A.Advance()
+check(A.current and A.current.q == 7061, "a quest taken afterwards is routed: " .. tostring(A.current and A.current.q))
+R.LOG[7061] = nil
+UnitLevel = realLevel
+
+-- neither side is sent into the other side's cities or starter zones for the holiday
+local mine = { Alliance = { [1454] = true, [1456] = true, [1458] = true, [1411] = true }, Horde = { [1453] = true, [1455] = true, [1457] = true, [1426] = true } }
+local wrong = {}
+local veil = G.registry["event:forever:feast-of-winter-veil:quests"]
+for line in (veil.text .. "\n"):gmatch("(.-)\n") do
+    local map, qid = tonumber(line:match("|Z|(%d+);")), tonumber(line:match("|QID|(%d+)|"))
+    local side = line:match("|FACTION|(%a+)|")
+    for who, other in pairs(mine) do
+        if map and (side == nil or side == who) and other[map] then wrong[#wrong + 1] = who .. " " .. tostring(qid) .. " " .. map end
+    end
+end
+check(#wrong == 0, "no Winter Veil step leads into the other side's land (" .. table.concat(wrong, "; ") .. ")")
 
 NOW = nil
 time = realTime

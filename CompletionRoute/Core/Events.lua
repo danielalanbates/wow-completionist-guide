@@ -2,10 +2,10 @@
 -- Copyright (c) 2026 Daniel Bates / Bates LLC.
 -- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
--- Events (owner, 2026-12-10): which holiday is running now, so the Events category routes its quests or its items.  The
--- game calendar decides once it has loaded (C_Calendar: the holidays on today's day).  Before that, the client's holiday
--- windows in Data/Events_forever.lua decide: they list only the dates the client has, so a year-specific window ends
--- with that year.  Times are the client's local time.
+-- Events (owner, 2026-12-10): which holiday is running now, so the Events category routes its quests or its items.  A
+-- holiday counts when the game calendar lists it today (C_Calendar, once loaded) or one of the client's holiday windows
+-- in Data/Events_forever.lua covers now.  Those windows list only the dates the client has, so a year-specific window
+-- ends with that year.  Times are the client's local time.
 local _, NS = ...
 local EV = {}
 NS.Events = EV
@@ -66,10 +66,16 @@ local function calendarActive(t)
     return keys
 end
 
--- The events running at epoch t (default now), in the data's order.  The game calendar decides when it can.
+-- The events running at epoch t (default now), in the data's order.  Either source counts, the game calendar or the
+-- client's window: a calendar that lists no holidays must not leave the Events routes with no event.
 function EV.Active(t)
     t = t or nowEpoch()
-    return calendarActive(t) or dataActive(t)
+    local keys, seen = {}, {}
+    for _, list in ipairs({ calendarActive(t) or {}, dataActive(t) }) do
+        for _, k in ipairs(list) do if not seen[k] then seen[k] = true keys[#keys + 1] = k end end
+    end
+    table.sort(keys, function(a, b) return (rank[a] or 99) < (rank[b] or 99) end)
+    return keys
 end
 
 -- Is q a quest of a holiday running now?  The Quests route offers those (owner, 2026-12-16: "i tried to pick up the
@@ -83,8 +89,7 @@ function EV.QuestLive(q)
     local minute = math.floor(t / 60)
     if live.minute ~= minute or live.loaded ~= EV.calendarLoaded then
         live = { minute = minute, loaded = EV.calendarLoaded, on = {}, day = date("*t", t) }
-        for _, k in ipairs(dataActive(t)) do live.on[k] = true end
-        for _, k in ipairs(calendarActive(t) or {}) do live.on[k] = true end
+        for _, k in ipairs(EV.Active(t)) do live.on[k] = true end
     end
     if not live.on[key] then return false end
     local from = NS.EventFrom and NS.EventFrom[q]

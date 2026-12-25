@@ -545,6 +545,8 @@ function GF.Update()
         local applicable = #P.Pending(1)
         if P.guide.auto == "Quests" then
             showEmpty("|cffffd200No quests available.|r\nNone are at your level and reachable without going through a zone too high for you. They return as you level up.", false)
+        elseif P.guide.auto == "Events" then
+            showEmpty("|cffffd200No event quests or items available.|r\nNothing left is at your level, ready to take and reachable without going through a zone too high for you.", false)
         elseif done >= total and total > 0 then
             showEmpty(("|cff00ff00Guide complete|r - all %d steps done.\n|cffffd200Start over|r runs it again from the first step; |cffffd200Guides|r has the next one (|cff7ddf8fRecommended|r lists what fits you now)."):format(total), true)
         elseif applicable == 0 then
