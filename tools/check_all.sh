@@ -23,6 +23,7 @@ step luajit tools/test_point_check.lua
 step luajit -joff tools/test_wrong_target.lua
 step luajit tools/test_xp_goals.lua
 step luajit tools/test_taxi_forever.lua
+step luajit tools/test_zephras_transit.lua
 step luajit tools/test_hearth_bind.lua
 step luajit tools/test_flight_guidance.lua
 step luajit tools/test_escort_flights.lua

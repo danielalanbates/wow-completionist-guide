@@ -155,6 +155,11 @@ NS.TransitData = {
     -- ===================== WORLD EVENTS: DARKMOON FAIRE =====================
     { from = { "Elwynn Forest", 41.8, 69.5 }, to = { "407", 52.0, 89.0, name = "Darkmoon Island" }, mode = "portal", fac = "A", cost = 8, title = "Enter the Darkmoon Faire portal (Elwynn Forest <-> Darkmoon Island)" },
     { from = { "Mulgore", 36.5, 36.0 }, to = { "407", 52.0, 89.0, name = "Darkmoon Island" }, mode = "portal", fac = "H", cost = 8, title = "Enter the Darkmoon Faire portal (Mulgore <-> Darkmoon Island)" },
+    -- ===================== WOW FOREVER: ZEPHRAS ISLE (SKYBORNE) =====================
+    -- Valanaar skyboats connect Zephras Isle (uiMap 2521, instance 2991) to the mainland every ~5 minutes.
+    -- foreverCoords = true keeps Forever's own Mulgore (1412) coords intact instead of applying Era->Forever conversion.
+    { from = { "2521", 65.9, 83.5, name = "Zephras Isle (Valanaar East Dock)" }, to = { "Alterac Mountains", 12.5, 51.8, name = "Dalaran" }, mode = "boat", fac = "A", cost = 180, flavors = { forever = true }, foreverCoords = true, title = "Take the skyboat Valanaar (Zephras Isle) <-> Dalaran" },
+    { from = { "2521", 57.9, 80.9, name = "Zephras Isle (Valanaar West Dock)" }, to = { "Mulgore", 34.3, 25.8, name = "Skywatcher Plateau (Mulgore)" }, mode = "boat", fac = "H", cost = 180, flavors = { forever = true }, foreverCoords = true, title = "Take the skyboat Valanaar (Zephras Isle) <-> Mulgore (Thunder Bluff)" },
     -- ===================== THE WAR WITHIN EXTENDED (Retail) =====================
     { from = { "Siren Isle", 69.3, 48.0 }, to = { "Isle of Dorn", 55.40, 33.86 }, mode = "boat", cost = 60, twoway = false, flavors = { retail = true }, title = "Sail Skaggit's airship from Siren Isle to Isle of Dorn" },
     { from = { "Undermine", 24.10, 51.17 }, to = { "The Ringing Deeps", 72.95, 73.20 }, mode = "portal", cost = 60, twoway = false, flavors = { retail = true }, title = "Take the Rocket Drill from Undermine to The Ringing Deeps" },

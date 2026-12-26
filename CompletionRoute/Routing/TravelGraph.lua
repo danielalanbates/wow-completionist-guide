@@ -39,11 +39,12 @@ end
 local function dist(ax, ay, bx, by) local dx, dy = ax - bx, ay - by return math.sqrt(dx * dx + dy * dy) end
 
 -- Convert zone-name coords to world; returns wx, wy, inst
--- (static data: Inns, Transit, Roads - written on Era maps, so Forever converts reshaped maps first)
-local function zoneToWorld(zoneName, x, y)
+-- (static data: Inns, Transit, Roads - written on Era maps, so Forever converts reshaped maps first unless rawForever)
+local function zoneToWorld(zoneName, x, y, rawForever)
     local mapID = U.MapIDByName(zoneName)
     if not mapID then return nil end
-    local x01, y01 = U.EraToForever(mapID, x / 100, y / 100)
+    local x01, y01 = x / 100, y / 100
+    if not rawForever then x01, y01 = U.EraToForever(mapID, x01, y01) end
     return HBD:GetWorldCoordinatesFromZone(x01, y01, mapID)
 end
 TG.zoneToWorld = zoneToWorld
@@ -248,7 +249,7 @@ function TG.Build()
     end
     local missing = 0
     for _, t in ipairs(NS.TransitData or {}) do
-        local okFlavor = (not t.flavors) or t.flavors[flavor]
+        local okFlavor = (not t.flavors) or t.flavors[flavor] or (NS.isForever and t.flavors.forever)
         local okFac = (not t.fac) or t.fac == fac
         local okCond = true
         if okFlavor and okFac and t.cond then
@@ -259,8 +260,8 @@ function TG.Build()
             if condDynamic(t.cond) then TG.condEntries[#TG.condEntries + 1] = { row = t, ok = okCond } end
         end
         if okFlavor and okFac and okCond then
-            local ax, ay, ai = zoneToWorld(t.from[1], t.from[2], t.from[3])
-            local bx, by, bi = zoneToWorld(t.to[1], t.to[2], t.to[3])
+            local ax, ay, ai = zoneToWorld(t.from[1], t.from[2], t.from[3], t.foreverCoords)
+            local bx, by, bi = zoneToWorld(t.to[1], t.to[2], t.to[3], t.foreverCoords)
             -- a spot learned by actually taking this portal beats the hand-typed (+-2%) coordinate
             local fix = NS.db and NS.db.global.transitFix and NS.db.global.transitFix[t.title or ""]
             if fix and ax and fix.from and fix.from[3] == ai then ax, ay = fix.from[1], fix.from[2] end

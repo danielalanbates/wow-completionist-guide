@@ -164,4 +164,8 @@ INSERT INTO issues VALUES
  ('2026-12-25','Contributor mode lacked per-step Wrong target reporting','fixed','Core/Contribute.lua wrongTargetStore + Export WRONGTARGET lines; UI/GuideFrame.lua Wrong target/Marked toggle on single card, open list rows, and detail popup while Contribute is enabled');
 INSERT INTO runs VALUES
  ('2026-12-25','Report button rename + auto-skip (test_wrong_target + test_step_window + test_ui + test_point_check + validate_toc)','all','pass','wrong_target 24/24, step_window 356/356, ui 120/120, point_check 5/5, all 6 TOCs valid');
+INSERT INTO issues VALUES
+ ('2026-12-25','Zephras Isle (Skyborne starting zone, uiMap 2521 / inst 2991) had no transit edges off the island, causing Different continent fallback','fixed','Data/Transit.lua adds Forever-only Valanaar East Dock (65.9,83.5)<->Dalaran (1416 12.5,51.8, Alliance) and West Dock (57.9,80.9)<->Mulgore (1412 34.3,25.8, Horde) skyboats; Routing/TravelGraph.lua matches t.flavors.forever and honors t.foreverCoords to skip EraToForever shift on reshaped Mulgore');
+INSERT INTO runs VALUES
+ ('2026-12-25','test_zephras_transit + test_offline + test_taxi_forever + test_hearth_bind + test_flight_guidance + test_doors','forever','pass','14/14 zephras transit (0.0 yd delta both docks, raw Forever Mulgore coords, Era isolated)');
 COMMIT;
