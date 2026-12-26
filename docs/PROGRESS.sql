@@ -162,4 +162,6 @@ INSERT INTO runs VALUES
  ('2026-12-25','test_wrong_target + test_step_window + test_point_check + test_ui + validate_toc + test_load_all','all','pass','wrong_target 20/20, step_window 356/356, point_check 5/5, ui 120/120, all 6 TOCs valid; test_contribute 120/121 (pre-existing 8.96 KB combat log GC check)');
 INSERT INTO issues VALUES
  ('2026-12-25','Contributor mode lacked per-step Wrong target reporting','fixed','Core/Contribute.lua wrongTargetStore + Export WRONGTARGET lines; UI/GuideFrame.lua Wrong target/Marked toggle on single card, open list rows, and detail popup while Contribute is enabled');
+INSERT INTO runs VALUES
+ ('2026-12-25','Report button rename + auto-skip (test_wrong_target + test_step_window + test_ui + test_point_check + validate_toc)','all','pass','wrong_target 24/24, step_window 356/356, ui 120/120, point_check 5/5, all 6 TOCs valid');
 COMMIT;

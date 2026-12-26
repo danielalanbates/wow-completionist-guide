@@ -459,7 +459,7 @@ function C.MarkWrongTarget(step)
         n = (prev and prev.n or 0) + 1,
     }
     local tgNote = (tid and tid > 0 and tkind) and (" (target " .. tkind .. ":" .. tid .. ")") or ""
-    NS:Print(("Contribute: marked \"%s\" as wrong target%s. Saved for /cr contribute export."):format(stepLabel(step, key), tgNote))
+    NS:Print(("Contribute: reported \"%s\"%s and skipped. Saved for /cr contribute export."):format(stepLabel(step, key), tgNote))
     NS:Fire("CONTRIBUTE_SAMPLE", key, "wrong_target")
     return true
 end

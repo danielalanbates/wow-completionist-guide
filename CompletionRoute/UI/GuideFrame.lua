@@ -407,17 +407,25 @@ card:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 local function contribOn() return NS.Contribute and NS.Contribute.Enabled and NS.Contribute.Enabled() and true or false end
 local function wrongText(step)
-    return (NS.Contribute and NS.Contribute.IsWrongTarget and step and NS.Contribute.IsWrongTarget(step)) and "Marked" or "Wrong target"
+    return (NS.Contribute and NS.Contribute.IsWrongTarget and step and NS.Contribute.IsWrongTarget(step)) and "Reported" or "Report"
 end
 local function wrongTip(step)
     if NS.Contribute and NS.Contribute.IsWrongTarget and step and NS.Contribute.IsWrongTarget(step) then
-        return "Marked as wrong target for Contribute export. Click again to clear."
+        return "Reported for Contribute export. Click again to clear."
     end
-    return "Flag this step as pointing to the wrong target for Contribute export. Keeps only the step key, coordinates, and current target NPC or object id (no names or timestamps)."
+    return "Report this step as wrong for Contribute export and skip it. Keeps only the step key, coordinates, and current target NPC or object id (no names or timestamps)."
 end
-local function toggleWrong(step)
-    if not (step and NS.Contribute and NS.Contribute.ToggleWrongTarget) then return end
-    NS.Contribute.ToggleWrongTarget(step)
+local function reportStep(step)
+    if not (step and NS.Contribute) then return end
+    if NS.Contribute.IsWrongTarget and NS.Contribute.IsWrongTarget(step) then
+        if NS.Contribute.ClearWrongTarget then NS.Contribute.ClearWrongTarget(step) end
+        GF.SafeUpdate()
+        return
+    end
+    if NS.Contribute.MarkWrongTarget and NS.Contribute.MarkWrongTarget(step) then
+        if GF.detail and GF.detail:IsShown() and GF.detail.step == step then GF.detail:Hide() end
+        GF.SkipStep(step)
+    end
     GF.SafeUpdate()
 end
 
@@ -432,9 +440,9 @@ local function row(i)
     r.text:SetJustifyH("LEFT"); r.text:SetWordWrap(true); r.text:SetTextColor(0.95, 0.95, 0.95)
     r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     r:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-    -- per-row wrong-target flag button, shown only while Contribute is enabled
-    r.wrong = smallButton("Wrong target", 82, function() return wrongTip(r.step) end, function()
-        if r.step then toggleWrong(r.step) end
+    -- per-row Report button, shown only while Contribute is enabled (flags for export and auto-skips)
+    r.wrong = smallButton("Report", 52, function() return wrongTip(r.step) end, function()
+        if r.step then reportStep(r.step) end
     end, r)
     r.wrong:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -551,8 +559,8 @@ local bSkip = smallButton("Skip", 50, "Skip the next step: it is struck through 
     GF.SkipStep()
 end, card)
 bSkip:SetPoint("BOTTOMRIGHT", -L.pad, 3)
-local bWrong = smallButton("Wrong target", 82, "Flag this step as pointing to the wrong target for Contribute export.", function()
-    if card.step then toggleWrong(card.step) end
+local bWrong = smallButton("Report", 52, "Report this step as wrong for Contribute export and skip it.", function()
+    if card.step then reportStep(card.step) end
 end, card)
 bWrong:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -890,10 +898,11 @@ local dTrack = smallButton("Show on map", 96, "Open the world map at this step",
 end, detail)
 dTrack:SetPoint("LEFT", dSkipQ, "RIGHT", 4, 0)
 local dWrong
-dWrong = smallButton("Wrong target", 82, "Flag this step as pointing to the wrong target for Contribute export.", function()
+dWrong = smallButton("Report", 52, "Report this step as wrong for Contribute export and skip it.", function()
     if detail.step then
-        toggleWrong(detail.step)
-        dWrong:SetText(wrongText(detail.step))
+        local st = detail.step
+        reportStep(st)
+        if detail:IsShown() then dWrong:SetText(wrongText(st)) end
     end
 end, detail)
 dWrong:SetScript("OnEnter", function(self)

@@ -2,10 +2,11 @@
 -- Copyright (c) 2026 Daniel Bates / Bates LLC.
 -- SPDX-License-Identifier: GPL-3.0-or-later (see LICENSE). https://batesai.org help@batesai.org
 --
--- Wrong target flag button in contributor mode (Core/Contribute.lua + UI/GuideFrame.lua):
+-- Report button in contributor mode (Core/Contribute.lua + UI/GuideFrame.lua):
 --   * hidden on the card, list rows, and detail popup when Contribute is off;
---   * visible on individual steps when Contribute is on (never on struck or overflow rows);
---   * toggles Marked / Wrong target per individual step without affecting siblings;
+--   * visible as "Report" on individual steps when Contribute is on (never on struck or overflow rows);
+--   * clicking Report records the WRONGTARGET entry AND auto-skips that step;
+--   * re-opening a reported step shows "Reported", and clicking again clears the flag without skipping;
 --   * records only step key, action, coordinates, and Creature/GameObject GUID id (no names, no player GUIDs);
 --   * exports WRONGTARGET lines and clears cleanly with C.Clear().
 -- Run from the repo root:  luajit -joff tools/test_wrong_target.lua
@@ -109,6 +110,15 @@ NS.Progress.guide = { id = "test:wt", name = "Test Guide", type = "Quests" }
 NS.Progress.steps = { s1, s2, s3 }
 NS.Progress.current = s1
 
+local skipped = {}
+NS.Skip = { SkipStep = function(st) skipped[#skipped + 1] = st return true end }
+local origSkipHere = NS.Progress.SkipHere
+NS.Progress.SkipHere = function(st, fn)
+    skipped[#skipped + 1] = st
+    if fn then return fn() end
+    return true
+end
+
 local C, GF = NS.Contribute, NS.GuideFrame
 local listRows = nil
 NS.Progress.CurrentSteps = function() return listRows, false end
@@ -116,30 +126,40 @@ NS.Progress.CurrentSteps = function() return listRows, false end
 -- 1. Contribute off: hidden everywhere, MarkWrongTarget refused
 C.SetEnabled(false)
 GF.Update()
-check(not GF.wrong:IsShown(), "contribute off: single-step Wrong target button is hidden")
+check(not GF.wrong:IsShown(), "contribute off: single-step Report button is hidden")
 check(C.MarkWrongTarget(s1) == false, "contribute off: MarkWrongTarget returns false")
 GF.ShowDetail(s1)
-check(not GF._detailWrong:IsShown(), "contribute off: detail popup Wrong target button is hidden")
+check(not GF._detailWrong:IsShown(), "contribute off: detail popup Report button is hidden")
 
--- 2. Contribute on, single-step card
+-- 2. Contribute on, single-step card: clicking Report flags step AND auto-skips it
 C.SetEnabled(true)
-check(GF.wrong:IsShown() and GF.wrong:GetText() == "Wrong target", "contribute on: single-step Wrong target button is shown")
-check(GF.card.where.width and GF.card.where.width > 60, "single-step distance text width reserves room for Wrong target and Skip")
+check(GF.wrong:IsShown() and GF.wrong:GetText() == "Report", "contribute on: single-step Report button is shown")
+check(GF.card.where.width and GF.card.where.width > 60, "single-step distance text width reserves room for Report and Skip")
 UnitGUID = function(u) return u == "target" and "Creature-0-1-2-3-12345-00001" or nil end
 GF.wrong:GetScript("OnClick")(GF.wrong)
-check(C.IsWrongTarget(s1) and GF.wrong:GetText() == "Marked", "clicking single-step Wrong target flags step and shows Marked")
+check(C.IsWrongTarget(s1) and GF.wrong:GetText() == "Reported", "clicking Report flags step and shows Reported")
+check(#skipped >= 1 and skipped[1] == s1, "clicking Report on single card auto-skips step 1")
 local txt, n = C.Export()
 check(n == 1 and txt:find("^WRONGTARGET|forever|1.60.1|A:932|A|1438|55.5,56.9|1438|55.6,57.1|N:12345|1$") ~= nil,
     "export line matches schema with Creature target id: " .. tostring(txt))
 
--- 3. Detail popup toggles the same flag off
+-- 3. Detail popup shows Reported and clicking clears without skipping again
+local skipBefore = #skipped
 GF.ShowDetail(s1)
-check(GF._detailWrong:IsShown() and GF._detailWrong:GetText() == "Marked", "detail popup shows Marked while step is flagged")
+check(GF._detailWrong:IsShown() and GF._detailWrong:GetText() == "Reported", "detail popup shows Reported while step is flagged")
 GF._detailWrong:GetScript("OnClick")(GF._detailWrong)
-check(not C.IsWrongTarget(s1) and GF._detailWrong:GetText() == "Wrong target" and GF.wrong:GetText() == "Wrong target",
-    "clicking Marked in detail popup clears flag across detail and card")
+check(not C.IsWrongTarget(s1) and GF._detailWrong:GetText() == "Report" and GF.wrong:GetText() == "Report",
+    "clicking Reported in detail popup clears flag across detail and card")
+check(#skipped == skipBefore, "clearing Reported does not skip again")
 
--- 4. Player GUID target must not be recorded as a target id
+-- 4. Detail popup Report flags, hides popup, and auto-skips
+GF.ShowDetail(s1)
+GF._detailWrong:GetScript("OnClick")(GF._detailWrong)
+check(C.IsWrongTarget(s1) and not GF.detail:IsShown() and #skipped > skipBefore and skipped[#skipped] == s1,
+    "detail popup Report flags step, closes popup, and auto-skips")
+C.ClearWrongTarget(s1)
+
+-- 5. Player GUID target must not be recorded as a target id
 UnitGUID = function(u) return u == "target" and "Player-0-00112233" or nil end
 C.MarkWrongTarget(s3)
 txt = C.Export()
@@ -147,28 +167,30 @@ check(txt:find("^WRONGTARGET|forever|1.60.1|T:933|T|1438|none|1438|55.6,57.1|0|1
     "player GUID ignored and missing coords exported as none: " .. tostring(txt))
 C.ClearWrongTarget(s3)
 
--- 5. List mode (Batch / Next Steps): individual buttons per row, hidden on struck rows
+-- 6. List mode (Batch / Next Steps): individual Report buttons per row, hidden on struck rows, auto-skips clicked row
 listRows = {
     { n = 1, text = "Accept Step One", step = s1 },
     { n = 2, text = "Complete Step Two", step = s2 },
     { n = 3, text = "Turn in Step Three", step = s3, struck = true },
 }
 GF.Update()
-check(not GF.wrong:IsShown(), "list mode: card bottom Wrong target button is hidden")
+check(not GF.wrong:IsShown(), "list mode: card bottom Report button is hidden")
 local r1, r2, r3 = GF.card.rows[1], GF.card.rows[2], GF.card.rows[3]
 check(r1.wrong:IsShown() and r2.wrong:IsShown() and not r3.wrong:IsShown(),
-    "list mode: Wrong target shown on open rows and hidden on struck row")
-check(r1.text.width < r1.width, "list mode: row text width reserves room for Wrong target button")
-check(r1.height >= 18, "list mode: row height accommodates Wrong target button")
+    "list mode: Report shown on open rows and hidden on struck row")
+check(r1.text.width < r1.width, "list mode: row text width reserves room for Report button")
+check(r1.height >= 18, "list mode: row height accommodates Report button")
 UnitGUID = function(u) return u == "target" and "GameObject-0-1-2-3-54321-00001" or nil end
+skipBefore = #skipped
 r2.wrong:GetScript("OnClick")(r2.wrong)
-check(not C.IsWrongTarget(s1) and C.IsWrongTarget(s2), "clicking row 2 flags only step 2")
-check(r1.wrong:GetText() == "Wrong target" and r2.wrong:GetText() == "Marked", "only row 2 switches to Marked")
+check(not C.IsWrongTarget(s1) and C.IsWrongTarget(s2), "clicking row 2 Report flags only step 2")
+check(r1.wrong:GetText() == "Report" and r2.wrong:GetText() == "Reported", "only row 2 switches to Reported")
+check(#skipped > skipBefore and skipped[#skipped] == s2, "clicking row 2 Report auto-skips only step 2")
 txt = C.Export()
 check(txt:find("WRONGTARGET|forever|1.60.1|C:932:1|C|1438|50.0,50.0|1438|55.6,57.1|O:54321|1", 1, true) ~= nil,
     "row 2 exported GameObject target id cleanly")
 
--- 6. Toggle Contribute off immediately hides row buttons; C.Clear wipes wrong targets
+-- 7. Toggle Contribute off immediately hides row buttons; C.Clear wipes wrong targets
 C.SetEnabled(false)
 check(not r1.wrong:IsShown() and not r2.wrong:IsShown(), "toggling Contribute off hides row buttons immediately")
 C.Clear()
@@ -176,5 +198,6 @@ txt, n = C.Export()
 check(n == 0 and not C.IsWrongTarget(s2), "C.Clear removes wrong target entries")
 check(#violations == 0, "no GuideFrame layout violations: " .. table.concat(violations, "; "))
 
+NS.Progress.SkipHere = origSkipHere
 print(("%d checks, %d failed"):format(checks, fails))
 os.exit(fails == 0 and 0 or 1)

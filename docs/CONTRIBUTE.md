@@ -89,13 +89,14 @@ The chat message fires once per key per session. Auto-accepted and item-started 
 dialog is not open then. The data repository does not read `CONFLICT` lines yet: they need a review step before they
 change a point.
 
-## Wrong target button (built 2026-12-25, offline-tested only)
+## Report button (built 2026-12-25, offline-tested only)
 
-While **Contribute** is ticked, a **Wrong target** button appears beside each individual step (on the single-step card
-next to **Skip**, on every open row in **Current Steps** / **Next Steps**, and in the step detail popup; hidden on
-struck and overflow rows and whenever **Contribute** is off). Clicking it toggles a flag stored under
-`contrib.wrongTarget[flavor][key]` (capped at 500 entries) and changes the label to **Marked**. No names or timestamps
-are stored: only the step key, step action, guide zone and coordinates, player map and coordinates, optional targeted
+While **Contribute** is ticked, a **Report** button appears beside each individual step (on the single-step card next to
+**Skip**, on every open row in **Current Steps** / **Next Steps**, and in the step detail popup; hidden on struck and
+overflow rows and whenever **Contribute** is off). Clicking it flags the step under
+`contrib.wrongTarget[flavor][key]` (capped at 500 entries) and automatically skips that step via `GF.SkipStep`.
+Re-opening a reported step shows **Reported**; clicking it again clears the flag. No names or timestamps are stored:
+only the step key, step action, guide zone and coordinates, player map and coordinates, optional targeted
 `Creature` / `Vehicle` / `GameObject` id (`N:<id>` or `O:<id>`, never player or pet GUIDs), and a count.
 `/cr contribute export` writes one line per record:
 

@@ -156,7 +156,8 @@ do
         check(not src:find(t .. ":SetSize%("), "no fixed size on the text " .. t:gsub("%%", ""))
     end
     -- one row of controls: the second button row is gone, its functions are in the "..." menu
-    check(not src:find('smallButton%("Route",') and not src:find('smallButton%("Opts",') and not src:find('smallButton%("Report",'), "the Route, Opts and Report buttons are off the window")
+    -- (the per-step contributor "Report" button lives on card/rows/detail and stays hidden when Contribute is off)
+    check(not src:find('smallButton%("Route",') and not src:find('smallButton%("Opts",') and not GF.wrong:IsShown(), "the Route and Opts buttons are off the window, and per-step Report stays hidden with Contribute off")
     check(src:find("more%.reorder") and src:find("more%.options") and src:find("more%.report") and src:find("more%.startOver"), "the \"...\" menu holds reorder, options, report and start over")
     check(src:find("GF%.L = %b{}") and src:find("GF%.BASE_W, GF%.BASE_H = %d+, %d+"), "the layout numbers are one literal table (the audit reads it)")
     local _, boxes = src:gsub("UICheckButtonTemplate", "")
