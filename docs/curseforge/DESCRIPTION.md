@@ -1,21 +1,18 @@
 # Completionist's Guide
 
-A free, open-source guide for completionists. Pick what you want to do (quests, dungeons, professions, achievements,
-legacy points or items) and it routes you to the closest thing you have not done yet.
+A free, open-source World of Warcraft addon for completionists. Choose a category and the addon routes you to the closest uncompleted goal across Classic Era, TBC Anniversary, Mists of Pandaria Classic, Retail, and WoW Forever.
 
-- Travel-aware routing: flight paths, boats, portals, hearthstone
-- A smart arrow, with quest item buttons and a crossbones marker near kill targets
-- Batch mode: pick up and finish everything in an area before moving on
-- Turn-ins first, "set your home" suggestions, help with two-step quests
-- Optional auto accept, turn-in, reward choice and equip, each with its own switch
-- WoW Forever, Classic Era, TBC Anniversary, Mists of Pandaria Classic and Retail
+- **Categories:** Quests, Dungeons, Items, Professions, Gold, Events, Pets, Achievements, and Legacy Points (WoW Forever)
+- **Travel-aware routing:** Flight paths, boats, zeppelins, portals, trams, class teleports, and hearthstone
+- **Smart waypoint arrow:** Custom directional arrow, crossbones combat indicator near kill targets, and click-to-use item and hearth buttons
+- **Single goal or batch mode:** Follow one goal at a time by default, or check Batch to gather nearby goals in your zone; dungeon routes always gather lead-up quests before entry
+- **Optional automation:** Independent toggles for auto accept, turn-in, quest reward selection, and gear upgrades
+- **Account-wide tracking:** Progress tracked across characters, realms, game versions, and account
 
-**Beta quality:** some quests have missing or approximate locations, especially on newer content.
+Built from Warcraft Wiki (CC BY-SA 4.0), Blizzard client fact tables, and open community databases. See ATTRIBUTION.md in the download for full credits and licenses.
 
-Built from the Warcraft Wiki (CC BY-SA 4.0), Blizzard's client data and community databases; see ATTRIBUTION.md in the
-download. No data from any commercial guide.
-
-GPL-3.0-or-later. Source: https://github.com/danielalanbates/wow-completionist-guide
+Copyright (c) 2026 Daniel Bates / Bates LLC. GNU General Public License v3.0 or later.
+Source: https://github.com/danielalanbates/wow-completionist-guide
 https://batesai.org · help@batesai.org
 
 Not affiliated with or endorsed by Blizzard Entertainment.

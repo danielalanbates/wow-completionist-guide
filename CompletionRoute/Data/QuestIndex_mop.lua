@@ -1,4 +1,4 @@
--- Completionist's Guide :: QuestIndex_mop.lua - GENERATED 2026-12-10 by tools/gen_quest_index.lua
+-- Completionist's Guide :: QuestIndex_mop.lua - GENERATED 2026-12-25 by tools/gen_quest_index.lua
 -- The quest ids each quest route turns in, for the quest counts in the routes list (Core/QuestCounts.lua).  Made from
 -- the route files this client loads: Imported_Wiki_mop.lua and what is built on it (Warcraft Wiki,
 -- https://warcraft.wiki.gg, CC BY-SA 4.0, see Guides/WIKI_DATA_LICENSE.md; quest membership: Blizzard client data).

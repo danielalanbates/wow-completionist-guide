@@ -1,51 +1,46 @@
 # Completionist's Guide @VERSION@
 
-A World of Warcraft add-on (folder `CompletionRoute`). It has quest, dungeon, profession, achievement, legacy and item
-guides, and a travel router
-that picks flight paths, boats, zeppelins, portals and your hearthstone, then points an arrow at the next step.
+A World of Warcraft addon (`CompletionRoute`) with community-driven guides and optimal travel routing across Classic Era, TBC Anniversary, Mists of Pandaria Classic, Retail, and WoW Forever.
 
-**Beta.** Bugs are expected. Please send reports to help@batesai.org.
+Choose a category (Quests, Dungeons, Items, Professions, Gold, Events, Pets, Achievements, or Legacy Points on WoW Forever) and the addon routes you to the closest uncompleted goal using flight paths, boats, zeppelins, portals, trams, teleports, and your hearthstone.
 
 ## Install
 
 1. Quit World of Warcraft.
-2. Unzip this file. Move the `CompletionRoute` folder into `Interface/AddOns/` inside your game client's folder
-   (`_retail_`, `_classic_era_`, `_anniversary_`, `_classic_`, or your WoW Forever folder).
-3. Start the game and make sure "Completionist's Guide" is ticked in the AddOns list on the character screen.
+2. Unzip this archive and copy the `CompletionRoute` folder into `Interface/AddOns/` inside your game folder (`_retail_`, `_classic_era_`, `_anniversary_`, `_classic_`, or `_forever_`).
+3. Launch World of Warcraft and enable **Completionist's Guide** in the AddOns list.
 
 @PACKAGE_NOTE@
 
-## Use
+## Commands
 
-* `/cr` shows or hides the guide window. `/cr guides` picks a guide. `/cr list [level]` lists guides for a level.
-* `/cr prof` profession guides for your current skill.
-* `/cr route` explains the current route. `/cr order` shows the planned order of the next steps.
-* `/cr taxi` shows how many of your flight paths the add-on knows. `/cr hearth` shows where your hearthstone goes.
-* `/cr skip [questID]` skips a quest (the current step's by default). If later quests need it, you are warned first and
-  the guide is rebuilt without the chain. `/cr unskip <questID|all>` brings it back, `/cr skipped` lists skipped quests.
-* `/cr teleports` lists the teleports the router may use. `/cr bug [what went wrong]` saves a bug report.
-* `/cr options` opens the settings.
-* The guide window shows one step at a time. Steps complete themselves from your quest log, bags, position,
-  flights and hearthstone. The right arrow marks a step done by hand, the left arrow goes back one step. Click
-  the step for its details and the Complete, Skip, Skip quest and Show on map buttons; right-click it for the skip menu.
-  `Route` turns reordering on or off.
+- `/cr` — show or hide the step window
+- `/cr routes` — open the routes list
+- `/cr route` — explain the active route
+- `/cr batch` — toggle batch mode
+- `/cr speed` — start speed leveling (`/cr speed plan`, `/cr speed off`)
+- `/cr skip [questID]` — skip a quest with prerequisite warning
+- `/cr skipstep` — skip the current step
+- `/cr unskip <questID|all>` — restore skipped quests
+- `/cr reset` — start the active route over
+- `/cr taxi` — show discovered flight paths
+- `/cr hearth` — show hearthstone destination
+- `/cr teleports` — list known teleports and hearth toys
+- `/cr auto` — view or toggle auto accept, turn-in, and reward selection
+- `/cr options` — open settings
+- `/cr bug [note]` — save a bug report snapshot
 
-Open a flight master's map once on each continent so the router knows your flight paths. Hearth once, or bind at an
-inn, so it learns where your inn is.
+Open a flight master map once on each continent so the router records your discovered flight paths. Set your hearth or use your Hearthstone once so it records your exact inn location.
 
-## Where the data comes from
+## Data Sources
 
-Quest and profession data comes from Warcraft Wiki (CC BY-SA 4.0) and from Blizzard's game client data tables. Some
-map points, item locations and quest requirements come from open databases (cmangos, TrinityCore, QuestieDB,
-AllTheThings). The route orders and the code are our own work. No guide text from any other add-on and nothing from
-any commercial guide is in this package. See `ATTRIBUTION.md` for sources and licences.
+Guide content is built from Warcraft Wiki (CC BY-SA 4.0), Blizzard client fact tables, and open community databases (cmangos, TrinityCore, QuestieDB, AllTheThings). See `ATTRIBUTION.md` for full sources and licenses.
 
-## Licence
+## License
 
-(c) 2026 Daniel Bates / Bates LLC. Free software: GNU General Public License v3.0 or later, see `LICENSE.txt`.
-Source code: https://github.com/danielalanbates/wow-completionist-guide. The Warcraft Wiki data files are CC BY-SA 4.0, see `ATTRIBUTION.md`.
-
+Copyright (c) 2026 Daniel Bates / Bates LLC. All rights reserved.
+Free software under the GNU General Public License v3.0 or later (`LICENSE.txt`). Warcraft Wiki data files are CC BY-SA 4.0 (`ATTRIBUTION.md`).
+Source: https://github.com/danielalanbates/wow-completionist-guide
 Contact: help@batesai.org · https://batesai.org
 
-World of Warcraft is a trademark of Blizzard Entertainment, Inc. This add-on is not affiliated with or endorsed by
-Blizzard Entertainment or Warcraft Wiki.
+World of Warcraft is a trademark of Blizzard Entertainment, Inc. This addon is not affiliated with or endorsed by Blizzard Entertainment or Warcraft Wiki.

@@ -30,7 +30,7 @@ end
 local free, needed
 for _, st in ipairs(P.steps or {}) do
     local q = st.qid and st.qid[1]
-    if q and st.action == "A" and not free and P.xpCandidates[q] then free = q end
+    if q and st.action == "A" and not free and P.xpCandidates[q] and Cond.StepApplies(st) then free = q end
     if not needed then for _, pq in ipairs(st.pre or {}) do if P.xpCandidates[pq] == nil and stepFor(pq) then needed = pq break end end end
 end
 check(free ~= nil and needed ~= nil, "the guide has a quest no step needs (" .. tostring(free) .. ") and one that is needed (" .. tostring(needed) .. ")")

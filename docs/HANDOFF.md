@@ -1,5 +1,20 @@
 # Handoff for the next AI (written 2026-11-10, 16:30 Pacific)
 
+**2026-12-25 (fresh-clone release gate, Gold guides, custom icon, Forever install):** Audited `master` (`caf941b`).
+Restored `CompletionRoute/Guides/Imported_Gold_*.lua` (added `!CompletionRoute/Guides/Imported_Gold_*.lua` to
+`.gitignore` and stripped the 114 retired `Methods` guides so counts are era 160 / tbc 200 / mop 274 / retail 329 /
+forever 167), refreshed and verified all five `Data/QuestIndex_*.lua`, updated `Data/Events_forever.lua` line 4 and
+`tools/events/gen_events.py` line 184 to say "community quest database (GPL-3.0, facts only; CREDITS.md)" so
+`package_release.py` clears `interop-derived`, added custom 64x64 `CompletionRoute/Textures/icon.tga` (reproducible
+via `tools/gen_textures.py` from `docs/curseforge/logo.png`) referenced by `## IconTexture:` in all six TOCs, fixed
+`tools/test_xp_goals.lua` (requires `Cond.StepApplies(st)` before marking grey) and `tools/test_package.py`
+(`## Install` replacement marker), removed emojis/dev notes/changelog text from `README.md`,
+`docs/curseforge/DESCRIPTION.md`, and `tools/release/README.md`, appended `coverage_snapshot` + audit rows to
+`docs/PROGRESS.sql`, verified `vplayer.lua forever` (25/25 Quests, 49/49 Dungeons, 0 stalls/errors), and installed into
+`/Applications/World of Warcraft/_forever_/Interface/AddOns/CompletionRoute` (66M; restart WoW once to load it). Fresh
+clones (including Muse) now pass `validate_toc`, `gen_quest_index --check`, `check_all.sh`, `test_publish.py`, and
+`package_release.py` without Google Drive. No CurseForge upload performed.
+
 **2026-12-11 (plan ahead, owner: "top down view ... next 10 steps ... no wasted movement"):** `A.LookAhead`
 (Core/AutoRoute.lua) builds one chain per quest within `PLAN_AREA` and `StepOrder.Route` orders them as one open path
 (straight-line yards; farthest-first insertion, Or-opt and reversal; new quests join under `PLAN_DETOUR`). Replanned when

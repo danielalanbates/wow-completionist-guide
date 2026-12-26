@@ -20,6 +20,7 @@ CompletionRoute/Guides/Imported_*.lua
 !CompletionRoute/Guides/Imported_Spine_*.lua
 !CompletionRoute/Guides/Imported_Dungeons_*.lua
 !CompletionRoute/Guides/Imported_Professions_*.lua
+!CompletionRoute/Guides/Imported_Gold_*.lua
 !CompletionRoute/Guides/Imported_Achievements_*.lua
 !CompletionRoute/Guides/Imported_Legacy_*.lua
 !CompletionRoute/Guides/Imported_Missions_*.lua

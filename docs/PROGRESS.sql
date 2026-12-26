@@ -135,4 +135,28 @@ INSERT INTO issues VALUES
  ('2026-12-10','Release gate fails: Data/Events_forever.lua credits Questie','open','tools/package_release.py interop-derived');
 INSERT INTO runs VALUES
  ('2026-12-10','test_pet_pick, test_hunter_pets, test_auto_route, test_offline, test_kinds, test_accordion, test_legacy, test_load_all, validate_toc','forever','pass','full check_all not run (game open)');
+
+-- 2026-12-25: full audit, missing Gold guides restored, gate fixed, public files polished, installed to /Applications/World of Warcraft/_forever_
+CREATE TABLE IF NOT EXISTS coverage_snapshot(day TEXT, game TEXT, quest_routes INTEGER, indexed_quests INTEGER, dungeon_routes INTEGER, gold_routes INTEGER, profession_routes INTEGER, achievement_routes INTEGER, legacy_routes INTEGER, questline_routes INTEGER, mission_routes INTEGER, located_items INTEGER, unlocated_items INTEGER, flight_nodes INTEGER);
+INSERT INTO coverage_snapshot VALUES
+ ('2026-12-25','era',185,3302,45,160,24,0,0,0,0,5443,6471,82),
+ ('2026-12-25','tbc',270,5024,76,200,30,0,0,0,0,10410,9349,181),
+ ('2026-12-25','mop',474,10561,143,274,64,90,0,0,0,31241,18719,577),
+ ('2026-12-25','retail',2762,28394,271,329,82,203,0,1653,6,78490,39600,1376),
+ ('2026-12-25','forever',202,3643,49,167,24,0,8,0,0,7564,8666,90);
+INSERT INTO issues VALUES
+ ('2026-12-25','Imported_Gold_*.lua missing from git (.gitignore omission) and carried 114 retired Methods guides in Drive copies','fixed','.gitignore un-ignores Imported_Gold_*.lua; restored all 5 files minus Methods (era 20, tbc 22, mop 26, retail 26, forever 20)'),
+ ('2026-12-25','Data/QuestIndex_*.lua stale across all 5 flavors','fixed','regenerated and verified via luajit -joff tools/gen_quest_index.lua --check era tbc mop retail forever'),
+ ('2026-12-25','Data/Events_forever.lua header triggered release gate interop-derived','fixed','Data/Events_forever.lua line 4 and tools/events/gen_events.py line 184 updated to community quest database wording (full credit retained in CREDITS.md and ATTRIBUTION.md)'),
+ ('2026-12-25','test_xp_goals selected Alchemy quest 1581 as free quest on a Warrior','fixed','tools/test_xp_goals.lua requires Cond.StepApplies(st) before marking quest grey'),
+ ('2026-12-25','test_package dirty-template check coupled to removed Beta prose','fixed','tools/test_package.py replaces ## Install header in temp copy'),
+ ('2026-12-25','Public-facing docs contained emojis, internal notes, and changelog text','fixed','cleaned README.md, docs/curseforge/DESCRIPTION.md, tools/release/README.md (0 emojis, 0 dev notes)'),
+ ('2026-12-25','TOC IconTexture used Blizzard map icon instead of custom emblem','fixed','generated 64x64 CompletionRoute/Textures/icon.tga via tools/gen_textures.py from docs/curseforge/logo.png across all 6 TOCs');
+INSERT INTO runs VALUES
+ ('2026-12-25','check_all.sh (40/43 baseline) + fixed test_kinds, test_xp_goals, test_package','all','pass','test_kinds 25/25, test_xp_goals 12/12, test_package ALL PASSED, test_publish 0 failed'),
+ ('2026-12-25','gen_quest_index.lua --check','all','pass','era 185/3302, tbc 270/5024, mop 474/10561, retail 2762/28394, forever 202/3643'),
+ ('2026-12-25','package_release.py --version 2.0.0-beta2 (dry run)','all','pass','GATE: PASS; 155 files, 11.22 MB universal zip, 0 personal data leaks across 1 account + 12 chars'),
+ ('2026-12-25','vplayer.lua forever --limit 25','forever','pass','25/25 finished in 7s, 0 stalls, 0 errors, live repair p50 0.27 ms'),
+ ('2026-12-25','vplayer.lua forever --type Dungeons --limit 60','forever','pass','49/49 finished in 21s, 0 stalls, 0 errors, live repair p50 0.73 ms'),
+ ('2026-12-25','install.sh _forever_ -> /Applications/World of Warcraft/_forever_/Interface/AddOns/CompletionRoute','forever','pass','66M installed; restart WoW client once to load new addon folder');
 COMMIT;

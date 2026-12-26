@@ -654,7 +654,7 @@ def main():
         code, text = own_packager(tmp / "own1")
         check(code == 0 and "-dirty" not in text and "uncommitted" not in text, "a committed packager builds a clean version")
         tpl = d / "tools" / "release" / "README.md"
-        tpl.write_text(tpl.read_text().replace("**Beta.**", "**Beta. UNCOMMITTED EDIT.**"))
+        tpl.write_text(tpl.read_text().replace("## Install", "## Install UNCOMMITTED EDIT"))
         code, text = own_packager(tmp / "own2")
         check(code == 0 and "-dirty" in text and "uncommitted" in text
               and "UNCOMMITTED EDIT" in (tmp / "own2" / pr.ADDON / "README.md").read_text(),
