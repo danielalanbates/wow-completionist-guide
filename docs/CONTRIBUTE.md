@@ -102,6 +102,26 @@ only the step key, step action, guide zone and coordinates, player map and coord
 
     WRONGTARGET|<flavor>|<build>|<key>|<action>|<zone>|<stored x,y|none>|<player map>|<player x,y|none>|<N:id|O:id|0>|<count>
 
+## Syncing reports and coordinate adjustments to GitHub
+
+Because add-ons cannot reach the network (`docs/BLIZZARD_RULES.md`), run `tools/sync_reports.py` after a play session
+(after `/reload` or logout):
+
+    python3 tools/sync_reports.py --dry-run    # preview without calling GitHub
+    python3 tools/sync_reports.py              # file deduped issues + data contribution
+
+It scans every `CompletionRoute.lua` SavedVariables file under `wowdir.find()/*/WTF` with sandboxed `luajit` (never
+printing or sending account, character, or realm names or local paths) and:
+
+* files each `WRONGTARGET` entry as a `step-report` issue on `wow-completionist-guide`;
+* files each `CONFLICT` coordinate offset as a `coord-conflict` issue on `wow-completionist-guide` with a candidate
+  `Data/QuestCoordFixes.lua` line;
+* submits one deduplicated `contribution` issue (`spots` + `CONFLICT` + `WRONGTARGET`) to `wow-completionist-data`,
+  where `tools/process_issues.py --apply` builds `contributions/areas/<flavor>.json`,
+  `contributions/conflicts/<flavor>.csv`, `contributions/adjustments/<flavor>.json`,
+  `contributions/reports/<flavor>.csv`, and `contributions/contributions.sqlite`;
+* ingests and files any `/cr bug` snapshots via `tools/ingest_beta_reports.py` and `tools/file_step_issues.py`.
+
 ## How the places are used
 
 * **Routing.** `Router.StepWorld` gives a step without a point of its own its heaviest learned area (after the live

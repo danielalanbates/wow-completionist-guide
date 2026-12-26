@@ -168,4 +168,8 @@ INSERT INTO issues VALUES
  ('2026-12-25','Zephras Isle (Skyborne starting zone, uiMap 2521 / inst 2991) had no transit edges off the island, causing Different continent fallback','fixed','Data/Transit.lua adds Forever-only Valanaar East Dock (65.9,83.5)<->Dalaran (1416 12.5,51.8, Alliance) and West Dock (57.9,80.9)<->Mulgore (1412 34.3,25.8, Horde) skyboats; Routing/TravelGraph.lua matches t.flavors.forever and honors t.foreverCoords to skip EraToForever shift on reshaped Mulgore');
 INSERT INTO runs VALUES
  ('2026-12-25','test_zephras_transit + test_offline + test_taxi_forever + test_hearth_bind + test_flight_guidance + test_doors','forever','pass','14/14 zephras transit (0.0 yd delta both docks, raw Forever Mulgore coords, Era isolated)');
+INSERT INTO issues VALUES
+ ('2026-12-25','In-game Report flags and Contribute coordinate adjustments had no automated path to GitHub or adjustments table','fixed','tools/sync_reports.py (deduped step-report + coord-conflict + contribution issues + bugReports); wow-completionist-data tools/contrib.py parses CONFLICT/WRONGTARGET and builds adjustments/<flavor>.json + coord_adjustments + wrong_targets SQLite tables');
+INSERT INTO runs VALUES
+ ('2026-12-25','wow-completionist-data unittest + test_sync_reports + sync_reports dry-run','all','pass','55/55 data tests, 3/3 sync_reports tests; dry-run detected 8 spots, 1 conflict (T:93949), 1 report (A:93089)');
 COMMIT;
