@@ -158,5 +158,8 @@ INSERT INTO runs VALUES
  ('2026-12-25','package_release.py --version 2.0.0-beta2 (dry run)','all','pass','GATE: PASS; 155 files, 11.22 MB universal zip, 0 personal data leaks across 1 account + 12 chars'),
  ('2026-12-25','vplayer.lua forever --limit 25','forever','pass','25/25 finished in 7s, 0 stalls, 0 errors, live repair p50 0.27 ms'),
  ('2026-12-25','vplayer.lua forever --type Dungeons --limit 60','forever','pass','49/49 finished in 21s, 0 stalls, 0 errors, live repair p50 0.73 ms'),
- ('2026-12-25','install.sh _forever_ -> /Applications/World of Warcraft/_forever_/Interface/AddOns/CompletionRoute','forever','pass','66M installed; restart WoW client once to load new addon folder');
+ ('2026-12-25','install.sh _forever_ -> /Applications/World of Warcraft/_forever_/Interface/AddOns/CompletionRoute','forever','pass','66M installed; restart WoW client once to load new addon folder'),
+ ('2026-12-25','test_wrong_target + test_step_window + test_point_check + test_ui + validate_toc + test_load_all','all','pass','wrong_target 20/20, step_window 356/356, point_check 5/5, ui 120/120, all 6 TOCs valid; test_contribute 120/121 (pre-existing 8.96 KB combat log GC check)');
+INSERT INTO issues VALUES
+ ('2026-12-25','Contributor mode lacked per-step Wrong target reporting','fixed','Core/Contribute.lua wrongTargetStore + Export WRONGTARGET lines; UI/GuideFrame.lua Wrong target/Marked toggle on single card, open list rows, and detail popup while Contribute is enabled');
 COMMIT;

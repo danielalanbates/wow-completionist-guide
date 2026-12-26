@@ -86,6 +86,24 @@ local function conflictStore(create)
     if not f and create then f = {} g.contrib.conflicts[flavor()] = f end
     return f
 end
+-- contrib.wrongTarget[flavor][key] = { action, zone, sx, sy, pmap, px, py, tkind, tid, n }: step flagged by the
+-- player via "Wrong target" while Contribute is on.  Ids and coordinates only (no names, no timestamps).
+C.MAX_WRONG_TARGETS = 500
+local function wrongTargetStore(create)
+    if not NS.db then return nil end
+    local g = NS.db.global
+    if not g.contrib then
+        if not create then return nil end
+        g.contrib = { v = 1, spots = {} }
+    end
+    if not g.contrib.wrongTarget then
+        if not create then return nil end
+        g.contrib.wrongTarget = {}
+    end
+    local t = g.contrib.wrongTarget[flavor()]
+    if not t and create then t = {} g.contrib.wrongTarget[flavor()] = t end
+    return t
+end
 -- contrib.rare[flavor][N:<id>] = true: the creature is a rare.  Kept beside the cells, never inside a record.
 local function rareStore(create)
     if not NS.db then return nil end
@@ -329,6 +347,7 @@ function C.Clear()
         if NS.db.global.contrib.links then NS.db.global.contrib.links[flavor()] = nil end
         if NS.db.global.contrib.rare then NS.db.global.contrib.rare[flavor()] = nil end
         if NS.db.global.contrib.conflicts then NS.db.global.contrib.conflicts[flavor()] = nil end
+        if NS.db.global.contrib.wrongTarget then NS.db.global.contrib.wrongTarget[flavor()] = nil end
     end
     areasCache, worldCache = {}, {}
     wipe(lastAt)
@@ -370,7 +389,98 @@ function C.Export()
         lines[#lines + 1] = ("CONFLICT|%s|%s|%s|%d|%.1f,%.1f|%.1f,%.1f|%d|%d"):format(flavor(), build, k,
             r.zone, r.sx, r.sy, r.px, r.py, r.yd, r.n)
     end
+    local wt = wrongTargetStore(false) or {}
+    local wk = {}
+    for k in pairs(wt) do wk[#wk + 1] = k end
+    table.sort(wk)
+    for _, k in ipairs(wk) do
+        local r = wt[k]
+        local sc = (r.sx and r.sx >= 0 and r.sy and r.sy >= 0) and ("%.1f,%.1f"):format(r.sx, r.sy) or "none"
+        local pc = (r.px and r.px >= 0 and r.py and r.py >= 0) and ("%.1f,%.1f"):format(r.px, r.py) or "none"
+        local tg = (r.tid and r.tid > 0 and r.tkind) and (r.tkind .. ":" .. r.tid) or "0"
+        lines[#lines + 1] = ("WRONGTARGET|%s|%s|%s|%s|%d|%s|%d|%s|%s|%d"):format(flavor(), build, k,
+            tostring(r.action or ""), tonumber(r.zone) or 0, sc, tonumber(r.pmap) or 0, pc, tg, tonumber(r.n) or 1)
+    end
     return table.concat(lines, "\n"), #lines
+end
+
+function C.IsWrongTarget(step)
+    local key = type(step) == "string" and step or C.KeyFor(step)
+    local wt = wrongTargetStore(false)
+    return (key and wt and wt[key]) and true or false
+end
+
+local function targetRef()
+    local g = UnitGUID and UnitGUID("target")
+    if U.IsSecret(g) or type(g) ~= "string" then return nil, 0 end
+    if C.SourceOf then
+        local kind, id = C.SourceOf(g)
+        if kind and id and id > 0 then return kind, id end
+    end
+    return nil, 0
+end
+
+local function stepLabel(step, key)
+    if NS.Guide and NS.Guide.StepTitle then
+        local t = NS.Guide.StepTitle(step)
+        if t and t ~= "" then return t end
+    end
+    return (step and step.title) or tostring(key)
+end
+
+function C.MarkWrongTarget(step)
+    if not enabled() then return false end
+    local key = C.KeyFor(step)
+    if not key then return false end
+    local wt = wrongTargetStore(true)
+    if not wt then return false end
+    local prev = wt[key]
+    if not prev then
+        local count = 0
+        for _ in pairs(wt) do count = count + 1 end
+        if count >= C.MAX_WRONG_TARGETS then
+            NS:Print(("Contribute: wrong target limit (%d) reached; export and clear first."):format(C.MAX_WRONG_TARGETS))
+            return false
+        end
+    end
+    local c = step.coords and step.coords[1]
+    local pmap, px, py = U.PlayerPos()
+    local tkind, tid = targetRef()
+    wt[key] = {
+        action = step.action or "",
+        zone = tonumber(step.zone) or 0,
+        sx = (c and c.x) and (c.x * 100) or -1,
+        sy = (c and c.y) and (c.y * 100) or -1,
+        pmap = tonumber(pmap) or 0,
+        px = (px and px > 0 and px < 1) and (px * 100) or -1,
+        py = (py and py > 0 and py < 1) and (py * 100) or -1,
+        tkind = tkind,
+        tid = tid or 0,
+        n = (prev and prev.n or 0) + 1,
+    }
+    local tgNote = (tid and tid > 0 and tkind) and (" (target " .. tkind .. ":" .. tid .. ")") or ""
+    NS:Print(("Contribute: marked \"%s\" as wrong target%s. Saved for /cr contribute export."):format(stepLabel(step, key), tgNote))
+    NS:Fire("CONTRIBUTE_SAMPLE", key, "wrong_target")
+    return true
+end
+
+function C.ClearWrongTarget(step)
+    local key = type(step) == "string" and step or C.KeyFor(step)
+    local wt = wrongTargetStore(false)
+    if not (key and wt and wt[key]) then return false end
+    wt[key] = nil
+    NS:Print(("Contribute: cleared wrong target flag for \"%s\"."):format(stepLabel(type(step) == "table" and step or nil, key)))
+    NS:Fire("CONTRIBUTE_SAMPLE", key, "wrong_target")
+    return true
+end
+
+function C.ToggleWrongTarget(step)
+    if not (enabled() and step) then return nil end
+    if C.IsWrongTarget(step) then
+        C.ClearWrongTarget(step)
+        return false
+    end
+    return C.MarkWrongTarget(step) and true or nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -999,9 +1109,11 @@ function C.Slash(arg)
     elseif arg == "export" then showExport() return end
     local _, cells, weight = C.Stats()
     local k = C.StatsByKind()
-    NS:Print(("Contribute is %s. Collected on this client: %d quest steps, %d creatures (%d rare), %d objects, %d items; "
+    local wtCount = 0
+    for _ in pairs(wrongTargetStore(false) or {}) do wtCount = wtCount + 1 end
+    NS:Print(("Contribute is %s. Collected on this client: %d quest steps, %d creatures (%d rare), %d objects, %d items%s; "
         .. "%d spots (weight %d). /cr contribute on|off|export|clear"):format(enabled() and "ON" or "off", k.quest, k.N,
-        k.rare, k.O, k.I, cells, weight))
+        k.rare, k.O, k.I, wtCount > 0 and (", " .. wtCount .. " wrong targets") or "", cells, weight))
     local s = NS.Progress and NS.Progress.current
     local key = C.KeyFor(s)
     if key then

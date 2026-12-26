@@ -20,6 +20,7 @@ step luajit tools/test_auto_route.lua
 step luajit tools/test_kinds.lua
 step luajit tools/test_starter_race.lua
 step luajit tools/test_point_check.lua
+step luajit -joff tools/test_wrong_target.lua
 step luajit tools/test_xp_goals.lua
 step luajit tools/test_taxi_forever.lua
 step luajit tools/test_hearth_bind.lua

@@ -405,6 +405,22 @@ card:SetScript("OnEnter", function(self)
 end)
 card:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+local function contribOn() return NS.Contribute and NS.Contribute.Enabled and NS.Contribute.Enabled() and true or false end
+local function wrongText(step)
+    return (NS.Contribute and NS.Contribute.IsWrongTarget and step and NS.Contribute.IsWrongTarget(step)) and "Marked" or "Wrong target"
+end
+local function wrongTip(step)
+    if NS.Contribute and NS.Contribute.IsWrongTarget and step and NS.Contribute.IsWrongTarget(step) then
+        return "Marked as wrong target for Contribute export. Click again to clear."
+    end
+    return "Flag this step as pointing to the wrong target for Contribute export. Keeps only the step key, coordinates, and current target NPC or object id (no names or timestamps)."
+end
+local function toggleWrong(step)
+    if not (step and NS.Contribute and NS.Contribute.ToggleWrongTarget) then return end
+    NS.Contribute.ToggleWrongTarget(step)
+    GF.SafeUpdate()
+end
+
 -- "Current Steps" (Batch steps): one line per thing to do here, all alike; click for details, right-click to skip
 card.rows = {}
 local function row(i)
@@ -416,6 +432,17 @@ local function row(i)
     r.text:SetJustifyH("LEFT"); r.text:SetWordWrap(true); r.text:SetTextColor(0.95, 0.95, 0.95)
     r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     r:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    -- per-row wrong-target flag button, shown only while Contribute is enabled
+    r.wrong = smallButton("Wrong target", 82, function() return wrongTip(r.step) end, function()
+        if r.step then toggleWrong(r.step) end
+    end, r)
+    r.wrong:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(wrongTip(r.step), 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    r.wrong:SetPoint("TOPRIGHT", r, "TOPRIGHT", 0, 0)
+    r.wrong:Hide()
     -- the client has no struck-through text: a thin line is drawn across a skipped row
     r.strike = r:CreateTexture(nil, "OVERLAY")
     r.strike:SetColorTexture(0.75, 0.75, 0.75, 0.9)
@@ -439,6 +466,7 @@ local function fillRows(list)
     local most = P.TOGETHER_MAX or 10
     for _, e in ipairs(list or {}) do if e.struck then most = most + 1 end end     -- struck lines cost no open line
     local n = list and math.min(#list, most) or 0
+    local showWrong = contribOn()
     for i = 1, n do
         local e, r = list[i], row(i)
         local line = (e.n and (e.n .. ". ") or "- ") .. tostring(e.text) .. (e.quest and ("  |cff888888" .. e.quest .. "|r") or "")
@@ -447,6 +475,12 @@ local function fillRows(list)
         r.text:SetWordWrap(not r.struck)      -- one line, so one stroke covers it
         if r.struck then r.text:SetTextColor(0.55, 0.55, 0.55) r.strike:Show()
         else r.text:SetTextColor(0.95, 0.95, 0.95) r.strike:Hide() end
+        if showWrong and r.step and not r.struck and NS.Contribute and NS.Contribute.KeyFor and NS.Contribute.KeyFor(r.step) then
+            r.wrong:SetText(wrongText(r.step))
+            r.wrong:Show()
+        else
+            r.wrong:Hide()
+        end
         r.text:SetText(line)
         r:Show()
     end
@@ -455,11 +489,17 @@ local function fillRows(list)
         local r = row(n)
         r.step, r.struck = nil, false
         r.strike:Hide()
+        r.wrong:Hide()
         r.text:SetWordWrap(true)
         r.text:SetText(("|cff888888+%d more|r"):format(#list - n + 1))
         r:Show()
     end
-    for i = n + 1, #card.rows do card.rows[i].step = nil card.rows[i].text:SetText("") card.rows[i]:Hide() end
+    for i = n + 1, #card.rows do
+        card.rows[i].step = nil
+        card.rows[i].wrong:Hide()
+        card.rows[i].text:SetText("")
+        card.rows[i]:Hide()
+    end
     GF.rowCount = n
 end
 
@@ -511,7 +551,17 @@ local bSkip = smallButton("Skip", 50, "Skip the next step: it is struck through 
     GF.SkipStep()
 end, card)
 bSkip:SetPoint("BOTTOMRIGHT", -L.pad, 3)
-GF.card, GF.back, GF.forward, GF.skip = card, bBack, bFwd, bSkip
+local bWrong = smallButton("Wrong target", 82, "Flag this step as pointing to the wrong target for Contribute export.", function()
+    if card.step then toggleWrong(card.step) end
+end, card)
+bWrong:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(wrongTip(card.step), 1, 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+bWrong:SetPoint("RIGHT", bSkip, "LEFT", -4, 0)
+bWrong:Hide()
+GF.card, GF.back, GF.forward, GF.skip, GF.wrong = card, bBack, bFwd, bSkip, bWrong
 
 local function stepColor(step)
     local a = step.action
@@ -624,8 +674,15 @@ function GF.Update()
         card.title:SetText(plan and "Next Steps" or "Current Steps")
         card.title:SetTextColor(1, 0.82, 0)
         card.note:SetText("")
+        bWrong:Hide()
     else
         card.icon:Show()
+        if contribOn() and NS.Contribute and NS.Contribute.KeyFor and NS.Contribute.KeyFor(s) then
+            bWrong:SetText(wrongText(s))
+            bWrong:Show()
+        else
+            bWrong:Hide()
+        end
     end
     fillRows(list)
     -- one distance line: how far if we can measure it, and the zone; blank rather than a guess
@@ -706,26 +763,30 @@ function GF.FitHeight()
     end
     card.note:SetWidth(cardW - 2 * L.pad)
     local skipW = GF.FitButton(bSkip)
-    card.where:SetWidth(cardW - 2 * L.pad - skipW - 6)
+    local wrongW = bWrong:IsShown() and (GF.FitButton(bWrong) + 4) or 0
+    card.where:SetWidth(math.max(60, cardW - 2 * L.pad - skipW - wrongW - 6))
     pathText:SetWidth(math.max(120, W - L.pathInset))
     local head = math.max(L.icon, sh(card.title) + 2)
     if listMode then head = sh(card.title) + 2 end             -- no icon beside the list's heading
     if card.note.SetMaxLines then card.note:SetMaxLines(L.noteLines) end
     local note = sh(card.note)
     local where = sh(card.where)
-    -- the list's lines, each as tall as its text, stacked under the heading
+    -- the list's lines, each as tall as its text (or its Wrong target button when Contribute is on), stacked under the heading
     local rowsH = 0
     for i = 1, listMode and (GF.rowCount or 0) or 0 do
         local r = card.rows[i]
-        r.text:SetWidth(cardW - 2 * L.pad)
-        local h = math.max(sh(r.text), 10)
-        r:SetSize(cardW - 2 * L.pad, h)
+        local rw = cardW - 2 * L.pad
+        local rww = (r.wrong and r.wrong:IsShown()) and (GF.FitButton(r.wrong) + 6) or 0
+        r.text:SetWidth(math.max(60, rw - rww))
+        local minRowH = rww > 0 and 18 or 10
+        local h = math.max(sh(r.text), minRowH)
+        r:SetSize(rw, h)
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", card, "TOPLEFT", L.pad, -(L.pad + head + L.gap + rowsH))
         if r.struck then
             r.strike:ClearAllPoints()
             r.strike:SetPoint("LEFT", r, "LEFT", 0, 0)
-            r.strike:SetWidth(math.max(8, math.min(strW(r.text), cardW - 2 * L.pad)))
+            r.strike:SetWidth(math.max(8, math.min(strW(r.text), rw)))
         end
         rowsH = rowsH + h + 4
     end
@@ -828,16 +889,39 @@ local dTrack = smallButton("Show on map", 96, "Open the world map at this step",
     elseif s2 and s2.zone and WorldMapFrame then pcall(function() WorldMapFrame:SetMapID(s2.zone) ShowUIPanel(WorldMapFrame) end) end
 end, detail)
 dTrack:SetPoint("LEFT", dSkipQ, "RIGHT", 4, 0)
+local dWrong
+dWrong = smallButton("Wrong target", 82, "Flag this step as pointing to the wrong target for Contribute export.", function()
+    if detail.step then
+        toggleWrong(detail.step)
+        dWrong:SetText(wrongText(detail.step))
+    end
+end, detail)
+dWrong:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(wrongTip(detail.step), 1, 1, 1, 1, true)
+    GameTooltip:Show()
+end)
+dWrong:SetPoint("LEFT", dTrack, "RIGHT", 4, 0)
+dWrong:Hide()
 GF._stepTooltip = stepTooltip                              -- for tools/test_step_window.lua
 GF._detailButtons = { dDone, dSkip, dSkipQ, dTrack }      -- for tools/test_step_window.lua
+GF._detailWrong = dWrong
 
 function GF.ShowDetail(step)
     if not step then return end
     detail.step = step
     dSkipQ:SetEnabled(step.qid ~= nil)
+    local showDWrong = contribOn() and NS.Contribute and NS.Contribute.KeyFor and NS.Contribute.KeyFor(step) ~= nil
+    if showDWrong then
+        dWrong:SetText(wrongText(step))
+        dWrong:Show()
+    else
+        dWrong:Hide()
+    end
     -- the button labels follow the text size: the panel is as wide as their row needs, and the texts take that width
     -- before their heights are read
-    local row = 12 + GF.FitButton(dDone) + 4 + GF.FitButton(dSkip) + 4 + GF.FitButton(dSkipQ) + 4 + GF.FitButton(dTrack) + 12
+    local row = 12 + GF.FitButton(dDone) + 4 + GF.FitButton(dSkip) + 4 + GF.FitButton(dSkipQ) + 4 + GF.FitButton(dTrack)
+        + (showDWrong and (4 + GF.FitButton(dWrong)) or 0) + 12
     local W = math.max(GF.DETAIL_W, row)
     detail:SetWidth(W)
     dTitle:SetWidth(W - 42); dBody:SetWidth(W - 24)
@@ -1023,6 +1107,17 @@ function GF.StartOver()
 end
 
 NS:On("REPLAN_STATE", function() GF.SafeUpdate() end)
+NS:On("CONTRIBUTE_CHANGED", function()
+    syncContrib()
+    if detail:IsShown() and detail.step then GF.ShowDetail(detail.step) end
+    GF.SafeUpdate()
+end)
+NS:On("CONTRIBUTE_SAMPLE", function(key, kind)
+    if key == nil or kind == "wrong_target" then
+        if detail:IsShown() and detail.step then GF.ShowDetail(detail.step) end
+        GF.SafeUpdate()
+    end
+end)
 
 -- The window follows the text of the step on screen (owner, 2026-12-02: "auto resize to fit the instructions").  A
 -- height dragged out with the grip lasts for that step only; a saved one from an earlier session had pinned the window.
