@@ -1683,8 +1683,8 @@ local function yardsTo(s)
     if ok and wx and wi == pinst then return math.sqrt((wx - pwx) ^ 2 + (wy - pwy) ^ 2) end
 end
 function A.NotePick()
-    local _, _, _, inst, wx, wy = U.PlayerPos()
-    A.pickedAt = wx and { inst = inst, x = wx, y = wy } or nil
+    local map, _, _, inst, wx, wy = U.PlayerPos()
+    A.pickedAt = wx and { map = map, inst = inst, x = wx, y = wy } or nil
     A.logChanged = nil
 end
 -- a quest just taken also wakes a route that had nothing left (A.gen is part of that memo)
@@ -1762,32 +1762,73 @@ if NS.RegisterEvent then
         A.Reconsider()
     end)
 end
--- The player has moved: when they are away from where the pick was made (or took quests) and not at their step, pick
--- again, and switch only to something clearly closer.  Returns true when the pick changed.
-function A.Follow(now)
+-- The player has moved: when they are away from where the pick was made, crossed into a new zone, or took quests,
+-- pick again.  On a new zone (zoneChanged), bypass the repick cooldown, clear any stale loop plan from the old zone,
+-- and switch immediately if the new zone has closer quests than an old-zone step.  Returns true when the pick changed.
+function A.Follow(now, zoneChanged)
     P = P or NS.Progress
     local g = P.guide
     if not (g and g.auto == "Quests" and P.current) then return false end
-    if A.PlanOn() and A.look and #A.look.path > 0 then return false end      -- the loop (A.LookAhead) follows the player
-    now = now or (GetTime and GetTime()) or 0
-    local _, _, _, inst, wx, wy = U.PlayerPos()
+    local map, _, _, inst, wx, wy = U.PlayerPos()
     if not wx then return false end
     local at = A.pickedAt
-    local away = at and (at.inst ~= inst or (at.x - wx) ^ 2 + (at.y - wy) ^ 2 >= A.REPICK_MOVED ^ 2)
-    if not (away or A.logChanged) or now - (A.lastRepick or -1e9) < A.REPICK_SECONDS then return false end
-    -- (the owner, 2026-12-03: standing on one quest's spot, sent 1.2k yd elsewhere)
-    local cur = yardsTo(P.current)
-    if cur and cur <= A.REPICK_KEEP then return false end
+    local newZone = (zoneChanged == true) or (at and ((at.map and map and at.map ~= map) or at.inst ~= inst)) or false
+    if not newZone and A.PlanOn() and A.look and #A.look.path > 0 then return false end
+    now = now or (GetTime and GetTime()) or 0
+    local away = at and (newZone or (at.x - wx) ^ 2 + (at.y - wy) ^ 2 >= A.REPICK_MOVED ^ 2)
+    if not (away or A.logChanged or newZone) then
+        if not at then A.NotePick() end
+        return false
+    end
+    if not newZone and now - (A.lastRepick or -1e9) < A.REPICK_SECONDS then return false end
+    -- Stay put when standing on the current step inside the same zone.
+    local curStep = P.current
+    local cur = yardsTo(curStep)
+    local otherZone = curStep and curStep.zone and map and curStep.zone ~= map
+    if cur and cur <= A.REPICK_KEEP and not (newZone and otherZone) then
+        if newZone then A.NotePick() end
+        return false
+    end
+    if newZone then
+        A.look = nil
+        exhausted[g.auto] = nil
+    end
     A.lastRepick = now
     local all = A.AddLogQuests(A.Pool("Quests"))
     local pool = A.PickPool(all)
     local u, s = A.PickClosest(pool, pool ~= all and { keep = true } or nil)
+    if not u and pool ~= all then
+        pool = all
+        u, s = A.PickClosest(all)
+    end
     local d = u and yardsTo(s)
-    if not d or (cur and d > cur * 0.6) then A.NotePick() return false end
+    local ratio = (newZone and otherZone) and 1.0 or 0.6
+    if not d or (cur and d > cur * ratio) then
+        if newZone and otherZone and u and s and not cur then
+            -- old step had no world distance on this continent: switch to the reachable quest in the new zone
+        else
+            A.NotePick()
+            return false
+        end
+    end
     if A.BatchOn() then u = A.MakeBatch(pool, u, s) end
     A.Load(u)
     A.NotePick()
     return true
+end
+
+-- Called immediately on ZONE_CHANGED_NEW_AREA (and when FollowPlayer detects a new map id).
+function A.OnZoneChanged()
+    P = P or NS.Progress
+    local g = P and P.guide
+    if not (g and g.auto == "Quests") then return false end
+    local map, _, _, inst = U.PlayerPos()
+    if not map then return false end
+    local at = A.pickedAt
+    if at and at.map == map and at.inst == inst then return false end
+    A.look = nil
+    exhausted[g.auto] = nil
+    return A.Follow((GetTime and GetTime()) or 0, true)
 end
 
 -- ---------------------------------------------------------------------------
@@ -2171,7 +2212,8 @@ function A.LookAhead()
     local _, _, _, inst, px, py = U.PlayerPos()
     if not px then A.look = nil return nil end
     local look, key = A.look, planKey(g)
-    if look and (look.key ~= key or look.inst ~= inst) then look = nil end
+    local map = (U.PlayerPos())
+    if look and (look.key ~= key or look.inst ~= inst or (map and look.map and look.map ~= map)) then look = nil end
     if look then
         local first = look.path[1]
         for _, st in ipairs(look.path) do
@@ -2190,7 +2232,7 @@ function A.LookAhead()
         local path = anything and NS.StepOrder.Route({ x = px, y = py }, chains, { detour = A.PLAN_DETOUR, room = room }) or {}
         local left = {}
         for _, st in ipairs(path) do if open(st.step) then left[#left + 1] = st end end
-        look = { key = key, inst = inst, x = px, y = py, path = left }
+        look = { key = key, map = map, inst = inst, x = px, y = py, path = left }
         A.look = look
     end
     local out = {}

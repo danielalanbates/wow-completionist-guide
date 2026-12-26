@@ -2047,9 +2047,13 @@ function P.Upcoming(n) local out = {} for i = 1, math.min(n or 6, P.order and #P
 -- ---------------------------------------------------------------------------
 local function refreshSoon() NS:Throttle("progress", 0.3, function() P.Refresh() end) end
 for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "UNIT_QUEST_LOG_CHANGED", "BAG_UPDATE_DELAYED",
-    "ZONE_CHANGED", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED_INDOORS", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD", "PLAYER_CONTROL_GAINED", "MERCHANT_SHOW", "PLAYER_REGEN_ENABLED", "ACHIEVEMENT_EARNED", "CRITERIA_UPDATE", "CRITERIA_COMPLETE" }) do
+    "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD", "PLAYER_CONTROL_GAINED", "MERCHANT_SHOW", "PLAYER_REGEN_ENABLED", "ACHIEVEMENT_EARNED", "CRITERIA_UPDATE", "CRITERIA_COMPLETE" }) do
     NS:RegisterEvent(e, refreshSoon)
 end
+NS:RegisterEvent("ZONE_CHANGED_NEW_AREA", function()
+    if NS.Auto and NS.Auto.OnZoneChanged then pcall(NS.Auto.OnZoneChanged) end
+    refreshSoon()
+end)
 -- a two-step quest waiting for its item's name (P.Part)
 NS:RegisterEvent("GET_ITEM_INFO_RECEIVED", function() if P.awaitingName then P.awaitingName = nil refreshSoon() end end)
 NS:On("PROFESSIONS_CHANGED", refreshSoon)   -- Core/Professions.lua: a skill went up, or a recipe or rank was learned
@@ -2187,12 +2191,13 @@ function P.FollowPlayer(now)
     if not (P.guide and P.guide.auto) then return false end
     if InCombatLockdown and InCombatLockdown() then return false end
     now = now or (GetTime and GetTime()) or 0
-    local _, _, _, inst, wx, wy = U.PlayerPos()
+    local map, _, _, inst, wx, wy = U.PlayerPos()
     if not wx then return false end
-    if at.x and at.inst == inst and (at.x - wx) ^ 2 + (at.y - wy) ^ 2 < P.FOLLOW_YARDS ^ 2 then return false end
-    if now - (at.t or -1e9) < P.FOLLOW_SECONDS then return false end
-    at.inst, at.x, at.y, at.t = inst, wx, wy, now
-    if NS.Auto and NS.Auto.Follow then pcall(NS.Auto.Follow, now) end
+    local newZone = (at.map and map and at.map ~= map) or (at.inst and at.inst ~= inst) or false
+    if not newZone and at.x and (at.x - wx) ^ 2 + (at.y - wy) ^ 2 < P.FOLLOW_YARDS ^ 2 then return false end
+    if not newZone and now - (at.t or -1e9) < P.FOLLOW_SECONDS then return false end
+    at.map, at.inst, at.x, at.y, at.t = map, inst, wx, wy, now
+    if NS.Auto and NS.Auto.Follow then pcall(NS.Auto.Follow, now, newZone) end
     P.Refresh()
     return true
 end

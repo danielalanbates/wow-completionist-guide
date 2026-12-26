@@ -172,4 +172,8 @@ INSERT INTO issues VALUES
  ('2026-12-25','In-game Report flags and Contribute coordinate adjustments had no automated path to GitHub or adjustments table','fixed','tools/sync_reports.py (deduped step-report + coord-conflict + contribution issues + bugReports); wow-completionist-data tools/contrib.py parses CONFLICT/WRONGTARGET and builds adjustments/<flavor>.json + coord_adjustments + wrong_targets SQLite tables');
 INSERT INTO runs VALUES
  ('2026-12-25','wow-completionist-data unittest + test_sync_reports + sync_reports dry-run','all','pass','55/55 data tests, 3/3 sync_reports tests; dry-run detected 8 spots, 1 conflict (T:93949), 1 report (A:93089)');
+INSERT INTO issues VALUES
+ ('2026-12-25','Quests route did not auto-update when entering a new zone with quests nearby','fixed','Core/AutoRoute.lua NotePick/LookAhead track map id, A.OnZoneChanged clears stale plan/exhausted and repicks immediately bypassing REPICK_SECONDS and old-zone REPICK_KEEP; Core/Progress.lua wires ZONE_CHANGED_NEW_AREA and FollowPlayer map-change detection');
+INSERT INTO runs VALUES
+ ('2026-12-25','test_zone_change + test_zone_first + test_plan_ahead + test_auto_route + test_offline','all','pass','11/11 zone_change, 15/15 zone_first, 12/12 plan_ahead, 280/280 auto_route, offline PASS');
 COMMIT;
